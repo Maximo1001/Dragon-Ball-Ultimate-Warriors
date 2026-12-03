@@ -1,11 +1,11 @@
 /* ARENA 3D del modo 1 VS 1: plataforma del Torneo del Poder dibujada en PERSPECTIVA REAL (cámara con proyección, dolly y zoom dinámicos).
    La simulación sigue siendo la del juego (x = lateral, y = profundidad, z = altura), pero aquí la profundidad es un plano completo:
-   los luchadores rodean, esquivan de lado y pueden caer del ring (RING OUT). Incluye el CHOQUE DE RAYOS (machacar teclas para ganar el pulso).
+   los luchadores rodean, esquivan de lado y si salen despedidos se estampan contra la BARRERA de energía (daño). Incluye el CHOQUE DE RAYOS (machacar teclas para ganar el pulso).
    Los sprites se dibujan como "billboards": cada entidad se escala según su distancia a la cámara. */
 DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
-    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = [];
+    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = []; this.ripples = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
     this.pillars = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); if (s > 0.3) continue; this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
@@ -16,14 +16,20 @@ DB.Arena3D = class {
   /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
   inside(x, y, m) { m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m * 0.36); return a * a + b * b <= 1; }
   edgeK(x, y) { const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return Math.sqrt(a * a + b * b); }
-  /** Mantiene al luchador sobre la plataforma; si un golpe fuerte lo saca del borde, cae: RING OUT. */
+  /** Mantiene al luchador sobre la plataforma; si un golpe fuerte lo estampa contra la barrera, recibe daño. */
+  /** BARRERA DE ENERGÍA en el borde de la plataforma: nadie sale (tampoco volando). Si un luchador sale despedido con fuerza contra ella,
+      rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
   constrain(f) {
-    if (f.ringOut) return; if (f.flying) { const k = this.edgeK(f.x, f.y); if (k > 1.15) { f.x = this.cx + (f.x - this.cx) / k * 1.15; f.y = this.cy + (f.y - this.cy) / k * 1.15; } return; }   /* volando se puede salir un poco del borde */
-    const k = this.edgeK(f.x, f.y), v = this.w.v;
-    if (k <= 1) return;
-    const thrown = f.state === 'knockdown' || f.state === 'dying' || (f.state === 'hurt' && Math.abs(f.kbx || 0) > 140);
-    if (thrown && v && v.phase === 'fight') { if (k > 1.05) this.ringOut(f); return; }   // lanzado más allá del borde: sale volando del ring
+    if (f.ringOut) return; const k = this.edgeK(f.x, f.y); if (k <= 1) return;
     f.x = this.cx + (f.x - this.cx) / k; f.y = this.cy + (f.y - this.cy) / k;
+    const sp = Math.abs(f.kbx || 0), v = this.w.v;
+    if (sp > 260 && (f.state === 'hurt' || f.state === 'knockdown') && !(f.wallCd > 0) && v && v.phase === 'fight') {
+      const w = this.w, dmg = Math.round(f.stats.maxHp * (0.03 + Math.min(0.03, (sp - 260) / 15000)));
+      f.hp = Math.max(f.immortal ? 1 : 0, f.hp - dmg); f.kbx = -f.kbx * 0.35; f.wallCd = 0.5; if (f.hp <= 0 && f.alive) { f.alive = false; f.setState('dying'); f.play('death', true); }
+      const a = Math.atan2((f.y - this.cy) / this.ry, (f.x - this.cx) / this.rx); this.ripples.push({ a, t: 0, z: f.z });
+      w.effects.impact(f.x, f.y - f.z - 70, 3); w.effects.shockwave(f.x, f.y - f.z - 70, 130, '150,220,255'); w.cameraShake(8); w.hitStop = 0.08; DB.Audio.play('bigBoom');
+      w.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 14, `¡CHOQUE! -${dmg}`, '#9fe0ff', 22);
+    }
   }
   ringOut(f) {
     const w = this.w; f.ringOut = true; f.rofall = 0; f.rovz = -120; f.kbx = 0; w.effects.flash(0.35); w.cameraShake(5); DB.Audio.play('bigBoom');
@@ -38,7 +44,8 @@ DB.Arena3D = class {
     const k = Math.min(1, 3.2 * dt); this.zoom += (zt - this.zoom) * k; this.camX += (mx - this.camX) * k; this.camY += (Math.min(this.cy + 90, my + ady * 0.3) - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown'; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { this.craters.push({ x: f.x, y: f.y, r: 34 + Math.random() * 16, t: 0 }); w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
-    for (const c of this.craters) c.t += dt;
+    for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
+    for (const f of [p, o]) if (f.wallCd > 0) f.wallCd -= dt;
     for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; }
     if (w.msgRO && (w.msgRO.t -= dt) <= 0) w.msgRO = null;
   }
@@ -121,8 +128,15 @@ DB.Arena3D = class {
     // borde con brillo y escombros
     ctx.strokeStyle = '#f2ecd6'; ctx.lineWidth = 3; this.path(ctx, 1, 0); ctx.stroke(); ctx.strokeStyle = 'rgba(120,110,86,0.7)'; ctx.lineWidth = 2; this.path(ctx, 0.965, 0); ctx.stroke();
     for (const r of this.rocks) { const [x, y, s] = this.proj(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x, y + 2, w * 0.9, h * 0.35, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = '#9d9480'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c4bba3'; ctx.beginPath(); ctx.moveTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.1, y - h * 0.45); ctx.closePath(); ctx.fill(); }
-    // aviso de borde: si un luchador está cerca del filo, el borde se ilumina en rojo
-    for (const f of [this.w.player, this.w.opp]) if (f && !f.ringOut && this.edgeK(f.x, f.y) > 0.86) { const a = Math.atan2((f.y - this.cy) / this.ry, (f.x - this.cx) / this.rx); ctx.strokeStyle = `rgba(255,60,40,${0.5 + 0.3 * Math.sin(this.t * 14)})`; ctx.lineWidth = 5; ctx.beginPath(); for (let i = -6; i <= 6; i++) { const [x, y] = this.ring(a + i * 0.04, 1); i > -6 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+    // BARRERA de energía: cortina translúcida en el borde (más visible cerca de los luchadores) y ondas donde alguien choca
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 64; i++) { const a0 = i / 64 * 6.2832, a1 = (i + 1) / 64 * 6.2832, [x0, y0] = this.ring(a0, 1, 0), [x1, y1] = this.ring(a1, 1, 0), [x2, y2] = this.ring(a1, 1, 160), [x3, y3] = this.ring(a0, 1, 160);
+      let near = 0; for (const f of [this.w.player, this.w.opp]) if (f) { const fa = Math.atan2((f.y - this.cy) / this.ry, (f.x - this.cx) / this.rx); let da = Math.abs(((a0 - fa + 9.42) % 6.2832) - 3.1416); near = Math.max(near, Math.max(0, 1 - da / 0.5) * Math.max(0, (this.edgeK(f.x, f.y) - 0.7) / 0.3)); }
+      for (const r of this.ripples) { let da = Math.abs(((a0 - r.a + 9.42) % 6.2832) - 3.1416); near = Math.max(near, Math.max(0, 1 - da / (0.15 + r.t * 0.8)) * (1 - r.t / 0.8) * 2); }
+      const al = 0.03 + 0.25 * near; if (al < 0.035 && Math.sin(a0) > 0) continue;   // el arco cercano a la cámara casi invisible para no tapar
+      const g = ctx.createLinearGradient(0, y0, 0, y3); g.addColorStop(0, `rgba(120,200,255,${al})`); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
+    ctx.strokeStyle = 'rgba(150,220,255,0.55)'; ctx.lineWidth = 2; this.path(ctx, 1, 2); ctx.stroke(); ctx.restore();
   }
   // ---------- CHOQUE DE RAYOS ----------
   /** Si los dos rayos se encuentran de frente, empieza el pulso: ambos quedan bloqueados y gana quien machaque más rápido. */
@@ -184,12 +198,12 @@ DB.Arena3D = class {
     const U = DB.UI, C = DB.Config, W = C.VIEW_W, w = this.w;
     if (w.vClashText && (w.vClashText.t -= 1 / 60) > 0) U.text(ctx, w.vClashText.text, W / 2, 200, 46, ['#fff7b0', '#ff9a14'], 'center');
     const c = this.clash; if (!c) return;
-    const bw = 460, bx = (W - bw) / 2, by = 150, mid = bx + bw / 2 + c.power * bw / 2;
-    U.text(ctx, '¡CHOQUE DE ENERGÍA!', W / 2, 128, 34, ['#ffffff', '#ffd23c'], 'center');
+    const oy = w.practice ? 70 : 0, bw = 460, bx = (W - bw) / 2, by = 150 + oy, mid = bx + bw / 2 + c.power * bw / 2;
+    U.text(ctx, '¡CHOQUE DE ENERGÍA!', W / 2, 128 + oy, 34, ['#ffffff', '#ff8a3d'], 'center');
     ctx.fillStyle = 'rgba(0,0,20,0.7)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 26);
     const gl = ctx.createLinearGradient(bx, 0, mid, 0); gl.addColorStop(0, '#2a8cf0'); gl.addColorStop(1, '#bff0ff'); ctx.fillStyle = gl; ctx.fillRect(bx, by, mid - bx, 18);
     const gr = ctx.createLinearGradient(mid, 0, bx + bw, 0); gr.addColorStop(0, '#ffd0c0'); gr.addColorStop(1, '#e0301a'); ctx.fillStyle = gr; ctx.fillRect(mid, by, bx + bw - mid, 18);
-    ctx.fillStyle = '#fff'; ctx.fillRect(mid - 3, by - 6, 6, 30); ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 18);
+    ctx.fillStyle = '#fff'; ctx.fillRect(mid - 3, by - 6, 6, 30); ctx.strokeStyle = '#ff6b1a'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 18);
     const blink = Math.floor(c.t * 8) % 2 === 0, touch = DB.Touch && DB.Touch.visible();
     U.text(ctx, touch ? '¡MACHACA EL BOTÓN J!' : '¡MACHACA  J !', W / 2, by + 62, blink ? 34 : 31, blink ? ['#ffffff', '#ff7a14'] : ['#fff2a0', '#ffb81c'], 'center');
     U.plain(ctx, w.player.name, bx, by + 40, 13, '#bff0ff', 'left', true); U.plain(ctx, w.opp.name, bx + bw, by + 40, 13, '#ffb0a0', 'right', true);

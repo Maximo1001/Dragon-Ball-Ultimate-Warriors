@@ -53,7 +53,7 @@ DB.World = class {
       this.arena.checkClash();
     };
     if (v.phase === 'intro') { v.text = v.t < 1.4 ? `ROUND ${v.round}` : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
-    else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo y el ring out reinicia posiciones
+    else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo
       const P = this.practice; step(); v.timer = 99; v.text = '';
       if (P.infKi) p.ki = p.stats.maxKi;
       const ct = o.comboTaken || 0; if (ct > 0) { P.curHits = ct; P.curDmg = o.comboDmg || 0; P.maxHits = Math.max(P.maxHits, ct); P.maxDmg = Math.max(P.maxDmg, P.curDmg); P.regenT = 1.2; }
@@ -62,7 +62,7 @@ DB.World = class {
       if (p.ringOut || o.ringOut || !o.alive || !p.alive) this.practiceReset();
       const I = DB.Input; if (I.isKeyPressed('KeyR')) this.practiceReset();
       const D = ['quieto', 'bloquea', 'salta', 'vuela', 'cpu']; for (let k = 0; k < D.length; k++) if (I.isKeyPressed('Digit' + (k + 1))) { P.dummy = D[k]; o.clearIntent(); if (o.flying && D[k] !== 'vuela') { o.flying = false; o.vz = -10; } }
-      if (I.isKeyPressed('KeyF')) P.infKi = !P.infKi;
+      if (I.isKeyPressed('Digit0')) P.infKi = !P.infKi;
       const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.reset) this.practiceReset(); } }
     }
     else if (v.phase === 'fight') {

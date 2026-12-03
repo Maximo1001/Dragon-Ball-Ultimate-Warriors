@@ -20,7 +20,7 @@ DB.Scenes = DB.Scenes || {};
       for (let i = 0; i < 7; i++) { const a = t * 0.7 + i * 0.8976, x = W / 2 + Math.cos(a) * 360, y = 128 + Math.sin(a) * 28, z = Math.sin(a); ctx.globalAlpha = 0.55 + 0.45 * (z + 1) / 2; U.dragonBall(ctx, x, y, 13 + z * 4, i + 1); } ctx.globalAlpha = 1;
       ctx.save(); ctx.translate(W / 2, 150); ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); ctx.globalAlpha = k; U.logo(ctx, 0, 0, 1, t); ctx.restore(); ctx.globalAlpha = 1;
       if (t - this.t0 < 0.5) { ctx.fillStyle = `rgba(255,255,255,${1 - (t - this.t0) / 0.5})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
-      if (Math.floor(t * 2) % 2) U.text(ctx, DB.Touch.active ? 'TOCA LA PANTALLA' : 'PRESIONA ENTER', W / 2, 296, 34, ['#fff7b0', '#ffb81c'], 'center');
+      if (Math.floor(t * 2) % 2) U.text(ctx, DB.Touch.active ? 'TOCA LA PANTALLA' : 'PRESIONA ENTER', W / 2, 296, 34, ['#fff7b0', '#ff6b1a'], 'center');
       U.plain(ctx, 'Versión de prueba · fondos y sonidos provisionales · haz clic en el juego para activar el teclado', W / 2, H - 12, 12, 'rgba(255,255,255,0.8)', 'center');
     }
   };
@@ -84,8 +84,8 @@ DB.Scenes = DB.Scenes || {};
         if (ch) {
           glow(ctx, r.x + r.w / 2, r.y + 120, on ? 115 : 70, ch.color + (on ? 'cc' : '66'));
           const f = idleFrame(ch, t + i * 0.4); DB.drawFrame(ctx, f.set, f.n, r.x + r.w / 2, r.y + 170 - up, 1, { scale: 3 });
-          U.text(ctx, ch.name, r.x + r.w / 2, r.y + 30 - up, ch.name.length >= 10 ? 16 : 22, on ? ['#fff7b0', '#ffb81c'] : '#fff', 'center');
-          if (ch.forms && Object.keys(ch.forms).length > 1) U.plain(ctx, '★'.repeat(Object.keys(ch.forms).length - 1) + ' FORMAS', r.x + r.w / 2, r.y + r.h - 8 - up, 11, '#ffd23c', 'center', true);   // estrellas = nº de transformaciones
+          U.text(ctx, ch.name, r.x + r.w / 2, r.y + 30 - up, ch.name.length >= 10 ? 16 : 22, on ? ['#fff7b0', '#ff6b1a'] : '#fff', 'center');
+          if (ch.forms && Object.keys(ch.forms).length > 1) U.plain(ctx, '★'.repeat(Object.keys(ch.forms).length - 1) + ' FORMAS', r.x + r.w / 2, r.y + r.h - 8 - up, 11, '#ff8a3d', 'center', true);   // estrellas = nº de transformaciones
         } else { U.text(ctx, '?', r.x + r.w / 2, r.y + 115, 80, 'rgba(255,255,255,0.18)', 'center', 'rgba(0,0,0,0.3)'); U.plain(ctx, 'PRÓXIMAMENTE', r.x + r.w / 2, r.y + 170, 13, 'rgba(255,255,255,0.6)', 'center', true); }
         if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.strokeRect(r.x - 3, r.y - 11, r.w + 6, r.h + 6); }
       }
@@ -96,13 +96,13 @@ DB.Scenes = DB.Scenes || {};
       else {
         glow(ctx, 125, 420, 110, ch.color + '99'); const f = idleFrame(ch, t); DB.drawFrame(ctx, f.set, f.n, 125, 485, 1, { scale: 3 });
         U.text(ctx, ch.name, 215, 345, 32, ['#fff7b0', '#ff9a14']); DB.Scenes.menu.wrap(ctx, ch.desc, 215, 372, 215, 13);
-        const S2 = ch.stats, bars = [['VIDA', S2.maxHp / 300, '#ffd23c'], ['FUERZA', S2.strength / 1.5, '#ff6a3c'], ['VELOCIDAD', S2.speed / 300, '#7fe08a'], ['KI', S2.maxKi / 150, '#7fd0ff']];
+        const S2 = ch.stats, bars = [['VIDA', S2.maxHp / 300, '#ff8a3d'], ['FUERZA', S2.strength / 1.5, '#ff6a3c'], ['VELOCIDAD', S2.speed / 300, '#7fe08a'], ['KI', S2.maxKi / 150, '#7fd0ff']];
         bars.forEach((b, i) => { U.plain(ctx, b[0], 450, 336 + i * 34, 12, '#fff', 'left', true); U.bar(ctx, 450, 342 + i * 34, 120, 10, b[1], b[2], b[2], '#222'); });
         const sl = [['U', 'skill'], ['I', 'special'], ['O', 'special2'], ['ESPACIO', 'ultimate']];
         sl.forEach(([k, slot], i) => { const opts = ch.skills[slot], list = Array.isArray(opts) ? opts : [opts], kw = U.key(ctx, 600, 322 + i * 32, k, 24);
           U.plain(ctx, DB.Skills[list[0]].name + (list.length > 1 ? `  (+${list.length - 1})` : ''), 600 + kw + 10, 340 + i * 32, 13, '#fff', 'left', true); });
         const forms = Object.keys(ch.forms), ekw = U.key(ctx, 600, 322 + 4 * 32, 'E', 24);
-        U.plain(ctx, forms.length > 1 ? 'FORMAS: ' + forms.slice(1).map(f => ch.forms[f].name.replace(ch.name + ' ', '')).join(' → ') : 'SIN TRANSFORMACIONES', 600 + ekw + 10, 340 + 4 * 32, 12, forms.length > 1 ? '#ffd23c' : '#aaa', 'left', true);
+        U.plain(ctx, forms.length > 1 ? 'FORMAS: ' + forms.slice(1).map(f => ch.forms[f].name.replace(ch.name + ' ', '')).join(' → ') : 'SIN TRANSFORMACIONES', 600 + ekw + 10, 340 + 4 * 32, 12, forms.length > 1 ? '#ff8a3d' : '#aaa', 'left', true);
         U.plain(ctx, '(+n) = técnicas alternativas que podrás elegir', 600, 322 + 5 * 32 + 6, 11, '#9fd0ff');
         U.button(ctx, 800, 308, 125, 34, '¡ELEGIR!', false, null, t);
       }
@@ -139,11 +139,11 @@ DB.Scenes = DB.Scenes || {};
       U.panel(ctx, 290, 92, 645, 340, 0.75);
       this.rows.forEach((r, i) => {
         const y = y0 + i * (rowH + 4) + (r.fi ? 8 : 0), on = i === this.sel; this.rowRects.push({ x: 300, y, w: 625, h: rowH });
-        ctx.fillStyle = on ? 'rgba(255,200,40,0.28)' : 'rgba(255,255,255,0.05)'; ctx.fillRect(300, y, 625, rowH); if (on) { ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 2; ctx.strokeRect(300, y, 625, rowH); }
+        ctx.fillStyle = on ? 'rgba(255,200,40,0.28)' : 'rgba(255,255,255,0.05)'; ctx.fillRect(300, y, 625, rowH); if (on) { ctx.strokeStyle = '#ff8a3d'; ctx.lineWidth = 2; ctx.strokeRect(300, y, 625, rowH); }
         const kw = U.key(ctx, 308, y + (rowH - 24) / 2, r.k, 24); U.plain(ctx, r.label + (r.form ? ` · ${r.form}` : ''), 308 + kw + 10, y + rowH / 2 + 5, 12, r.form ? '#ffe14d' : '#9fd0ff', 'left', true);
-        const sk = DB.Skills[r.options[this.lo[r.key] || 0]]; U.plain(ctx, '◄', 620, y + rowH / 2 + 6, 18, on ? '#ffd23c' : '#888', 'center', true); U.plain(ctx, '►', 905, y + rowH / 2 + 6, 18, on ? '#ffd23c' : '#888', 'center', true);
+        const sk = DB.Skills[r.options[this.lo[r.key] || 0]]; U.plain(ctx, '◄', 620, y + rowH / 2 + 6, 18, on ? '#ff8a3d' : '#888', 'center', true); U.plain(ctx, '►', 905, y + rowH / 2 + 6, 18, on ? '#ff8a3d' : '#888', 'center', true);
         U.text(ctx, sk.name, 760, y + rowH / 2 + 7, sk.name.length > 18 ? 15 : 18, on ? '#fff' : '#cde', 'center'); U.plain(ctx, `${sk.cost} Ki`, 880, y + rowH / 2 + 4, 11, '#7fd0ff', 'right', true);
-        if (r.options.length > 1) U.plain(ctx, `${(this.lo[r.key] || 0) + 1}/${r.options.length}`, 575, y + rowH / 2 + 5, 11, '#ffd23c', 'left', true);
+        if (r.options.length > 1) U.plain(ctx, `${(this.lo[r.key] || 0) + 1}/${r.options.length}`, 575, y + rowH / 2 + 5, 11, '#ff8a3d', 'left', true);
       });
       const cur = this.rows[this.sel], sk = DB.Skills[cur.options[this.lo[cur.key] || 0]]; U.panel(ctx, 25, 444, 660, 62, 0.8); U.text(ctx, sk.name, 45, 474, 20, ['#fff7b0', '#ff9a14']);
       DB.Scenes.menu.wrap(ctx, sk.desc || 'Técnica de combate.', 45, 494, 620, 13); U.button(ctx, 700, 452, 235, 46, '¡COMBATE!', false, null, t);
@@ -185,15 +185,15 @@ DB.Scenes = DB.Scenes || {};
       if (g.controlsReturn === 'paused' && g.world) { g.world.draw(ctx); ctx.fillStyle = 'rgba(0,0,10,0.75)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); } else U.background(ctx, g.t);
       const n = 1 + DB.PLAYABLE.length; this.page = Math.min(Math.max(this.page | 0, 0), n - 1);   // la página nunca puede salirse de la lista (era el crash de la pantalla de controles)
       U.text(ctx, this.page === 0 ? 'CONTROLES' : 'MOVIMIENTOS · ' + DB.Characters[DB.PLAYABLE[this.page - 1]].name, W / 2, 58, 40, ['#fff7b0', '#ff9a14'], 'center');
-      for (let i = 0; i < n; i++) { ctx.fillStyle = i === this.page ? '#ffd23c' : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(W / 2 - (n - 1) * 12 + i * 24, 78, 5, 0, 6.283); ctx.fill(); }
+      for (let i = 0; i < n; i++) { ctx.fillStyle = i === this.page ? '#ff8a3d' : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(W / 2 - (n - 1) * 12 + i * 24, 78, 5, 0, 6.283); ctx.fill(); }
       if (this.page === 0) this.general(ctx); else this.moves(ctx, DB.Characters[DB.PLAYABLE[this.page - 1]]);
       U.plain(ctx, '← → cambiar de página (controles / movimientos de cada personaje) · ESC volver', W / 2, H - 12, 13, 'rgba(255,255,255,0.85)', 'center');
     },
     general(ctx) {
-      const col = (x, title, rows) => { U.panel(ctx, x, 92, 430, 395); U.text(ctx, title, x + 24, 126, 19, '#ffd23c');
-        rows.forEach((r, i) => { let kx = x + 24; for (const k of r[0]) { kx += U.key(ctx, kx, 140 + i * 34, k, 25) + 5; } U.plain(ctx, r[1], x + 176, 158 + i * 34, 13, '#fff', 'left', true); }); };
-      col(40, 'MANO IZQUIERDA · MOVER Y ESTADOS', [[['W', 'A', 'S', 'D'], 'Mover (también flechas)'], [['SHIFT'], 'Esquivar (invulnerable un instante)'], [['SHIFT', 'J'], 'Ataque en carrera (J durante la esquiva)'], [['Q'], 'Cargar Ki (mantener)'], [['Q', 'J'], 'Explosión de Ki: aparta a todos (20 Ki)'], [['L', '⇧'], 'Esquiva Z: justo antes del golpe (25 Ki)'], [['L', 'Q'], '1 VS 1: Estallido al recibir un combo (50 Ki)'], [['E'], 'Transformar / volver a base'], [['ESC'], 'Pausa'], [['M', 'H'], 'Sonido · ver hitboxes']]);
-      col(490, 'MANO DERECHA · ACCIONES', [[['J'], 'Ataque: J J J J = combo'], [['K'], 'Saltar (J en el aire = golpe aéreo)'], [['K', 'K'], '1 VS 1: volar (W/S altura) · K = bajar'], [['L'], 'Bloquear (mantener, de frente)'], [['L', 'J'], 'Agarre (pegado, 1 VS 1) · si no, rompeguardia'], [['U'], 'Disparo de Ki'], [['I'], 'Técnica especial'], [['O'], 'Técnica de movimiento'], [['ESPACIO'], 'Ataque definitivo'], [['S', '+'], 'Abajo + U/I/O/ESP: técnica alternativa']]);
+      const col = (x, title, rows) => { U.panel(ctx, x, 92, 430, 395); U.text(ctx, title, x + 24, 126, 19, '#ff8a3d');
+        rows.forEach((r, i) => { let kx = x + 24; for (const k of r[0]) { kx += U.key(ctx, kx, 138 + i * 29, k, 23) + 5; } U.plain(ctx, r[1], x + 176, 155 + i * 29, 13, '#fff', 'left', true); }); };
+      col(40, 'MANO IZQUIERDA · MOVER Y ESTADOS', [[['W', 'A', 'S', 'D'], 'Mover (también flechas)'], [['SHIFT'], 'Esquivar (invulnerable un instante)'], [['SHIFT', 'J'], 'Ataque en carrera (J durante la esquiva)'], [['Q'], 'Cargar Ki (mantener)'], [['Q', 'J'], 'Explosión de Ki: aparta a todos (20 Ki)'], [['L', '⇧'], 'Esquiva Z: justo antes del golpe (25 Ki)'], [['L', 'Q'], '1 VS 1: Estallido al recibir un combo (50 Ki)'], [['E'], 'Transformar / volver a base'], [['ESC'], 'Pausa'], [['M'], 'Sonido (silenciar)'], [['F'], 'Pantalla completa']]);
+      col(490, 'MANO DERECHA · ACCIONES', [[['J'], 'Ataque: J J J J = combo'], [['K'], 'Saltar (J en el aire = golpe aéreo)'], [['K', 'K'], '1 VS 1: volar (W/S altura) · K = bajar'], [['L'], 'Bloquear (mantener, de frente)'], [['L', 'J'], 'Rompeguardia (12 Ki)'], [['G'], '1 VS 1: agarre y lanzamiento'], [['H'], 'Golpe fuerte: lo manda lejos'], [['U'], 'Disparo de Ki'], [['I'], 'Técnica especial'], [['O'], 'Técnica de movimiento'], [['ESPACIO'], 'Ataque definitivo'], [['S', '+'], 'Abajo + U/I/O/ESP: técnica alternativa']]);
     },
     moves(ctx, ch) {
       const forms = Object.keys(ch.forms), keys = [['U', 'skill'], ['I', 'special'], ['O', 'special2'], ['ESPACIO', 'ultimate']];
@@ -202,7 +202,7 @@ DB.Scenes = DB.Scenes || {};
         U.text(ctx, f.name, x + 24, 128, 20, fi ? '#ffe14d' : '#fff');
         keys.forEach(([k, slot], i) => { const sk = DB.Skills[(f.skills && f.skills[slot]) || ch.skills[slot]], kw = U.key(ctx, x + 24, 150 + i * 46, k, 28);
           U.plain(ctx, sk ? sk.name : '—', x + 24 + kw + 14, 169 + i * 46, 16, '#fff', 'left', true); if (sk) U.plain(ctx, `${sk.cost} Ki`, x + w - 24, 169 + i * 46, 15, '#7fd0ff', 'right', true); });
-        U.plain(ctx, `Combo de ${ch.attacks.length} golpes · el último derriba`, x + 24, 160 + 4 * 46 + 12, 14, '#ffd23c', 'left', true);
+        U.plain(ctx, `Combo de ${ch.attacks.length} golpes · el último derriba`, x + 24, 160 + 4 * 46 + 12, 14, '#ff8a3d', 'left', true);
         U.plain(ctx, f.next ? `E: transformar en ${ch.forms[f.next].name} (${ch.forms[f.next].cost} Ki)` : (fi ? 'E: volver a la forma base' : 'Sin transformaciones'), x + 24, 160 + 4 * 46 + 36, 14, '#9fd0ff', 'left', true);
       });
       U.panel(ctx, 40, 432, 880, 56); U.plain(ctx, ch.desc, W / 2, 466, 14, '#fff', 'center', true);
@@ -235,7 +235,7 @@ DB.Scenes = DB.Scenes || {};
         const keys = Object.keys(man).sort(), pages = Math.ceil(keys.length / 24), part = keys.slice(this.page * 24, this.page * 24 + 24);
         part.forEach((k, i) => { const cx = 18 + (i % 6) * 154, cy = 86 + Math.floor(i / 6) * 100, m = man[k], sc = m.w > 60 || m.h > 60 ? 1 : 2;
           ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(cx, cy, 146, 94); const fy = m.m === 'fx' ? cy + 42 : cy + 80;
-          ctx.save(); ctx.beginPath(); ctx.rect(cx, cy, 146, 94); ctx.clip(); DB.drawFrame(ctx, e.set, parseInt(k, 10), cx + 73, fy, 1, { scale: sc }); ctx.restore(); U.plain(ctx, String(parseInt(k, 10)), cx + 6, cy + 14, 14, '#ffd23c', 'left', true); });
+          ctx.save(); ctx.beginPath(); ctx.rect(cx, cy, 146, 94); ctx.clip(); DB.drawFrame(ctx, e.set, parseInt(k, 10), cx + 73, fy, 1, { scale: sc }); ctx.restore(); U.plain(ctx, String(parseInt(k, 10)), cx + 6, cy + 14, 14, '#ff8a3d', 'left', true); });
         U.plain(ctx, `Página ${this.page + 1}/${pages} · ← → página · ↑↓ cambiar personaje · ENTER volver al visor · ESC salir`, W / 2, H - 12, 13, '#fff', 'center');
       } else {
         const names = this.names(); U.panel(ctx, 20, 85, 250, 410);
@@ -246,7 +246,7 @@ DB.Scenes = DB.Scenes || {};
         DB.drawFrame(ctx, e.set, this.anim.frameNumber, 600, 420, 1, { scale: def && this.anim.frameNumber && DB.SPRITE_MANIFEST[this.anim.set][String(this.anim.frameNumber).padStart(3, '0')].w > 60 ? 3 : 5 });
         U.text(ctx, names[this.ai].toUpperCase(), 315, 130, 30, ['#fff7b0', '#ff9a14']);
         U.plain(ctx, `Fotogramas: [${def.frames.join(', ')}]`, 315, 160, 16, '#fff', 'left', true); U.plain(ctx, `Tiempo: ${def.dur ? def.dur.join(' / ') + ' ms' : def.fps + ' fps'}${def.loop ? ' · en bucle' : ''}`, 315, 184, 15, '#9fd0ff');
-        U.plain(ctx, `Fotograma actual: ${this.anim.frameNumber}`, 315, 208, 16, '#ffd23c', 'left', true);
+        U.plain(ctx, `Fotograma actual: ${this.anim.frameNumber}`, 315, 208, 16, '#ff8a3d', 'left', true);
         U.plain(ctx, '← → personaje/forma · ↑↓ animación · ENTER galería de sprites · ESC salir', W / 2, H - 12, 13, '#fff', 'center');
       }
     }

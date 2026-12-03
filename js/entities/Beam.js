@@ -6,6 +6,8 @@ DB.Beam = class {
     this.on = true; this.owner = owner; this.team = owner.team; this.sk = sk; this.dir = owner.facing; this.len = 0; this.t = 0; this.tickT = 0; this.ticks = 0;
     if (sk.proc) { this.pieces = { proc: sk.proc }; this.set = null; }   // haz dibujado por código (estilo anime) cuando la hoja no trae un rayo limpio
     else { const k0 = sk.sprite[owner.form.spriteSet] ? owner.form.spriteSet : Object.keys(sk.sprite)[0]; this.pieces = Object.assign({ set: k0 }, sk.sprite[k0]); this.set = this.pieces.set; }
+    if (owner.world0 && owner.world0.arena && !sk.proc) {   // 1 VS 1: rayo dibujado por código (grosor = su zona de impacto, color de la técnica): nunca se corta y los choques se ven exactos
+      const f = this.pieces && DB.Assets.frame(this.set, this.pieces.tile); this.pieces = { proc: { c: f ? DB.Beam.tint(f) : (owner.auraColor || '120,200,255'), w: Math.max(16, Math.min(52, 22 * (sk.scale || 3) / 3)) } }; this.set = null; }
     const h = owner.handPos(); this.ox = h.ox + ((sk.spawn && sk.spawn.inset) || 0); this.oy = h.oy + ((sk.spawn && sk.spawn.lift) || 0);   // el haz nace en la punta real de la mano
     this.damage = sk.damage * owner.stats.strength; this.tickT = 0; this.ky = 0; this.kz = 0; this.sync();
     const A = owner.aim; if (A && owner.world0 && owner.world0.arena) { const dx = Math.max(80, Math.abs(A.x - this.x0)); this.ky = Math.max(-1, Math.min(1, (A.y - this.y) / dx)); this.kz = Math.max(-1, Math.min(1, (A.z - this.z) / dx)); }   // 1 VS 1: el rayo sale inclinado hacia donde estaba el rival

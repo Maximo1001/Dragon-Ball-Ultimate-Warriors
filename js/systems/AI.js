@@ -64,7 +64,7 @@ DB.AI = {
           if (ans && Math.abs(p.y - e.y) < 60 && Math.random() < [0.35, 0.55, 0.7][d]) { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash']) it[k] = false; it.alt = null; e.facing = p.x >= e.x ? 1 : -1; it[ans] = true; a.rt = 0.3; return; }
           if (Math.random() < [0.3, 0.5, 0.7][d]) { a.dodge = 0.45; a.dodgeDir = e.y > world.arena.cy ? -1 : 1; }
         }
-        if (p && e.state === 'attack' && e.attackHitDone && p.state === 'hurt' && !e.flying && !a.launchTry) { a.launchTry = true; if (Math.random() < [0.08, 0.22, 0.4][d]) it.jump = true; }   // combo → lanzador
+        if (p && e.state === 'attack' && e.attackHitDone && p.state === 'hurt' && !e.flying && !a.launchTry) { a.launchTry = true; const r = Math.random(); if (r < [0.08, 0.22, 0.4][d]) it.jump = true; else if (r < [0.14, 0.34, 0.55][d]) it.heavy = true; if (it.jump || it.heavy) return; }   // combo → lanzador o remate fuerte
         if (e.state !== 'attack') a.launchTry = false;
         if (e.chaseT > 0 && !a.chased && Math.random() < [0.1, 0.3, 0.55][d]) { a.chased = true; it.dash = true; return; } if (!(e.chaseT > 0)) a.chased = false;   // persecución
         if (e.state === 'hurt' && (e.comboTaken || 0) >= [7, 5, 4][d] && Math.random() < [0.02, 0.05, 0.1][d] && e.burst(world)) return;   // estallido para romper combos
@@ -92,7 +92,7 @@ DB.AI = {
     },
     thinkCore(e, dt, world) {
       const it = e.intent, p = world.player, a = e.ai;
-      for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash']) it[k] = false; it.mx = it.my = 0;
+      for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash', 'heavy', 'grab']) it[k] = false; it.mx = it.my = 0;
       if (!p || !p.alive) { it.charge = false; return; }
       a.cooldown -= dt; a.skillCd = (a.skillCd == null ? 1.5 : a.skillCd) - dt; a.guardT -= dt; const dx = p.x - e.x, dy = p.y - e.y, adx = Math.abs(dx), ady = Math.abs(dy);
       if (e.state === 'attack') { if (a.comboLeft > 0 && e.attackHitDone) { it.attack = true; a.comboLeft--; } return; }              // encadena su combo

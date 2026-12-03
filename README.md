@@ -7,7 +7,7 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 ## Modos
 - **Campaña arcade**: 5 escenarios con oleadas y jefes.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
-- **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, ring out, choques de rayos, agarres, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
+- **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
 ## Personajes (17 jugables)
@@ -19,14 +19,16 @@ Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego
 | WASD / flechas | Moverse (en el 1 VS 1, W/S = profundidad; volando, altura) |
 | J | Combo de golpes |
 | K | Saltar · en el 1 VS 1, K dos veces = volar, K otra vez = bajar |
-| L | Bloquear · L + J = agarre (cerca) / rompeguardia |
+| L | Bloquear · L + J = rompeguardia |
+| G | Agarre y lanzamiento (1 VS 1, pegado al rival) |
+| H | Golpe fuerte: empuja lejos; contra la barrera hace daño extra |
 | Shift | Esquiva · L + Shift justo antes del golpe = Esquiva Z |
 | Q | Cargar Ki · Q + J = explosión de Ki · recibiendo un combo, L + Q = Estallido (1 VS 1) |
 | E | Transformarse |
 | U / I / O / Espacio | Técnicas (abajo + tecla = técnica alternativa) |
-| ESC | Pausa |
+| ESC | Pausa · M sonido · F3 hitboxes |
 
-Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · tras derribar, `Shift` = persecución · `K + Shift` = acometida hacia el rival · `J J + U/I` cancela en técnica. Las técnicas apuntan a donde está el rival al lanzarlas.
+Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · tras derribar, `Shift` = persecución · `K + Shift` = acometida (vuela hasta el rival, sin teletransporte) · `J J + U/I` cancela en técnica. Las técnicas apuntan a donde está el rival al lanzarlas; en el 1 VS 1 las bolas de Ki y los rayos se dibujan por código (dirección, choques y longitud exactos).
 
 En móvil aparecen controles táctiles automáticamente (juega en horizontal).
 

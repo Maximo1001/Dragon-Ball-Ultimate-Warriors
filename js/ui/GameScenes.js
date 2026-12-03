@@ -33,7 +33,7 @@ DB.Scenes = DB.Scenes || {};
       const w = g.world; w.draw(ctx); ctx.fillStyle = 'rgba(0,0,20,0.7)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
       U.text(ctx, '¡ETAPA COMPLETADA!', W / 2, 130, 56, ['#fff7b0', '#ff9a14'], 'center'); U.panel(ctx, 280, 160, 400, 120, 0.8);
       [['PUNTOS', w.score], ['ENEMIGOS DERROTADOS', w.kills], ['NIVEL', w.player.level]].forEach((r, i) => { U.plain(ctx, r[0], 310, 195 + i * 30, 16, '#9fd0ff', 'left', true); U.plain(ctx, String(r[1]), 650, 195 + i * 30, 18, '#fff', 'right', true); });
-      U.plain(ctx, `Siguiente: ${g.list[g.stageIndex + 1].title || DB.Stages[g.list[g.stageIndex + 1].stage].name}`, W / 2, 330, 18, '#ffd23c', 'center', true); U.plain(ctx, 'Recuperas algo de vida y Ki', W / 2, 356, 14, '#9fd0ff', 'center');
+      U.plain(ctx, `Siguiente: ${g.list[g.stageIndex + 1].title || DB.Stages[g.list[g.stageIndex + 1].stage].name}`, W / 2, 330, 18, '#ff8a3d', 'center', true); U.plain(ctx, 'Recuperas algo de vida y Ki', W / 2, 356, 14, '#9fd0ff', 'center');
     }
   };
   DB.Scenes.paused = {

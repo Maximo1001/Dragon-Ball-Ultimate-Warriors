@@ -7,7 +7,9 @@ DB.Projectile = class {
     this.on = true; this.team = owner.team; this.dir = owner.facing; this.sk = sk; this.owner = owner; this.travel = 0;
     this.x = owner.x + owner.facing * h.ox; this.y = owner.y; this.z = h.oy + owner.z + ((sk.spawn && sk.spawn.lift) || 0);
     this.damage = sk.damage * owner.stats.strength; this.set = owner.form.spriteSet; const k0 = sk.sprite && (sk.sprite[this.set] ? this.set : Object.keys(sk.sprite)[0]); this.pieces = k0 ? Object.assign({ set: k0 }, sk.sprite[k0]) : null; this.drawSet = this.pieces ? this.pieces.set : this.set;
-    this.orb = sk.orb || (!this.pieces ? { c: '255,220,120', core: '255,255,255', r: 15 } : null); this.age = 0;   // sin sprite: orbe de Ki
+    this.orb = sk.orb || (!this.pieces ? { c: '255,220,120', core: '255,255,255', r: 15 } : null); this.age = 0;
+    if (owner.world0 && owner.world0.arena && this.pieces) {   // 1 VS 1: siempre orbe dibujado por código (mismo tamaño que su zona de impacto, color de la técnica)
+      const f = DB.Assets.frame(this.pieces.set, this.pieces.head); this.orb = { c: f ? DB.Beam.tint(f) : (owner.auraColor || '255,220,120'), core: '255,255,255', r: Math.max(12, Math.min(34, (sk.radius || 24) * 0.75)) }; this.pieces = null; }   // sin sprite: orbe de Ki
     this.ky = 0; this.kz = 0; const A = owner.aim; if (A && owner.world0 && owner.world0.arena) { const dx = Math.max(60, Math.abs(A.x - this.x)); this.ky = Math.max(-1.2, Math.min(1.2, (A.y - this.y) / dx)); this.kz = Math.max(-1.2, Math.min(1.2, (A.z - this.z) / dx)); }   // 1 VS 1: trayectoria recta hacia el punto apuntado
     if (sk.spread) { this.z += (Math.random() * 2 - 1) * sk.spread.z; this.y += (Math.random() * 2 - 1) * sk.spread.y; }   // ráfaga: cada disparo sale algo desviado
   }

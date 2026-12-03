@@ -45,11 +45,11 @@
     U.plain(ctx, 'MUÑECO', x0 + 12, y0 + 22, 11, '#9fd0ff', 'left', true);
     D.forEach(([d, n], i) => { const r = { x: x0 + 66 + i * 78, y: y0 + 8, w: 72, h: 22, d }; rects.push(r); const on = P.dummy === d; ctx.fillStyle = on ? '#ffb81c' : 'rgba(255,255,255,0.12)'; ctx.fillRect(r.x, r.y, r.w, r.h); U.plain(ctx, `${i + 1} ${n}`, r.x + r.w / 2, r.y + 16, 11, on ? '#1a0c00' : '#ffffff', 'center', !on); });
     const rk = { x: x0 + 462, y: y0 + 8, w: 64, h: 22, ki: true }, rr = { x: x0 + 530, y: y0 + 8, w: 60, h: 22, reset: true }; rects.push(rk, rr);
-    ctx.fillStyle = P.infKi ? '#4ad0ff' : 'rgba(255,255,255,0.12)'; ctx.fillRect(rk.x, rk.y, rk.w, rk.h); U.plain(ctx, 'F KI ∞', rk.x + rk.w / 2, rk.y + 16, 11, P.infKi ? '#00142a' : '#fff', 'center', !P.infKi);
+    ctx.fillStyle = P.infKi ? '#4ad0ff' : 'rgba(255,255,255,0.12)'; ctx.fillRect(rk.x, rk.y, rk.w, rk.h); U.plain(ctx, '0 KI ∞', rk.x + rk.w / 2, rk.y + 16, 11, P.infKi ? '#00142a' : '#fff', 'center', !P.infKi);
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(rr.x, rr.y, rr.w, rr.h); U.plain(ctx, 'R RESET', rr.x + rr.w / 2, rr.y + 16, 11, '#fff', 'center', true);
     U.plain(ctx, `COMBO ${P.curHits || 0} golpes · ${Math.round(P.curDmg || 0)} daño     RÉCORD ${P.maxHits} golpes · ${Math.round(P.maxDmg)} daño`, W / 2, y0 + 50, 12, '#ffe08a', 'center', true);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    U.plain(ctx, 'J J + K = LANZADOR · tras derribar ⇧ = PERSECUCIÓN · L+J cerca = AGARRE · K + ⇧ = ACOMETIDA · recibiendo: L+Q = ESTALLIDO (50 Ki)', W / 2, DB.Config.VIEW_H - 54, 12, '#ffffff', 'center', true);
+    if (!(DB.Touch && DB.Touch.visible())) U.plain(ctx, 'J J + K = LANZADOR · G = AGARRE · H = GOLPE FUERTE (contra la barrera duele) · tras derribar ⇧ = PERSECUCIÓN · L+Q = ESTALLIDO', W / 2, DB.Config.VIEW_H - 54, 12, '#ffffff', 'center', true);
   };
   DB.HUD.drawIn = function (ctx, world) {
     if (world.mode !== 'versus') return old.call(this, ctx, world); W = DB.Config.VIEW_W;
@@ -63,7 +63,7 @@
     if (world.arena) world.arena.drawUI(ctx);
     if (v.phase === 'intro' && v.round === 1) { const touch = DB.Touch && DB.Touch.visible(); U.panel(ctx, W / 2 - 330, 104, 660, 58, 0.72);
       U.plain(ctx, touch ? 'Joystick: moverte (en profundidad y en altura al volar)  ·  SALTO dos veces = ¡VOLAR!' : 'W / S: profundidad (volando: altura)  ·  K dos veces = ¡VOLAR!, K otra vez = bajar', W / 2, 128, 14, '#ffffff', 'center', true);
-      U.plain(ctx, 'L + J pegado al rival = AGARRE · J J + K = LANZADOR · Las técnicas van hacia donde está el rival al lanzarlas: ¡muévete para esquivarlas!', W / 2, 150, 14, '#ffd23c', 'center', true); }
+      U.plain(ctx, 'G = AGARRE · H = GOLPE FUERTE · J J + K = LANZADOR · Las técnicas van a donde estaba el rival: ¡muévete para esquivarlas!', W / 2, 150, 14, '#ffd23c', 'center', true); }
     if (!(world.arena && world.arena.clash)) DB.HUD.actionBar && DB.HUD.actionBar(ctx, p);
   };
 })();

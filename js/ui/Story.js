@@ -56,7 +56,7 @@
       }
       const txt = line[1].slice(0, Math.floor(d.typed)); ctx.font = (sp ? '' : 'italic ') + `20px ${DB.UI.BODY}`; ctx.fillStyle = sp ? '#ffffff' : '#bcd4ff'; ctx.textAlign = 'left';
       let y = by + 46, ln = ''; for (const w of txt.split(' ')) { const test = ln + w + ' '; if (ctx.measureText(test).width > bw - 60 && ln) { ctx.fillText(ln, bx + 30, y); ln = w + ' '; y += 28; } else ln = test; } ctx.fillText(ln, bx + 30, y);
-      if (d.typed >= line[1].length) U.text(ctx, '▶', bx + bw - 30, by + bh - 16, 20, '#ffd23c', 'right');
+      if (d.typed >= line[1].length) U.text(ctx, '▶', bx + bw - 30, by + bh - 16, 20, '#ff8a3d', 'right');
       U.plain(ctx, `${d.i + 1}/${d.lines.length} · ENTER avanzar · ESC saltar`, W - 50, by + bh + 16, 11, 'rgba(255,255,255,0.7)', 'right');
     }
   };
