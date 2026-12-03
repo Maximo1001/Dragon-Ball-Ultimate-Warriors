@@ -1,0 +1,215 @@
+/* ARENA 3D del modo 1 VS 1: plataforma del Torneo del Poder dibujada en PERSPECTIVA REAL (cámara con proyección, dolly y zoom dinámicos).
+   La simulación sigue siendo la del juego (x = lateral, y = profundidad, z = altura), pero aquí la profundidad es un plano completo:
+   los luchadores rodean, esquivan de lado y pueden caer del ring (RING OUT). Incluye el CHOQUE DE RAYOS (machacar teclas para ganar el pulso).
+   Los sprites se dibujan como "billboards": cada entidad se escala según su distancia a la cámara. */
+DB.Arena3D = class {
+  constructor(world) {
+    this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
+    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = [];
+    // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
+    this.pillars = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); if (s > 0.3) continue; this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
+    this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
+    this.rocks = Array.from({ length: 64 }, (_, i) => { const a = i * 2.39996, r = 0.35 + DB.Stage.n(i, 4) * 0.55; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, s: 6 + DB.Stage.n(i, 7) * 12 }; });
+    this.cracks = Array.from({ length: 30 }, (_, i) => { const a = i * 1.7 + 0.4, r = 0.2 + DB.Stage.n(i, 9) * 0.7; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, a: DB.Stage.n(i, 3) * 6.28, l: 40 + DB.Stage.n(i, 5) * 70 }; });
+  }
+  // ---------- Geometría ----------
+  /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
+  inside(x, y, m) { m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m * 0.36); return a * a + b * b <= 1; }
+  edgeK(x, y) { const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return Math.sqrt(a * a + b * b); }
+  /** Mantiene al luchador sobre la plataforma; si un golpe fuerte lo saca del borde, cae: RING OUT. */
+  constrain(f) {
+    if (f.ringOut) return; if (f.flying) { const k = this.edgeK(f.x, f.y); if (k > 1.15) { f.x = this.cx + (f.x - this.cx) / k * 1.15; f.y = this.cy + (f.y - this.cy) / k * 1.15; } return; }   /* volando se puede salir un poco del borde */
+    const k = this.edgeK(f.x, f.y), v = this.w.v;
+    if (k <= 1) return;
+    const thrown = f.state === 'knockdown' || f.state === 'dying' || (f.state === 'hurt' && Math.abs(f.kbx || 0) > 140);
+    if (thrown && v && v.phase === 'fight') { if (k > 1.05) this.ringOut(f); return; }   // lanzado más allá del borde: sale volando del ring
+    f.x = this.cx + (f.x - this.cx) / k; f.y = this.cy + (f.y - this.cy) / k;
+  }
+  ringOut(f) {
+    const w = this.w; f.ringOut = true; f.rofall = 0; f.rovz = -120; f.kbx = 0; w.effects.flash(0.35); w.cameraShake(5); DB.Audio.play('bigBoom');
+    w.msgRO = { t: 1.6, who: f };
+  }
+  // ---------- Cámara ----------
+  update(dt) {
+    const w = this.w, p = w.player, o = w.opp; this.t += dt; if (!p || !o) return;
+    const live = [p, o].filter(f => !f.ringOut), mx = live.length ? live.reduce((s, f) => s + f.x, 0) / live.length : this.cx, my = live.length ? live.reduce((s, f) => s + f.y, 0) / live.length : this.cy;
+    const ady = Math.abs(p.y - o.y), dx = Math.abs(p.x - o.x) + ady * 1.7 + Math.abs(p.z - o.z) * 1.3, W = DB.Config.VIEW_W;
+    let zt = Math.max(0.62, Math.min(1.3, (W * 0.5) / Math.max(150, dx + 120))); if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v; if (v && v.phase === 'ko' && v.t < 1.6) zt = Math.min(1.6, zt * 1.35);   // zoom dramático en el K.O.
+    const k = Math.min(1, 3.2 * dt); this.zoom += (zt - this.zoom) * k; this.camX += (mx - this.camX) * k; this.camY += (Math.min(this.cy + 90, my + ady * 0.3) - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
+    const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
+    for (const f of [p, o]) { const kd = f.state === 'knockdown'; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { this.craters.push({ x: f.x, y: f.y, r: 34 + Math.random() * 16, t: 0 }); w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
+    for (const c of this.craters) c.t += dt;
+    for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; }
+    if (w.msgRO && (w.msgRO.t -= dt) <= 0) w.msgRO = null;
+  }
+  sc(y) { return this.zoom * this.DIST / Math.max(160, this.camY - y + this.DIST); }   // mayor y = más cerca de la cámara
+  get hor() { return this.FEET - this.CAMH * this.zoom; }
+  /** Proyección de un punto del mundo a la pantalla (coordenadas del lienzo completo). */
+  proj(x, y, z) { const s = this.sc(y); return [DB.Config.VIEW_W / 2 + (x - this.camX) * s, this.hor + (this.CAMH - (z || 0)) * s, s]; }
+  // ---------- Dibujo ----------
+  draw(ctx) {
+    const w = this.w, C = DB.Config, cam = w.camera; ctx.save(); ctx.translate(-C.OX + (cam.ox | 0), (cam.oy | 0) + (this.lift || 0) * this.zoom * 0.9);
+    this.drawSky(ctx);
+    const ents = []; for (const f of w.fighters) ents.push(f); for (const q of w.projectiles) if (q.on) ents.push(q); for (const b of w.beams) if (b.on) ents.push(b); if (w.genki.on) ents.push(w.genki);
+    for (const pl of this.pillars) ents.push(pl);
+    const behind = ents.filter(e => (e.ringOut || e.pillar) && e.y < this.cy), front = ents.filter(e => !((e.ringOut || e.pillar) && e.y < this.cy));
+    behind.sort((a, b) => a.y - b.y);
+    for (const e of behind) this.drawEnt(ctx, e);
+    this.drawPlatform(ctx); this.drawDebris(ctx, true);
+    front.sort((a, b) => a.y - b.y); for (const e of front) this.drawEnt(ctx, e);
+    if (this.clash) this.drawClash(ctx);
+    // efectos (partículas, ondas): se proyectan a la profundidad media del combate
+    const my = (w.player.y + w.opp.y) / 2, [ex, ey, es] = this.proj(this.camX, my, 0); ctx.save(); ctx.translate(ex, ey); ctx.scale(es, es); ctx.translate(0, -my); w.effects.draw(ctx, this.camX); ctx.restore();
+    ctx.restore(); w.effects.drawFlash(ctx);
+  }
+  /** Billboard: la entidad se dibuja con su propio código, trasladada y escalada a su posición proyectada. */
+  drawEnt(ctx, e) {
+    if (e instanceof DB.Beam && (e.ky || e.kz)) {   // rayo apuntado: se proyectan su inicio y su final y se dibuja girado entre ambos
+      const L = e.len, ex = e.x0 + e.dir * L, [ax, ay, as] = this.proj(e.x0, e.y, e.z), [bx, by] = this.proj(ex, e.y + e.ky * L, e.z + e.kz * L), sl = Math.hypot(bx - ax, by - ay) / as;
+      const o = { x0: e.x0, y: e.y, z: e.z, len: e.len, dir: e.dir }; ctx.save(); ctx.translate(ax, ay); ctx.rotate(Math.atan2(by - ay, bx - ax)); ctx.scale(as, as);
+      e.x0 = 0; e.y = 0; e.z = 0; e.len = sl; e.dir = 1; try { e.draw(ctx, 0, this.w.effects); } finally { Object.assign(e, o); ctx.restore(); } return;
+    }
+    const x0 = e instanceof DB.Beam ? e.x0 : e.x, [sx, sy, s] = this.proj(x0, e.y, 0); ctx.save(); ctx.translate(sx, sy + (e.rofall || 0) * s); ctx.scale(s, s); ctx.translate(0, -e.y);
+    if (e.ringOut) ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
+    e.draw(ctx, x0, this.w.effects); ctx.restore();
+  }
+  drawSky(ctx) {
+    const C = DB.Config, W = C.VIEW_W, H = C.VIEW_H, hor = this.hor, g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#b9c6ee'); g.addColorStop(0.5, '#e6e8fb'); g.addColorStop(1, '#cdbfe8'); ctx.fillStyle = g; ctx.fillRect(0, -900, W, H + 900); ctx.fillStyle = '#b9c6ee'; ctx.fillRect(0, -900, W, 900);   // cielo también por encima (la cámara sube al volar)
+    const im = DB.Stage.img('assets/backgrounds/poder_bg.jpg');
+    if (im) {   // fondo lejano: gradas de los dioses y torres flotantes (solo la parte superior de la imagen), con paralaje según la cámara
+      const farY = this.proj(this.cx, this.cy - this.ry, 0)[1], sh = im.height * 0.56, dh = Math.max(250 + 30 * this.zoom, farY + 40), dy = Math.round(farY + 40 - dh), k = dh / sh, dw = im.width * k, off = ((this.camX - this.cx) * 0.18 * this.zoom) % dw; { const sg = ctx.createLinearGradient(0, dy - 500, 0, dy + 2); sg.addColorStop(0, '#c4cbee'); sg.addColorStop(1, '#eceaf6'); ctx.fillStyle = sg; ctx.fillRect(0, dy - 1400, W, 1402); }   // cielo continuo por encima de la imagen
+      for (let i = -1; i <= Math.ceil(W / dw) + 1; i++) { const x = Math.round(i * dw - off - dw * 0.25); if (i & 1) { ctx.save(); ctx.translate(x + dw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 3, 0, im.width - 6, sh, 0, dy, dw + 1, dh); ctx.restore(); } else ctx.drawImage(im, 3, 0, im.width - 6, sh, x, dy, dw + 1, dh); }
+      const fg = ctx.createLinearGradient(0, dy, 0, dy + 90); fg.addColorStop(0, 'rgba(236,234,246,1)'); fg.addColorStop(1, 'rgba(236,234,246,0)'); ctx.fillStyle = fg; ctx.fillRect(0, dy, W, 90);   // funde el borde superior de la imagen con el cielo
+    }
+    const fy = Math.max(hor, this.proj(this.cx, this.cy - this.ry, 0)[1] - 40), haze = ctx.createLinearGradient(0, fy - 30, 0, H); haze.addColorStop(0, 'rgba(240,236,255,0)'); haze.addColorStop(0.12, 'rgba(240,236,255,0.9)'); haze.addColorStop(1, 'rgba(196,184,232,1)'); ctx.fillStyle = haze; ctx.fillRect(0, fy - 30, W, H - fy + 30);
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';   // nubes del vacío que se mueven
+    for (let i = 0; i < 9; i++) { const x = ((i * 233 + this.t * (8 + i * 3) - (this.camX - this.cx) * 0.4) % (W + 300) + W + 300) % (W + 300) - 150, y = fy + 20 + (i % 4) * 46 * this.zoom; ctx.beginPath(); ctx.ellipse(x, y, 120 + (i % 3) * 40, 14 + (i % 2) * 8, 0, 0, 6.283); ctx.fill(); }
+  }
+  ring(t, k, z) { const [x, y] = this.proj(this.cx + Math.cos(t) * this.rx * k, this.cy + Math.sin(t) * this.ry * k, z || 0); return [x, y]; }
+  path(ctx, k, z, n) { n = n || 72; ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = this.ring(i / n * 6.2832, k, z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
+  /** Rocas que flotan en el vacío alrededor de la plataforma (suben y bajan despacio). */
+  drawDebris(ctx, front) {
+    for (const d of this.debris) { const a = d.a + this.t * 0.03, sy = Math.sin(a) > 0; if (sy !== front) continue;
+      const wx = this.cx + Math.cos(a) * this.rx * d.r, wy = this.cy + Math.sin(a) * this.ry * d.r, z = -d.h + Math.sin(this.t * 0.8 + d.ph) * 14, [x, y, s] = this.proj(wx, wy, z), w = d.s * s, h = d.s * s * 0.7;
+      ctx.fillStyle = '#8a8170'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w * 0.5, y - h); ctx.lineTo(x + w * 0.6, y - h * 0.8); ctx.lineTo(x + w, y); ctx.lineTo(x + w * 0.3, y + h * 0.9); ctx.lineTo(x - w * 0.4, y + h * 0.7); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#bdb39c'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w * 0.5, y - h); ctx.lineTo(x + w * 0.6, y - h * 0.8); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill(); }
+  }
+  drawPlatform(ctx) {
+    this.drawDebris(ctx, false);
+    const TH = 70;   // grosor de la plataforma
+    // canto (parte frontal visible) en dos tonos
+    ctx.fillStyle = '#6f6656'; ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 1, 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 36; i >= 0; i--) { const [x, y] = this.ring(i / 36 * Math.PI, 0.97, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,34,26,0.5)'; ctx.lineWidth = 1.5; for (let i = 1; i < 18; i++) { const a = i / 18 * Math.PI, [x1, y1] = this.ring(a, 1, 0), [x2, y2] = this.ring(a, 0.97, -TH); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 0.985, -TH * 0.55); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 36; i >= 0; i--) { const [x, y] = this.ring(i / 36 * Math.PI, 0.97, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
+    // superficie
+    const [, yFar] = this.ring(-Math.PI / 2, 1), [, yNear] = this.ring(Math.PI / 2, 1), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#bdb59b'); g.addColorStop(1, '#ddd5bb');
+    this.path(ctx, 1, 0); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); this.path(ctx, 1, 0); ctx.clip();
+    ctx.strokeStyle = 'rgba(92,82,62,0.38)'; ctx.lineWidth = 1.2;   // losas en perspectiva
+    for (let x = this.cx - this.rx; x <= this.cx + this.rx; x += 70) { const [a, b] = this.proj(x, this.cy - this.ry, 0), [c, d] = this.proj(x, this.cy + this.ry, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    for (let y = this.cy - this.ry; y <= this.cy + this.ry; y += 50) { const [a, b] = this.proj(this.cx - this.rx, y, 0), [c, d] = this.proj(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(70,60,44,0.55)'; ctx.lineWidth = 2;   // grietas del combate
+    for (const k of this.cracks) { ctx.beginPath(); let x = k.x, y = k.y, a = k.a; let [px, py] = this.proj(x, y, 0); ctx.moveTo(px, py); for (let j = 0; j < 4; j++) { a += (DB.Stage.n(j, k.l) - 0.5) * 1.4; x += Math.cos(a) * k.l / 4; y += Math.sin(a) * k.l / 8; [px, py] = this.proj(x, y, 0); ctx.lineTo(px, py); } ctx.stroke(); }
+    ctx.restore();
+    for (const c of this.craters) { const [x, y, s] = this.proj(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = c.r * s * 0.42 * k;   // cráteres
+      ctx.fillStyle = 'rgba(70,58,40,0.45)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(40,32,22,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(240,232,210,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+    // emblema central: anillos concéntricos grabados
+    ctx.strokeStyle = 'rgba(120,108,80,0.55)'; for (const [k, lw] of [[0.36, 3], [0.3, 1.5], [0.12, 2]]) { ctx.lineWidth = lw; this.path(ctx, k, 0, 48); ctx.stroke(); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, [x1, y1] = this.ring(a, 0.12), [x2, y2] = this.ring(a, 0.3); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    // borde con brillo y escombros
+    ctx.strokeStyle = '#f2ecd6'; ctx.lineWidth = 3; this.path(ctx, 1, 0); ctx.stroke(); ctx.strokeStyle = 'rgba(120,110,86,0.7)'; ctx.lineWidth = 2; this.path(ctx, 0.965, 0); ctx.stroke();
+    for (const r of this.rocks) { const [x, y, s] = this.proj(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x, y + 2, w * 0.9, h * 0.35, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = '#9d9480'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c4bba3'; ctx.beginPath(); ctx.moveTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.1, y - h * 0.45); ctx.closePath(); ctx.fill(); }
+    // aviso de borde: si un luchador está cerca del filo, el borde se ilumina en rojo
+    for (const f of [this.w.player, this.w.opp]) if (f && !f.ringOut && this.edgeK(f.x, f.y) > 0.86) { const a = Math.atan2((f.y - this.cy) / this.ry, (f.x - this.cx) / this.rx); ctx.strokeStyle = `rgba(255,60,40,${0.5 + 0.3 * Math.sin(this.t * 14)})`; ctx.lineWidth = 5; ctx.beginPath(); for (let i = -6; i <= 6; i++) { const [x, y] = this.ring(a + i * 0.04, 1); i > -6 ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }
+  }
+  // ---------- CHOQUE DE RAYOS ----------
+  /** Si los dos rayos se encuentran de frente, empieza el pulso: ambos quedan bloqueados y gana quien machaque más rápido. */
+  checkClash() {
+    const w = this.w, p = w.player, o = w.opp; if (this.clash || !p.alive || !o.alive) return;
+    const bp = w.beams.find(b => b.on && b.owner === p), bo = w.beams.find(b => b.on && b.owner === o); if (!bp || !bo || bp.dir === bo.dir) return;
+    if ((Math.abs(bp.y - bo.y) > 70 && !(bp.ky || bo.ky)) || bp.dir * (bo.x0 - bp.x0) <= 0) return;   /* rayos apuntados el uno al otro: se encuentran aunque estén a distinta profundidad */
+    const tp = bp.x0 + bp.dir * bp.len, to = bo.x0 + bo.dir * bo.len; if (bp.dir * (tp - to) < 0) return;
+    const m = (tp + to) / 2; this.clash = { bp, bo, x: m, x0: m, power: 0, t: 0, cpu: 0, presses: 0 };
+    w.effects.flash(0.5); w.cameraShake(6); DB.Audio.play('bigBoom'); w.v.text = '';
+  }
+  /** El rayo b alcanza a t mientras t carga su propio rayo: t dispara al instante y empieza el choque. */
+  forceClash(b, t) {
+    const sk = t.currentSkill, tl = sk.timeline || [], fi = tl.findIndex(e => e.fire); if (fi < 0) return false;
+    t.castIdx = fi - 1; t.stateTime = Math.max(t.stateTime, tl[fi].t); t.updateCast(0, this.w);
+    const tb = this.w.beams.find(q => q.on && q.owner === t); if (!tb) return false;
+    const m = b.x0 + b.dir * Math.max(30, Math.abs(t.x - b.x0) - 70); tb.len = Math.max(10, Math.abs(m - tb.x0)); b.len = Math.max(10, Math.abs(m - b.x0));
+    const [bp, bo] = b.owner === this.w.player ? [b, tb] : [tb, b]; this.clash = { bp, bo, x: m, x0: (bp.x0 + bo.x0) / 2, power: 0, t: 0, cpu: 0, presses: 0 };
+    this.clash.power = Math.max(-0.6, Math.min(0.6, (m - this.clash.x0) / (Math.abs(bo.x0 - bp.x0) / 2 * 0.9) * (bp.dir > 0 ? 1 : -1)));   // empieza donde se encontraron (ventaja para quien disparó antes)
+    this.w.effects.flash(0.5); this.w.cameraShake(6); DB.Audio.play('bigBoom'); return true;
+  }
+  /** Actualiza el pulso. Devuelve true mientras dure (el combate normal se congela). */
+  updateClash(dt) {
+    const c = this.clash; if (!c) return false; const w = this.w, p = w.player, o = w.opp, I = DB.Input, d = w.diff == null ? 1 : w.diff; c.t += dt;
+    let mine = 0; for (const a of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump']) if (I.wasPressed(a)) mine++;
+    if (mine) { c.presses++; c.flash = 0.08; }
+    c.cpu += dt * [4.6, 6.0, 7.6][d] * (0.8 + 0.4 * Math.random());   // la CPU machaca a un ritmo humano según la dificultad
+    let cpuP = 0; while (c.cpu >= 1) { c.cpu -= 1; cpuP++; }
+    const kiBias = (p.ki - o.ki) / 4000;   // un poco de ventaja para quien tenga más Ki
+    c.power = Math.max(-1, Math.min(1, c.power + (Math.min(1, mine) - cpuP) * 0.07 + kiBias * dt));
+    const L = c.bp.x0, R = c.bo.x0; c.x = c.x0 + c.power * (c.bp.dir > 0 ? 1 : -1) * Math.abs(R - L) / 2 * 0.9;
+    c.bp.len = Math.max(10, Math.abs(c.x - c.bp.x0)); c.bo.len = Math.max(10, Math.abs(c.x - c.bo.x0));
+    for (const f of [p, o]) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash) c.flash -= dt;
+    if (Math.floor(c.t * 10) !== Math.floor((c.t - dt) * 10)) { w.effects.shockwave(c.x, (p.y + o.y) / 2, 40 + Math.random() * 30, '255,255,255'); w.cameraShake(1.5); }
+    if (c.power >= 1 || c.power <= -1 || c.t > 8) this.resolveClash(c.power > 0.08 ? 0 : c.power < -0.08 ? 1 : -1);
+    return true;
+  }
+  resolveClash(win) {
+    const c = this.clash, w = this.w, p = w.player, o = w.opp; this.clash = null; w.effects.flash(1); w.cameraShake(9); w.hitStop = 0.12; DB.Audio.play('bigBoom');
+    w.effects.shockwave(c.x, (p.y + o.y) / 2, 260, '255,240,180');
+    if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; f.invuln = 0; f.takeHit({ damage: b.damage * 0.8, dir: -b.dir, knockback: 260, knockdown: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
+    const [wf, wb, lf, lb] = win === 0 ? [p, c.bp, o, c.bo] : [o, c.bo, p, c.bp];
+    lb.on = false; wb.len = Math.abs(lf.x - wb.x0) + 40; wb.t = Math.max(0, wb.sk.life - 0.5); lf.invuln = 0;
+    lf.takeHit({ damage: wb.damage * 1.5 + lb.damage * 0.7, dir: wb.dir, knockback: 380, knockdown: true, unblockable: true });
+    w.combat.onHit && w.combat.onHit(wf, lf, 6, 0.1, 3, wb.damage, true);
+    w.vClashText = { t: 1.4, text: win === 0 ? '¡GANAS EL CHOQUE!' : '¡PIERDES EL CHOQUE!' };
+  }
+  drawClash(ctx) {
+    const c = this.clash, w = this.w, y = (c.bp.y + c.bo.y) / 2, z = (c.bp.z + c.bo.z) / 2, [sx, sy, s] = this.proj(c.x, y, z), r = (46 + Math.sin(this.t * 40) * 6) * s;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(sx, sy, 2, sx, sy, r * 2.4); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,240,170,0.85)'); g.addColorStop(0.6, 'rgba(255,160,80,0.35)'); g.addColorStop(1, 'rgba(255,120,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, r * 2.4, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(220,240,255,0.9)'; ctx.lineWidth = 2;   // rayos eléctricos que saltan del punto de choque
+    for (let i = 0; i < 6; i++) { let a = Math.random() * 6.283, x = sx, yy = sy; ctx.beginPath(); ctx.moveTo(x, yy); for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * 1.2; x += Math.cos(a) * r * 0.5; yy += Math.sin(a) * r * 0.5; ctx.lineTo(x, yy); } ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, r * 0.55, 0, 6.283); ctx.fill(); ctx.restore();
+  }
+  /** Interfaz del choque (en pantalla): barra de pulso y la orden de machacar. */
+  drawUI(ctx) {
+    const U = DB.UI, C = DB.Config, W = C.VIEW_W, w = this.w;
+    if (w.vClashText && (w.vClashText.t -= 1 / 60) > 0) U.text(ctx, w.vClashText.text, W / 2, 200, 46, ['#fff7b0', '#ff9a14'], 'center');
+    const c = this.clash; if (!c) return;
+    const bw = 460, bx = (W - bw) / 2, by = 150, mid = bx + bw / 2 + c.power * bw / 2;
+    U.text(ctx, '¡CHOQUE DE ENERGÍA!', W / 2, 128, 34, ['#ffffff', '#ffd23c'], 'center');
+    ctx.fillStyle = 'rgba(0,0,20,0.7)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 26);
+    const gl = ctx.createLinearGradient(bx, 0, mid, 0); gl.addColorStop(0, '#2a8cf0'); gl.addColorStop(1, '#bff0ff'); ctx.fillStyle = gl; ctx.fillRect(bx, by, mid - bx, 18);
+    const gr = ctx.createLinearGradient(mid, 0, bx + bw, 0); gr.addColorStop(0, '#ffd0c0'); gr.addColorStop(1, '#e0301a'); ctx.fillStyle = gr; ctx.fillRect(mid, by, bx + bw - mid, 18);
+    ctx.fillStyle = '#fff'; ctx.fillRect(mid - 3, by - 6, 6, 30); ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 18);
+    const blink = Math.floor(c.t * 8) % 2 === 0, touch = DB.Touch && DB.Touch.visible();
+    U.text(ctx, touch ? '¡MACHACA EL BOTÓN J!' : '¡MACHACA  J !', W / 2, by + 62, blink ? 34 : 31, blink ? ['#ffffff', '#ff7a14'] : ['#fff2a0', '#ffb81c'], 'center');
+    U.plain(ctx, w.player.name, bx, by + 40, 13, '#bff0ff', 'left', true); U.plain(ctx, w.opp.name, bx + bw, by + 40, 13, '#ffb0a0', 'right', true);
+  }
+};
+
+/** Pilar de piedra con anillos dorados y una esfera de energía en lo alto (decoración de la arena; se dibuja como billboard). */
+DB.ArenaPillar = class {
+  constructor(x, y, h, i) { this.x = x; this.y = y; this.h = h; this.i = i; this.pillar = true; this.broken = i % 3 === 1; }
+  draw(ctx, camX) {
+    const x = this.x - camX, y = this.y, h = this.broken ? this.h * 0.62 : this.h, w = 58, top = y - h, base = y + 140;
+    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#8d8572'); g.addColorStop(0.35, '#ece5cf'); g.addColorStop(0.7, '#c9c0a7'); g.addColorStop(1, '#7c7462');
+    ctx.fillStyle = g; ctx.fillRect(x - w / 2, top, w, base - top);   // fuste (baja por debajo de la plataforma, como si flotara en el vacío)
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 15 - 2, top, 4, base - top);   // estrías
+    const ring = (yy, hh) => { const rg = ctx.createLinearGradient(x - w / 2 - 8, 0, x + w / 2 + 8, 0); rg.addColorStop(0, '#9a6a10'); rg.addColorStop(0.4, '#ffe27a'); rg.addColorStop(1, '#8a5a08'); ctx.fillStyle = rg; ctx.fillRect(x - w / 2 - 8, yy, w + 16, hh); };
+    ring(y - 26, 18); ring(top + 30, 12);
+    if (this.broken) { ctx.fillStyle = '#ece5cf'; ctx.beginPath(); ctx.moveTo(x - w / 2, top); ctx.lineTo(x - 10, top - 26); ctx.lineTo(x + 6, top - 8); ctx.lineTo(x + w / 2, top - 30); ctx.lineTo(x + w / 2, top); ctx.closePath(); ctx.fill(); }
+    else { ring(top - 18, 20); ctx.fillStyle = '#d8d0b8'; ctx.fillRect(x - w / 2 - 14, top - 30, w + 28, 12);   // capitel
+      const t = performance.now() / 1000, r = 20 + Math.sin(t * 3 + this.i) * 2, oy = top - 64 + Math.sin(t * 1.5 + this.i) * 6;   // esfera de energía flotante
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const og = ctx.createRadialGradient(x, oy, 2, x, oy, r * 2.4); og.addColorStop(0, 'rgba(255,255,255,0.95)'); og.addColorStop(0.35, 'rgba(160,210,255,0.7)'); og.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, oy, r * 2.4, 0, 6.283); ctx.fill(); ctx.restore(); }
+    const fade = ctx.createLinearGradient(0, y + 40, 0, base); fade.addColorStop(0, 'rgba(236,234,246,0)'); fade.addColorStop(1, 'rgba(236,234,246,1)'); ctx.fillStyle = fade; ctx.fillRect(x - w / 2 - 1, y + 40, w + 2, base - y - 40);   // la base se pierde en la bruma
+  }
+};

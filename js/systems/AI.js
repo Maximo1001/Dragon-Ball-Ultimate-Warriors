@@ -1,0 +1,130 @@
+/* Módulos de IA (registro por nombre; un personaje elige el suyo en `character.ai`).
+   'chaser': detecta al jugador, se acerca a su posición de ataque y golpea. Máximo N atacantes simultáneos ("fichas de ataque")
+   para que no se amontonen; el resto espera a media distancia. Pensado para sustituirse por IAs más avanzadas. */
+DB.AI = {
+  chaser: {
+    MAX_ATTACKERS: 2, RANGE: 70, WAIT_DIST: 190,
+    think(e, dt, world) {
+      const it = e.intent, p = world.player; it.mx = it.my = 0; it.attack = false; it.skill = false;
+      if (!p || !p.alive) { it.mx = 0; return; }                                           // jugador muerto: se quedan quietos
+      const a = e.ai; a.cooldown -= dt; a.wander += dt;
+      if (e.state !== 'idle' && e.state !== 'walk' && e.state !== 'run') return;           // ocupado (atacando, herido...)
+      const dx = p.x - e.x, dy = (p.y + a.depth * 0.3) - e.y, adx = Math.abs(dx), ady = Math.abs(dy);
+      e.facing = dx >= 0 ? 1 : -1;
+      const hasToken = world.attackers() < this.MAX_ATTACKERS;
+      if (hasToken && a.cooldown <= 0) {                                                   // fase de ataque: alinear profundidad y acercarse
+        const goalX = p.x - Math.sign(dx || 1) * (this.RANGE * 0.7);
+        const gx = goalX - e.x;
+        if (ady > 9) it.my = Math.sign(dy);
+        if (Math.abs(gx) > 14) it.mx = Math.sign(gx);
+        if (adx < this.RANGE && ady < DB.Config.DEPTH_TOLERANCE * 0.6) { it.attack = true; a.cooldown = 1.4 + Math.random() * 1.4; }
+      } else {                                                                             // fase de espera: rondar a distancia
+        const want = this.WAIT_DIST + a.slot, gx = (p.x - Math.sign(dx || 1) * want) - e.x;
+        if (Math.abs(gx) > 20) it.mx = Math.sign(gx) * 0.7; else it.my = Math.sin(a.wander) * 0.5;
+      }
+    }
+  }
+,
+  /* 'shooter': mantiene la distancia, se alinea en profundidad, CARGA Ki (aura visible = aviso) y dispara un proyectil esquivable. */
+  shooter: {
+    KEEP_MIN: 280, KEEP_MAX: 430, CHARGE_TIME: 0.85,
+    think(e, dt, world) {
+      const it = e.intent, p = world.player, a = e.ai; it.mx = it.my = 0; it.attack = false; it.skill = false; if (!p || !p.alive) { it.charge = false; return; }
+      a.cooldown -= dt; a.wander += dt; if (a.meleeCd == null) a.meleeCd = 0; const dx = p.x - e.x, dy = p.y - e.y;
+      if (e.state === 'charge') {                                                         // fase de carga: termina y programa el disparo
+        e.facing = dx >= 0 ? 1 : -1; a.chargeT -= dt; if (a.chargeT <= 0) { it.charge = false; a.fire = true; } return;
+      }
+      if (e.state !== 'idle' && e.state !== 'walk' && e.state !== 'run') { it.charge = false; a.fire = false; return; }   // herido: cancela la secuencia
+      if (a.fire) { a.fire = false; it.skill = true; e.facing = dx >= 0 ? 1 : -1; a.cooldown = 2.4 + Math.random() * 1.6; return; }
+      e.facing = dx >= 0 ? 1 : -1; const adx = Math.abs(dx), ady = Math.abs(dy);
+      if (ady > 14) it.my = Math.sign(dy);                                                // alinearse en profundidad con el jugador
+      // Se mantiene DENTRO de la pantalla (si no, con la cámara bloqueada el jugador no podría alcanzarlo): fuera de vista entra; arrinconado, pelea cuerpo a cuerpo
+      const cam = world.camera.x, L = cam + 80, R = cam + DB.Config.VIEW_W - 80, away = -Math.sign(dx || 1);
+      if (e.x < L - 10 || e.x > R + 10) it.mx = e.x < L ? 1 : -1;
+      else if (adx < this.KEEP_MIN) { const nx = e.x + away * 30; if (nx >= L && nx <= R) it.mx = away; else if (adx < 110 && a.meleeCd <= 0) { it.attack = true; a.meleeCd = 1.6; return; } }
+      else if (adx > this.KEEP_MAX) it.mx = Math.sign(dx);
+      a.meleeCd -= dt;
+      if (a.cooldown <= 0 && ady <= 18 && adx >= this.KEEP_MIN - 60 && adx <= this.KEEP_MAX + 100) { it.charge = true; a.chargeT = this.CHARGE_TIME; }
+    }
+  }
+,
+  /* 'dummy': muñeco de entrenamiento. No ataca ni se mueve; solo mira al jugador. */
+  dummy: { think(e, dt, world) { e.clearIntent(); if (world.player) e.facing = world.player.x >= e.x ? 1 : -1; } }
+,
+  /* 'duelist': IA de jefe. Usa los combos, técnicas y la transformación del personaje que controla (todo sale de sus datos). */
+  duelist: {
+    /** En el DUELO 3D la IA juega limpio: tiempo de reacción humano, pausas entre ataques, esquiva lateral de rayos y responde a los rayos con otro rayo (choque). */
+    think(e, dt, world) {
+      if (world.arena) {
+        if (e.ai.wantFly > 0 && e.state === 'jump') { e.ai.wantFly -= dt; if (e.ai.wantFly <= 0.15) { e.ai.wantFly = 0; e.startFly(world); return; } }
+        const a = e.ai, d = world.diff == null ? 1 : world.diff, it = e.intent, p = world.player; a.rt = (a.rt || 0) - dt; a.acc = (a.acc || 0) + dt;   // acc: tiempo acumulado entre decisiones (los temporizadores no se ralentizan) a.beamSeen = a.beamSeen || null;
+        const pb = p && p.state === 'cast' && p.currentSkill && p.currentSkill.type === 'beam' && p.stateTime < 0.6; if (!pb) a.beamSeen = false;
+        if (pb && !a.beamSeen && (e.state === 'idle' || e.state === 'walk')) {   // el jugador empieza a cargar un rayo: contestar con otro (choque) o apartarse de lado
+          a.beamSeen = true; const ans = ['ultimate', 'special', 'special2', 'skill'].find(sl => { const sk = e.skillFor(sl); return sk && sk.type === 'beam' && e.skillAvailable(sk) && e.ki >= sk.cost; });
+          if (ans && Math.abs(p.y - e.y) < 60 && Math.random() < [0.35, 0.55, 0.7][d]) { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash']) it[k] = false; it.alt = null; e.facing = p.x >= e.x ? 1 : -1; it[ans] = true; a.rt = 0.3; return; }
+          if (Math.random() < [0.3, 0.5, 0.7][d]) { a.dodge = 0.45; a.dodgeDir = e.y > world.arena.cy ? -1 : 1; }
+        }
+        if (p && e.state === 'attack' && e.attackHitDone && p.state === 'hurt' && !e.flying && !a.launchTry) { a.launchTry = true; if (Math.random() < [0.08, 0.22, 0.4][d]) it.jump = true; }   // combo → lanzador
+        if (e.state !== 'attack') a.launchTry = false;
+        if (e.chaseT > 0 && !a.chased && Math.random() < [0.1, 0.3, 0.55][d]) { a.chased = true; it.dash = true; return; } if (!(e.chaseT > 0)) a.chased = false;   // persecución
+        if (a.dodge > 0 && (e.state === 'idle' || e.state === 'walk')) { a.dodge -= dt; for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform']) it[k] = false; it.mx = 0; it.my = a.dodgeDir; it.dash = e.dashCd <= 0 && !!e.character.dash && a.dodge > 0.35; return; }
+        if (a.rt > 0 && e.state !== 'attack' && e.state !== 'charge') { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'transform', 'dash']) it[k] = false; return; }   // entre decisiones solo mantiene el movimiento
+        a.rt = [0.3, 0.2, 0.12][d] * (0.8 + Math.random() * 0.4);
+        if (p && (e.state === 'idle' || e.state === 'walk') && Math.abs(p.x - e.x) < 130 && Math.abs(p.y - e.y) < 40) {   // recursos nuevos: rompeguardia contra quien se cubre, explosión de Ki si le acorralan
+          if (p.state === 'attack' && e.ki >= 25 && Math.random() < [0, 0.08, 0.18][d]) e.vanishWin = 0.3;   // esquiva Z
+          if (p.state === 'guard' && Math.random() < [0.25, 0.45, 0.65][d]) { e.facing = p.x >= e.x ? 1 : -1; if (e.tryGrab(world) || e.guardBreak(world)) return; }
+          if ((p.state === 'idle' || p.state === 'walk') && Math.abs(p.x - e.x) < 100 && Math.random() < [0.03, 0.08, 0.14][d] && e.tryGrab(world)) return;   // agarre
+          if ((p.state === 'attack') && e.hp < e.stats.maxHp * 0.5 && Math.random() < [0.05, 0.12, 0.2][d] && e.kiBurst(world)) return;
+        }
+        const cd0 = a.cooldown, sk0 = a.skillCd, dd = a.acc; a.acc = 0; this.thinkCore(e, dd, world);
+        if (it.attack && e.state !== 'attack' && a.cooldown > cd0) a.cooldown += [0.8, 0.4, 0.12][d];   // pausas entre combos: el jugador tiene ventanas para atacar
+        if (a.skillCd > (sk0 || 0)) a.skillCd += [2.0, 1.1, 0.4][d];
+        if (it.guard && Math.random() < [0.5, 0.25, 0.05][d]) it.guard = false;
+        // COMBATE AÉREO: si el jugador vuela, la CPU despega y busca su altura; si el jugador aterriza, acaba bajando
+        if (p && p.flying && !e.flying && (e.state === 'idle' || e.state === 'walk') && Math.random() < [0.35, 0.55, 0.8][d]) { e.startFly(world); return; }
+        if (e.flying) { const dz = p.z - e.z; it.jump = false; if (!p.flying && p.z <= 0 && Math.random() < [0.25, 0.35, 0.5][d]) { it.jump = true; return; }
+          if (e.state === 'idle' || e.state === 'walk') it.my = Math.abs(dz) > 22 ? (dz > 0 ? -1 : 1) : 0; }
+        else if (!e.flying && e.state !== 'jump') { if (Math.random() < [0.01, 0.03, 0.05][d] && (e.state === 'idle' || e.state === 'walk')) { it.jump = true; e.ai.wantFly = 0.35; } }
+        return;
+      }
+      this.thinkCore(e, dt, world);
+    },
+    thinkCore(e, dt, world) {
+      const it = e.intent, p = world.player, a = e.ai;
+      for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash']) it[k] = false; it.mx = it.my = 0;
+      if (!p || !p.alive) { it.charge = false; return; }
+      a.cooldown -= dt; a.skillCd = (a.skillCd == null ? 1.5 : a.skillCd) - dt; a.guardT -= dt; const dx = p.x - e.x, dy = p.y - e.y, adx = Math.abs(dx), ady = Math.abs(dy);
+      if (e.state === 'attack') { if (a.comboLeft > 0 && e.attackHitDone) { it.attack = true; a.comboLeft--; } return; }              // encadena su combo
+      if (e.state === 'charge') { e.facing = dx >= 0 ? 1 : -1; a.chargeT -= dt; it.charge = a.chargeT > 0 && e.ki < e.stats.maxKi * 0.9; return; }
+      if (e.state !== 'idle' && e.state !== 'walk') return;
+      e.facing = dx >= 0 ? 1 : -1;
+      if (!a.transformed && e.form.next && e.hp < e.stats.maxHp * 0.55 && e.ki >= (e.character.forms[e.form.next].cost || 0)) { it.transform = true; a.transformed = true; return; }   // se transforma al estar herido
+      if (p.state === 'attack' && adx < 130 && Math.random() < 0.025 && e.form.anims.guard) a.guardT = 0.5;
+      if (a.guardT > 0) { it.guard = true; return; }
+      if (e.ki < 25 && adx > 260) { it.charge = true; a.chargeT = 1.2; return; }
+      if (a.skillCd <= 0 && ady < 26 && adx > 130 && adx < 600) {                                                                     // técnica de Ki a media distancia
+        const slots = ['skill', 'special', 'ultimate', 'special2'].sort(() => Math.random() - 0.5);
+        for (const slot of slots) { const sk = e.skillFor(slot); if (!sk || !e.skillAvailable(sk) || e.ki < sk.cost) continue; if (slot === 'ultimate' && e.hp > e.stats.maxHp * 0.65) continue; if (sk.type === 'blink' && adx < 350) continue; const alt = e.altFor(slot); if (alt && e.ki >= alt.cost && Math.random() < 0.45) it.alt = slot; it[slot] = true; a.skillCd = 2.4 + Math.random() * 2; return; }   // la IA también usa las técnicas alternativas
+      }
+      if (a.skillCd <= 0 && adx <= 130 && ady < 26 && Math.random() < 0.6) { it.mx = -Math.sign(dx || 1); return; }                  // técnica lista: retrocede para tener distancia y lanzarla
+      if (adx < 110 && ady < 18) { if (a.cooldown <= 0) { it.attack = true; a.comboLeft = 1 + Math.floor(Math.random() * (e.character.attacks.length - 1)); a.cooldown = 0.9 + Math.random() * 0.8; } return; }
+      if (ady > 8) it.my = Math.sign(dy); if (adx > 95) it.mx = Math.sign(dx);                                                        // se acerca y se alinea
+      if (adx > 280 && e.dashCd <= 0 && e.character.dash && Math.random() < 0.012) it.dash = true;
+    }
+  }
+,
+  /* 'bomber': Saibaman kamikaze. Corre hacia el jugador, se enciende (parpadea) y explota en área. Se le puede matar antes de que estalle. */
+  bomber: {
+    think(e, dt, world) {
+      const it = e.intent, p = world.player, a = e.ai; e.clearIntent(); if (!p || !p.alive || (e.state !== 'idle' && e.state !== 'walk')) return;
+      const dx = p.x - e.x, dy = p.y - e.y; e.facing = dx >= 0 ? 1 : -1;
+      if (a.fuse > 0) { a.fuse -= dt; e.fuse = a.fuse; if (a.fuse <= 0) this.explode(e, world); return; }
+      if (Math.abs(dx) < 95 && Math.abs(dy) < 34) { a.fuse = 0.9; e.fuse = 0.9; world.notify && 0; DB.Audio.play('charge'); return; }
+      if (Math.abs(dy) > 8) it.my = Math.sign(dy); it.mx = Math.sign(dx);
+    },
+    explode(e, world) {
+      world.combat.aoe(e, e.x, { damage: 28, radius: 130, depth: 70, knockback: 320, stun: 0.6, hitstop: 0.1, shake: 5 }); world.effects.flash(0.3, '255,200,120');
+      e.hp = 0; e.alive = false; e.fuse = 0; e.setState('dying'); e.play('vanish', true); DB.Audio.play('explosion');
+    }
+  }
+};

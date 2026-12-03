@@ -1,0 +1,25 @@
+/* Genkidama: la bola crece sobre el lanzador mientras carga y luego se lanza; al impactar explota en área sobre todos los enemigos cercanos. */
+DB.GenkiBall = class {
+  constructor() { this.on = false; }
+  start(owner, sk) { this.on = true; this.owner = owner; this.sk = sk; this.t = 0; this.thrown = false; this.x = owner.x; this.y = owner.y; this.z = 275; this.dir = owner.facing; this.travel = 0; const k0 = typeof sk.sprite === 'object' && sk.sprite ? (sk.sprite[owner.form.spriteSet] ? owner.form.spriteSet : Object.keys(sk.sprite)[0]) : owner.form.spriteSet; const spr = typeof sk.sprite === 'object' && sk.sprite ? sk.sprite[k0] : sk.sprite; this.set = (spr && spr.set) || k0; this.frame = spr && spr.frame != null ? spr.frame : spr; this.stages = spr && spr.stages || null; this.z = sk.ballZ != null ? sk.ballZ : 275; DB.Audio.play('genkiCharge'); }   // etapas: la bola cambia de sprite según el tiempo (orbes -> fusión -> esfera grande)
+  launch() { this.thrown = true; this.dir = this.owner.facing; }
+  get k() { return Math.min(this.sk.maxScale, 2 + Math.floor(this.t / this.sk.growStep)); }   // píxeles de pantalla por píxel de sprite: 2 -> 3 -> 4 (escala ENTERA creciente)
+  update(dt, world) {
+    const o = this.owner;
+    if (!this.thrown) {
+      if (!o.alive || o.state !== 'cast') { this.on = false; return; }                // interrumpida: se pierde
+      this.t += dt; this.x = o.x + o.facing * (this.sk.ballX || 0); this.y = o.y; if (Math.random() < 0.6) world.effects.energy(o.x + (Math.random() - 0.5) * 400, o.y - 20, 40, 300, this.sk.particle || '#9fd0ff'); return;
+    }
+    const d = this.sk.speed * dt; this.x += this.dir * d; this.travel += d; this.z += (110 - this.z) * Math.min(1, 3 * dt);
+    const hit = world.fighters.some(f => f.team !== o.team && f.alive && Math.abs(f.x - this.x) < 70 + this.k * 20 && Math.abs(f.y - this.y) < 60);
+    if (hit || this.travel > this.sk.range) { this.on = false; world.combat.aoe(o, this.x, this.sk); }
+  }
+  draw(ctx, camX) {
+    let fn = this.frame, k = this.k;
+    if (this.stages) { k = this.thrown ? (this.sk.thrownScale || 4) : 3; if (!this.thrown) { fn = null; for (const s of this.stages) if (this.t >= s.from) { fn = s.frame; k = s.scale || 3; } } }
+    if (fn == null) return; const f = DB.Assets.frame(this.set, fn); if (!f) return; const ks = k * (f.s ? f.s / DB.Config.SCALE : 1) * (this.sk.ballSize || 1), w = f.w * ks, h = f.h * ks;
+    const sx = this.x - camX, sy = this.y - this.z; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35;
+    ctx.fillStyle = this.sk.glow || '#7fbfff'; ctx.beginPath(); ctx.arc(sx, sy, w * 0.62, 0, 6.283); ctx.fill(); ctx.restore();
+    ctx.drawImage(f.img, Math.round(sx - w / 2), Math.round(sy - h / 2), w, h);
+  }
+};

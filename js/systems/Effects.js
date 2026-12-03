@@ -1,0 +1,98 @@
+/* Efectos visuales: partículas (pool reutilizable, sin crear objetos por fotograma), anillos de impacto, destello de pantalla, aura. */
+DB.Effects = class {
+  constructor(max) {
+    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
+  }
+  _get() { for (const q of this.p) if (!q.on) return q; return null; }   // si el pool está lleno se descartan partículas (límite de coste)
+  emit(x, y, o) {
+    const q = this._get(); if (!q) return; q.on = true; q.x = x; q.y = y; q.vx = o.vx || 0; q.vy = o.vy || 0; q.g = o.g || 0;
+    q.life = q.max = o.life || 0.4; q.size = o.size || 4; q.color = o.color || '#fff';
+  }
+  /** Chispas de impacto: más y más grandes cuanto más fuerte es el golpe. */
+  impact(x, y, power) {
+    const n = 6 + power * 2; this.rings.push({ x, y, r: 6, max: 22 + power * 6, life: 0.2, max_life: 0.2 }); this.burst(x, y, 26 + power * 9);
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = 120 + Math.random() * 120 * (1 + power * 0.3);
+      this.emit(x, y, { vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, g: 500, life: 0.25 + Math.random() * 0.2, size: 3 + Math.random() * (2 + power), color: Math.random() < 0.5 ? '#fff6b0' : '#ffd23c' }); }
+  }
+  popup(x, y, text, color, size) { if (this.pops.length < 30) this.pops.push({ x: x + (Math.random() - 0.5) * 24, y, text, color: color || '#fff', size: size || 22, life: 0.8 }); }
+  dust(x, y) { for (let i = 0; i < 4; i++) this.emit(x, y, { vx: (Math.random() - 0.5) * 80, vy: -20 - Math.random() * 30, life: 0.4, size: 5, color: 'rgba(210,190,150,0.7)' }); }
+  /** Partículas de energía ascendentes alrededor de un cuerpo (carga y transformación). */
+  energy(x, y, w, h, color) {
+    this.emit(x + (Math.random() - 0.5) * w, y - Math.random() * h * 0.3, { vx: (Math.random() - 0.5) * 20, vy: -140 - Math.random() * 120, life: 0.5 + Math.random() * 0.3, size: 3 + Math.random() * 3, color });
+  }
+  shockwave(x, y, maxR, color) { this.rings.push({ x, y, r: 10, max: maxR, life: 0.55, max_life: 0.55, color: color || '255,240,160', thick: 6 }); }
+  flash(a, color) { this.flashA = Math.max(this.flashA, a); this.flashColor = color || '255,255,255'; }
+  /** Teletransporte: columnas de luz que suben y se desvanecen (color del aura). */
+  teleport(x, y, color) { const c = color || '255,255,255'; for (let i = 0; i < 18; i++) this.streaks.push({ x: x + (Math.random() - 0.5) * 70, y: y + 6, h: 60 + Math.random() * 130, w: 2 + Math.random() * 4, life: 0.38 + Math.random() * 0.3, max: 0.6, vy: -120 - Math.random() * 220, c: i % 3 === 0 ? '255,255,255' : c }); this.rings.push({ x, y: y - 30, r: 8, max: 75, life: 0.4, max_life: 0.4, color: c, thick: 3 }); }
+  /** Efecto animado con sprites de la hoja: frames en orden, cada uno 'fd' s; se puede mover (vx, vy) y escalar. */
+  spriteFx(set, frames, x, y, o) { o = o || {}; this.sprites.push({ set, frames, x, y, t: 0, fd: o.fd || 0.07, vx: o.vx || 0, vy: o.vy || 0, scale: o.scale, face: o.face || 1, add: !!o.add, life: o.life || frames.length * (o.fd || 0.07) }); }
+  update(dt) {
+    this.t += dt; for (let i = this.sprites.length - 1; i >= 0; i--) { const q = this.sprites[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t >= q.life) this.sprites.splice(i, 1); } for (let i = this.streaks.length - 1; i >= 0; i--) { const q = this.streaks[i]; q.life -= dt; q.y += q.vy * dt; if (q.life <= 0) this.streaks.splice(i, 1); }
+    for (const q of this.p) if (q.on) { q.life -= dt; if (q.life <= 0) { q.on = false; continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
+    for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.life -= dt; r.r += (r.max - r.r) * Math.min(1, 10 * dt); if (r.life <= 0) this.rings.splice(i, 1); }
+    for (let i = this.pops.length - 1; i >= 0; i--) { const q = this.pops[i]; q.life -= dt; q.y -= 55 * dt; if (q.life <= 0) this.pops.splice(i, 1); }
+    for (let i = this.bursts.length - 1; i >= 0; i--) if ((this.bursts[i].life -= dt) <= 0) this.bursts.splice(i, 1);
+    this.flashA = Math.max(0, this.flashA - 1.8 * dt);
+  }
+  draw(ctx, camX) {
+    for (const q of this.sprites) { const n = q.frames[Math.min(q.frames.length - 1, Math.floor(q.t / q.fd))]; if (q.add) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; } DB.drawFrame(ctx, q.set, n, q.x - camX, q.y, q.face, q.scale ? { scale: q.scale } : undefined); if (q.add) ctx.restore(); }
+    if (this.streaks.length) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const q of this.streaks) { const a = Math.max(0, q.life / q.max), g = ctx.createLinearGradient(0, q.y - q.h, 0, q.y); g.addColorStop(0, `rgba(${q.c},0)`); g.addColorStop(1, `rgba(${q.c},${0.9 * a})`); ctx.fillStyle = g; ctx.fillRect(Math.round(q.x - camX), q.y - q.h, q.w, q.h); } ctx.restore(); }
+    for (const q of this.p) if (q.on) { ctx.globalAlpha = Math.min(1, q.life / q.max * 1.5); const s = Math.round(q.size), sp = Math.abs(q.vx) + Math.abs(q.vy);
+      if (sp > 160) { ctx.strokeStyle = q.color; ctx.lineWidth = Math.max(1.5, s * 0.6); ctx.beginPath(); ctx.moveTo(q.x - camX, q.y); ctx.lineTo(q.x - camX - q.vx * 0.035, q.y - q.vy * 0.035); ctx.stroke(); }   // chispas rápidas = trazos
+      else { ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x - camX), Math.round(q.y), s, s); } }
+    ctx.globalAlpha = 1;
+    for (const q of this.pops) { ctx.globalAlpha = Math.min(1, q.life * 2.5); DB.UI.text(ctx, q.text, q.x - camX, q.y, q.size, q.color, 'center'); } ctx.globalAlpha = 1;
+    this.drawBursts(ctx, camX);
+    for (const r of this.rings) { ctx.strokeStyle = `rgba(${r.color || '255,255,255'},${Math.max(0, r.life / r.max_life)})`; ctx.lineWidth = r.thick || 3; ctx.beginPath(); ctx.ellipse(r.x - camX, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke(); }
+  }
+  drawFlash(ctx) { if (this.flashA > 0.01) { ctx.fillStyle = `rgba(${this.flashColor},${Math.min(1, this.flashA)})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, DB.Config.VIEW_H); } }
+  /** AURA estilo anime. Dos pasadas: back=true detrás del cuerpo (llamas grandes, núcleo, chispas que suben, polvo del suelo)
+      y back=false delante (contorno fino translúcido, como en la serie). bolts = relámpagos (SSJ2, Legendario, Ego, Bestia...). */
+  drawAura(ctx, x, y, h, color, intensity, back, bolts) {
+    if (!(intensity > 0)) return; const t = this.t, I = Math.min(1.25, intensity), light = color.split(',').map(v => Math.round(+v + (255 - v) * 0.6)).join(',');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const W = h * 0.46, cy = y - h * 0.5;
+    // silueta de llama: lágrima que se abre abajo y termina en lenguas hacia arriba
+    const flame = (sc, seed, alpha, col) => {
+      ctx.fillStyle = `rgba(${col},${alpha * I})`; ctx.beginPath(); const N = 26;
+      for (let i = 0; i <= N; i++) { const a = Math.PI * 0.5 + (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a);
+        const up = Math.max(0, -s), tongue = up > 0.25 ? (0.18 + 0.32 * Math.abs(Math.sin(t * (7 + seed) + i * 2.3 + seed))) * up : 0;
+        const rx = W * sc * (1 + 0.06 * Math.sin(t * 11 + i)), ry = h * 0.6 * sc * (1 + tongue * 1.4);
+        const px = x + c * rx * (s > 0 ? 0.85 : 1), py = cy + 6 + s * ry * (s > 0 ? 0.55 : 1);
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.closePath(); ctx.fill(); };
+    if (back) {
+      const g = ctx.createRadialGradient(x, cy, 6, x, cy, h * 0.95); g.addColorStop(0, `rgba(${color},${0.38 * I})`); g.addColorStop(1, `rgba(${color},0)`); ctx.fillStyle = g; ctx.fillRect(x - h, cy - h, h * 2, h * 1.6);
+      flame(1.32, 0, 0.22, color); flame(1.12, 1.7, 0.30, color); flame(0.9, 3.1, 0.34, light);
+      // chispas/franjas que suben dentro del aura
+      ctx.strokeStyle = `rgba(${light},${0.75 * I})`; ctx.lineWidth = 2; ctx.beginPath();
+      for (let i = 0; i < 12; i++) { const ph = (t * (1.3 + (i % 4) * 0.25) + i * 0.137) % 1, px = x + Math.sin(i * 12.9) * W * 1.05, py = y - ph * h * 1.25; ctx.moveTo(px, py); ctx.lineTo(px, py - 10 - (i % 3) * 6); }
+      ctx.stroke();
+      // polvo y piedrecitas que se levantan del suelo
+      if (I > 0.5) { ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = 'rgba(200,185,150,0.55)'; for (let i = 0; i < 8; i++) { const ph = (t * 1.6 + i * 0.29) % 1, px = x + Math.sin(i * 7.7) * (W + 24), py = y - ph * 40; ctx.fillRect(px | 0, py | 0, 3, 3); }
+        ctx.strokeStyle = `rgba(230,220,190,${0.35 * I})`; ctx.lineWidth = 2; const rr = W * (1.2 + 0.2 * ((t * 2) % 1)); ctx.beginPath(); ctx.ellipse(x, y, rr, rr * 0.18, 0, 0, 6.283); ctx.stroke(); }
+    } else {
+      // pasada frontal: contorno brillante muy suave (el personaje queda "dentro" del aura)
+      ctx.globalAlpha = 0.5; flame(1.02, 2.2, 0.10, light); ctx.globalAlpha = 1;
+      if (bolts) { ctx.strokeStyle = `rgba(${bolts === true ? '200,240,255' : bolts},${0.9 * I})`; ctx.lineWidth = 2;   // relámpagos que recorren el cuerpo
+        for (let k = 0; k < 2; k++) { if (((t * 7 + k * 3.3) % 2) > 0.9) continue; let px = x + (Math.sin(t * 13 + k * 5) * W * 0.9), py = y - h * (0.15 + 0.6 * Math.abs(Math.sin(t * 9 + k))); ctx.beginPath(); ctx.moveTo(px, py);
+          for (let j = 0; j < 5; j++) { px += (Math.random() - 0.5) * 18; py -= 6 + Math.random() * 10; ctx.lineTo(px, py); } ctx.stroke(); } }
+    }
+    ctx.restore();
+  }
+  /** Tajo de energía (media luna) para las técnicas cuerpo a cuerpo. */
+  slash(x, y, dir, r, color) { if (this.bursts.length < 24) this.bursts.push({ slash: true, x, y, dir, s: r, c: color || '200,230,255', life: 0.2, max: 0.2, rot: -0.6 + Math.random() * 0.4 }); }
+  /** Destello de impacto estilo anime: estrella blanca de puntas irregulares + líneas de velocidad. */
+  burst(x, y, size, color) { if (this.bursts.length < 24) this.bursts.push({ x, y, s: size, c: color || '255,240,170', life: 0.16, max: 0.16, rot: Math.random() * 6.28, n: 7 + (Math.random() * 4 | 0) }); }
+  drawBursts(ctx, camX) {
+    if (!this.bursts.length) return; ctx.save();
+    for (const b of this.bursts) { const k = b.life / b.max, r = b.s * (1.15 - k * 0.4), x = b.x - camX, y = b.y;
+      if (b.slash) { ctx.save(); ctx.translate(x, y); ctx.scale(b.dir, 1); ctx.rotate(b.rot); ctx.globalCompositeOperation = 'lighter'; const sw = (1 - k) * 1.2 + 0.4;
+        for (const [rr, col, wd] of [[r, `rgba(${b.c},${0.7 * k})`, 10], [r * 0.96, `rgba(255,255,255,${0.95 * k})`, 4]]) { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); ctx.arc(-r * 0.3, 0, rr, -1.25, -1.25 + sw * 2.2); ctx.stroke(); }
+        ctx.restore(); continue; }
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${b.c},${0.85 * k})`; ctx.beginPath();
+      for (let i = 0; i < b.n * 2; i++) { const a = b.rot + i * Math.PI / b.n, rr = i % 2 ? r * 0.32 : r * (0.75 + 0.35 * Math.sin(i * 7.1)); i ? ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr) : ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); }
+      ctx.closePath(); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = `rgba(255,255,255,${k})`; ctx.beginPath(); ctx.arc(x, y, r * 0.3, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+  }
+};

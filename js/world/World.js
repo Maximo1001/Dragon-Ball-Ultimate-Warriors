@@ -1,0 +1,234 @@
+/* Mundo de juego: escenario, cámara, luchadores, proyectiles/haces (pools), efectos, combate y modos de juego.
+   Modos: 'arcade' (4 oleadas con bloqueo de cámara) · 'survival' (oleadas infinitas en una arena) · 'training' (muñecos, Ki infinito). */
+DB.World = class {
+  constructor(opts) {
+    opts = opts || {}; this.mode = opts.mode || 'arcade'; this.charId = opts.charId || 'goku'; this.stageIndex = opts.stageIndex || 0; this.loadout = opts.loadout || {};
+    this.list = opts.list || DB.Campaign.map(id => ({ stage: id }));   // lista de capítulos: Arcade (escenarios) o Historia de personaje (escenario + texto + oleadas propias)
+    const ent = this.mode === 'arcade' ? this.list[this.stageIndex] : null, sid = ent && ent.stage, base0 = DB.Stages[sid || opts.stageId || DB.StageList[Math.floor(Math.random() * DB.StageList.length)]];
+    this.entry = ent;   // capítulo actual (con sus diálogos si es Historia)
+    const base = ent && ent.waves ? Object.assign({}, base0, { encounters: ent.waves, name: ent.title || base0.name, subtitle: ent.text || base0.subtitle }) : base0;
+    this.stage = new DB.Stage(sid ? base : Object.assign({}, base, { id: 'arena', name: 'ARENA', length: DB.Config.VIEW_W, playerStart: { x: DB.Config.VIEW_W / 2, y: 450 }, encounters: [] })); this.camera = new DB.Camera(this.stage.length);
+    this.effects = new DB.Effects(); this.combat = new DB.Combat(this);
+    this.fighters = []; this.projectiles = Array.from({ length: 24 }, () => new DB.Projectile());
+    this.beams = Array.from({ length: 4 }, () => new DB.Beam()); this.genki = new DB.GenkiBall(); this.score = 0; this.kills = 0; this.xp = 0;
+    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.fighters.push(this.player); this.timeTotal = 0;
+    if (opts.carry) {                                                  // paso de etapa: se conservan nivel, puntos y estado
+      const c = opts.carry, p = this.player; this.score = c.score; this.kills = c.kills; this.xp = c.xp; this.timeTotal = c.timeTotal + c.time; this.combat.comboMax = c.combat.comboMax;
+      p.level = c.player.level; p.recalc(); p.hp = Math.min(p.stats.maxHp, c.player.hp + p.stats.maxHp * 0.4); p.ki = Math.min(p.stats.maxKi, c.player.ki + 20);
+    }
+    this.camera.x = this.mode === 'arcade' ? 0 : this.camera.minX; this.hitStop = 0; this.msg = null; this.goT = 0; this.finished = false; this.time = 0; this.lock = null;
+    this.timers = [];   // acciones retardadas (lluvias de Ki, remates...)
+    this.wave = 0; this.waveT = 1.5; this.trainT = 0; this.pickups = []; this.boss = null;
+    if (this.mode === 'training') this.spawnDummies();
+    if (this.mode === 'versus') { if (opts.practice) this.practice = { dummy: 'quieto', infKi: true, maxDmg: 0, maxHits: 0, regenT: 0 };
+      this.oppId = opts.oppId; this.diff = DB.Settings.difficulty; this.arena = new DB.Arena3D(this); this.v = { round: 1, wins: [0, 0], timer: 99, phase: 'intro', t: 0, text: '' }; this.newRound(); }   // 1 contra 1: rondas, cuenta atrás y K.O.
+  }
+  // ===== MODO 1 VS 1 (arena fija de una pantalla, una sola línea de combate, al mejor de 3 rondas, 99 s) =====
+  /** (Re)crea a los dos luchadores en sus posiciones de inicio. Cada ronda empieza de cero (forma base, vida y Ki completos). */
+  /** Práctica: vuelve a colocar a los dos luchadores (mantiene formas y opciones). */
+  practiceReset() { const A = this.arena, p = this.player, o = this.opp;
+    for (const [f, x, y, fc] of [[p, A.cx - 230, A.cy + 30, 1], [o, A.cx + 230, A.cy - 30, -1]]) { f.ringOut = false; f.rofall = 0; f.alive = true; f.hp = f.stats.maxHp; f.x = x; f.y = y; f.z = 0; f.vz = 0; f.flying = false; f.kbx = 0; f.facing = fc; f.toIdle(); }
+    for (const q of this.projectiles) q.on = false; for (const b of this.beams) b.on = false; A.clash = null; A.craters = []; this.effects.flash(0.3); }
+  newRound() {
+    const A = this.arena, lane = this.lane = A.cy, d = this.diff; A.clash = null; A.craters = []; this.msgRO = null; this.vClashText = null;
+    this.fighters = []; for (const q of this.projectiles) q.on = false; for (const b of this.beams) b.on = false; this.genki.on = false; this.effects.flash(0.4);
+    this.player = new DB.Player(this.charId, A.cx - 230, lane + 30, this.loadout); this.fighters.push(this.player);
+    const ci = DB.Characters[this.charId].intro; if (ci) this.player.setForm(ci.to);
+    this.opp = this.spawnEnemy(this.oppId, A.cx + 230, lane - 30, null, { ai: 'duelist', boss: false, hpMul: [1.25, 1.6, 1.9][d], dmgMul: [0.6, 0.8, 1.0][d] });
+    const oi = DB.Characters[this.oppId].intro; if (oi) this.opp.setForm(oi.to);
+    this.player.hpMul = 1.6; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
+    this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
+    this.v.timer = 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
+    if (this.practice) { this.v.phase = 'fight'; this.v.t = 2; this.opp.immortal = true; this.player.immortal = true; this.player.ki = this.player.stats.maxKi; }
+  }
+  updateVersus(dtReal) {
+    const v = this.v, p = this.player, o = this.opp, lane = this.lane; v.t += dtReal; this.time += dtReal;
+    const dt = v.phase === 'ko' && v.t < 1.3 && v.text !== 'EMPATE' ? dtReal * 0.28 : dtReal;   // K.O. a cámara lenta
+    const step = () => {
+      if (this.arena.updateClash(dt)) return;   // choque de rayos: todo lo demás queda congelado
+      for (const f of this.fighters) { if (f.ringOut) { f.anim.update(dt); continue; } f.update(dt, this); if (f.alive && (f.state === 'idle' || f.state === 'walk' || f.state === 'guard')) { const t = f === p ? o : p; f.facing = t.x >= f.x ? 1 : -1; } }   // se miran siempre (la profundidad es libre: 3D)
+      for (const q of this.projectiles) if (q.on) q.update(dt, this); for (const b of this.beams) if (b.on) b.update(dt, this); if (this.genki.on) this.genki.update(dt, this);
+      this.fighters = this.fighters.filter(f => !f.removed || f === p || f === o); this.combat.update(dt);
+      if (Math.abs(p.x - o.x) < 46 && Math.abs(p.y - o.y) < 30) { const s = (p.x >= o.x ? 1 : -1) * 90 * dt; p.x += s; o.x -= s; }   // no se atraviesan
+      this.arena.checkClash();
+    };
+    if (v.phase === 'intro') { v.text = v.t < 1.4 ? `ROUND ${v.round}` : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
+    else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo y el ring out reinicia posiciones
+      const P = this.practice; step(); v.timer = 99; v.text = '';
+      if (P.infKi) p.ki = p.stats.maxKi;
+      const ct = o.comboTaken || 0; if (ct > 0) { P.curHits = ct; P.curDmg = o.comboDmg || 0; P.maxHits = Math.max(P.maxHits, ct); P.maxDmg = Math.max(P.maxDmg, P.curDmg); P.regenT = 1.2; }
+      if ((P.regenT -= dt) <= 0 && o.state !== 'hurt' && o.state !== 'knockdown') { o.hp = Math.min(o.stats.maxHp, o.hp + o.stats.maxHp * 1.5 * dt); }
+      if (p.hp < p.stats.maxHp && p.state !== 'hurt' && p.state !== 'knockdown') p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.5 * dt);
+      if (p.ringOut || o.ringOut || !o.alive || !p.alive) this.practiceReset();
+      const I = DB.Input; if (I.isKeyPressed('KeyR')) this.practiceReset();
+      const D = ['quieto', 'bloquea', 'salta', 'vuela', 'cpu']; for (let k = 0; k < D.length; k++) if (I.isKeyPressed('Digit' + (k + 1))) { P.dummy = D[k]; o.clearIntent(); if (o.flying && D[k] !== 'vuela') { o.flying = false; o.vz = -10; } }
+      if (I.isKeyPressed('KeyF')) P.infKi = !P.infKi;
+      const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.reset) this.practiceReset(); } }
+    }
+    else if (v.phase === 'fight') {
+      v.timer -= dt; step(); if (v.t > 0.9) v.text = '';
+      const over = !p.alive || !o.alive || p.ringOut || o.ringOut || v.timer <= 0;
+      if (over) {
+        let w = -1; if (p.ringOut) w = 1; else if (o.ringOut) w = 0; else if (!p.alive && !o.alive) w = 1; else if (!o.alive) w = 0; else if (!p.alive) w = 1; else { const a = p.hp / p.stats.maxHp, b = o.hp / o.stats.maxHp; w = a > b + 0.001 ? 0 : b > a + 0.001 ? 1 : -1; }
+        v.winner = w; v.perfect = w >= 0 && (w === 0 ? p : o).hp >= (w === 0 ? p : o).stats.maxHp - 0.5; if (w >= 0) v.wins[w]++; v.text = p.ringOut || o.ringOut ? '¡RING OUT!' : v.timer <= 0 && p.alive && o.alive ? '¡TIEMPO!' : 'K.O.'; if (w < 0) v.text = 'EMPATE'; v.phase = 'ko'; v.t = 0; this.effects.flash(0.5); DB.Audio.play('bigBoom'); this.cameraShake(6);
+      }
+    } else if (v.phase === 'ko') {
+      step(); if (v.t > 1.1 && v.winner >= 0) v.text = v.perfect ? '¡PERFECTO!' : (v.winner === 0 ? '¡GANAS LA RONDA!' : 'RONDA PARA EL RIVAL');
+      if (v.t > 3.2) { if (v.wins[0] >= 2 || v.wins[1] >= 2) { this.vWin = v.wins[0] >= 2; this.finished = true; v.phase = 'end'; } else { v.round++; this.newRound(); } }
+    }
+    this.effects.update(dt); this.camera.follow(this.player, dt); this.arena.update(dt); if (this.msg && (this.msg.t -= dt) <= 0) this.msg = null;
+  }
+
+  // ----- API que usan las entidades -----
+  cameraShake(a) { if (DB.Settings.shake) this.camera.shake(a); }
+  notify(text, who) { if (who === this.player) this.msg = { text, t: 1.2 }; }
+  attackers() { let n = 0; for (const f of this.fighters) if (f.team === 'enemy' && f.alive && f.state === 'attack') n++; return n; }
+  spawnProjectile(owner, sk) { const p = this.projectiles.find(q => !q.on); if (p) p.init(owner, sk); DB.Audio.play('blast'); }
+  spawnEnemy(type, x, y, enc, opts) { const e = new DB.Enemy(type, x, y, opts); e.encounter = enc || null; const ci = e.character.intro; if (ci && e.character.forms[ci.to]) e.setForm(ci.to);   // quien tiene animación inicial sale ya transformado
+    this.fighters.push(e); return e; }
+  /** Jefe: otro personaje jugable controlado por la IA 'duelist' (usa sus combos, técnicas y transformación). */
+  spawnBoss(x, enc, hpMul) {
+    const pool = DB.PLAYABLE.filter(id => id !== this.charId), id = pool[Math.floor(Math.random() * pool.length)];
+    const b = this.spawnEnemy(id, x, DB.Config.FLOOR_TOP + 40, enc, { ai: 'duelist', boss: true, hpMul: hpMul || 2.6, dmgMul: 0.75 }); this.boss = b;
+    this.msg = { text: `¡JEFE: ${b.character.name}!`, t: 2.4 }; this.effects.flash(0.5); DB.Audio.play('bigBoom'); return b;
+  }
+  onBossDown(b) { this.score += 1000; this.effects.flash(0.9); this.effects.shockwave(b.x, b.y, 300, '255,240,160'); this.hitStop = Math.max(this.hitStop, 0.25); this.cameraShake(8); DB.Audio.play('bigBoom'); this.pickups.push(new DB.Pickup(b.x - 30, b.y, 'senzu'), new DB.Pickup(b.x + 30, b.y, 'ki')); this.msg = { text: '¡JEFE DERROTADO!', t: 2.4 }; }
+  nearestEnemy(of, maxDist) {
+    let best = null, bd = maxDist || 1e9;
+    for (const f of this.fighters) if (f.team !== of.team && f.alive) { const d = Math.abs(f.x - of.x) + Math.abs(f.y - of.y) * 2; if (d < bd) { bd = d; best = f; } }
+    return best;
+  }
+  /** Despacho de habilidades según su tipo (datos en DB.Skills). start = inicio de la carga, fire = disparo. */
+  skillStart(owner, sk) { if (sk.type === 'genki') this.genki.start(owner, sk); }
+  skillFire(owner, sk) {
+    if (sk.type === 'projectile') this.spawnProjectile(owner, sk);
+    else if (sk.type === 'beam') { const b = this.beams.find(q => !q.on); if (b) b.init(owner, sk); DB.Audio.play('kameFire'); this.cameraShake(3); }
+    else if (sk.type === 'genki') this.genki.launch();
+    else if (sk.type === 'scatter') {   // BALA DISPERSA: una bola sube y estalla en el cielo; caen proyectiles sobre la zona del rival
+      const S = sk.scatter, t = this.nearestEnemy(owner, 1400), cx = t ? t.x : owner.x + owner.facing * 300, cy = t ? t.y : owner.y;
+      this.effects.spriteFx(S.set, S.ball, owner.x + owner.facing * 20, owner.y - 120, { vy: -620, fd: 0.12, life: 0.5 }); DB.Audio.play('blast');
+      for (let i = 0; i < S.count; i++) { const x = cx + (Math.random() * 2 - 1) * S.spread, y = Math.max(DB.Config.FLOOR_TOP, Math.min(DB.Config.FLOOR_BOTTOM, cy + (Math.random() * 2 - 1) * 40)), d = 0.5 + i * S.every;
+        this.after(d, () => this.effects.spriteFx(S.set, S.drop, x, y - 420, { vy: 1050, fd: 0.06, life: 0.4 }));
+        this.after(d + 0.4, () => { this.effects.spriteFx(S.set, S.boom, x, y - 40, { fd: 0.08 }); this.combat.aoe(owner, x, S.aoe, true); }); }
+    }
+    else if (sk.type === 'nova') { if (sk.selfDamage) owner.hp = Math.max(1, owner.hp - owner.stats.maxHp * sk.selfDamage); if (sk.drain) owner.hp = Math.min(owner.stats.maxHp, owner.hp + sk.drain); /* técnicas que cuestan vida */ this.effects.flash(0.5, sk.flash || '255,255,255'); this.effects.shockwave(owner.x, owner.y - 60, sk.aoe.radius, sk.flash || '255,240,200'); this.effects.shockwave(owner.x, owner.y - 60, sk.aoe.radius * 0.6, '255,255,255'); this.combat.aoe(owner, owner.x, sk.aoe); }
+    else if (sk.type === 'buff') { owner.applyBuff(sk.buff); this.effects.flash(0.35, '255,120,100'); this.effects.shockwave(owner.x, owner.y, 150, '255,80,60'); DB.Audio.play('transformBoom'); }
+    else if (sk.type === 'melee') { owner.hitSet.clear(); DB.Audio.play('swing'); const at = sk.attack || {}; this.effects.slash(owner.x + owner.facing * ((at.ox || 40) + (at.w || 80) * 0.45), owner.y - owner.z - owner.stats.hurtH * 0.55, owner.facing, Math.max(46, (at.w || 80) * 0.7), owner.auraColor || '200,230,255'); this.combat.meleeHit(owner, sk.attack, owner.hitSet); }
+    else if (sk.type === 'blink' && sk.attack) { owner.hitSet.clear(); this.effects.dust(owner.x, owner.y); this.effects.shockwave(owner.x, owner.y, 120, '255,230,200'); this.combat.meleeHit(owner, sk.attack, owner.hitSet); }
+  }
+  /** Teletransporte / emerger: mueve al lanzador junto al enemigo más cercano (o hacia delante si no hay ninguno). */
+  blink(owner, sk) {
+    const t = this.nearestEnemy(owner, 900), dir = t ? (t.x >= owner.x ? 1 : -1) : owner.facing;
+    const tc = (owner.form.aura && owner.form.aura.color) || '255,255,255'; this.effects.teleport(owner.x, owner.y, tc);
+    if (sk.move === 'front') { owner.x = t ? t.x - dir * (sk.dist || 230) : owner.x + owner.facing * 250; owner.y = t ? t.y : owner.y; owner.facing = t ? dir : owner.facing; }   // aparece justo frente al enemigo, mirándolo
+    else if (sk.move === 'under') { owner.x = t ? t.x : owner.x + dir * 250; owner.y = t ? t.y : owner.y; owner.facing = dir; }
+    else { owner.x = t ? t.x + dir * 85 : owner.x + owner.facing * 300; owner.y = t ? t.y : owner.y; owner.facing = t ? -dir : owner.facing; }   // aparece a la espalda del enemigo
+    this.constrain(owner); this.effects.teleport(owner.x, owner.y, tc);
+  }
+  /** Muerte de un enemigo: puntuación, experiencia y subida de nivel del jugador (progresión inicial). */
+  onKill(f) {
+    if (f.character.id.indexOf('saibaman') === 0 && !f.isBoss && Math.random() < 0.22) this.pickups.push(new DB.Pickup(f.x, f.y, Math.random() < 0.5 ? 'senzu' : 'ki'));
+    this.kills++; this.score += 100 + 10 * Math.min(this.combat.combo, 20); this.xp += 10; const p = this.player;
+    while (this.xp >= 40 * p.level) {
+      this.xp -= 40 * p.level; p.level++; p.setForm(p.formId); p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.25);
+      this.msg = { text: `¡NIVEL ${p.level}!`, t: 2 }; this.effects.shockwave(p.x, p.y, 140, '255,230,120'); DB.Audio.play('levelUp');
+    }
+  }
+  /** Mantiene a cada luchador dentro del escenario; el jugador además dentro de la pantalla. */
+  constrain(f) {
+    if (this.arena) { this.arena.constrain(f); return; }   // duelo 3D: la plataforma elíptica manda
+    const C = DB.Config, cam = this.camera; f.y = Math.max(C.FLOOR_TOP, Math.min(C.FLOOR_BOTTOM, f.y));
+    let lo = 40, hi = this.stage.length - 40;
+    if (f === this.player) { lo = Math.max(lo, cam.x + 50); hi = Math.min(hi, cam.x + C.VIEW_W - 50); }
+    f.x = Math.max(lo, Math.min(hi, f.x));
+  }
+  // ----- Modo arcade: encuentros (oleadas con bloqueo de cámara) -----
+  updateEncounters() {
+    const p = this.player, C = DB.Config;
+    for (const enc of this.stage.pending) {
+      const one = !!this.stage.data.bg, idx = this.stage.pending.indexOf(enc);
+      let go = !enc.triggered && p.x >= enc.x;
+      if (one && !enc.triggered) { go = false; if (idx === 0 || this.stage.pending[idx - 1].done) { if (enc.readyAt == null) enc.readyAt = this.time + (idx ? 1.6 : 1.2); go = this.time >= enc.readyAt; } }   // mapa de una pantalla: las oleadas salen una tras otra
+      if (go) {
+        enc.triggered = true; this.lock = enc; const lockX = Math.max(this.camera.minX, Math.min(this.stage.length - C.VIEW_W, enc.x - 330));
+        this.camera.minX = this.camera.maxX = lockX;
+        enc.enemies.forEach((type, i) => {   // cada elemento: 'saibaman' o {type, boss, hpMul, dmgMul}
+          const right = i % 2 === 0, x = right ? lockX + C.VIEW_W + 50 + (i >> 1) * 70 : lockX - 50 - (i >> 1) * 70;
+          const spec = typeof type === 'string' ? { type } : type;
+          if (spec.type === 'boss') this.spawnBoss(x, enc, spec.hpMul);
+          else if (spec.boss) { const b = this.spawnEnemy(spec.type, x, C.FLOOR_TOP + 40, enc, { ai: 'duelist', boss: true, hpMul: spec.hpMul || 2, dmgMul: spec.dmgMul || 0.8 }); this.boss = b; if (spec.form && b.character.forms[spec.form]) b.setForm(spec.form); if (this.entry && this.entry.bossLines && this.entry.bossLines.length && !this.bossTalked) { this.bossTalked = true; this.pendingDialogue = this.entry.bossLines; } this.msg = { text: `¡JEFE: ${b.character.name}!`, t: 2.4 }; this.effects.flash(0.5); DB.Audio.play('bigBang'); }
+          else this.spawnEnemy(spec.type, x, C.FLOOR_TOP + 10 + Math.random() * (C.FLOOR_BOTTOM - C.FLOOR_TOP - 20), enc);
+        });
+        this.msg = { text: `OLEADA ${this.stage.pending.indexOf(enc) + 1}/${this.stage.pending.length}`, t: 2 };
+      }
+      if (enc.triggered && !enc.done && !this.fighters.some(f => f.encounter === enc && f.alive)) {
+        enc.done = true; this.lock = null; this.camera.minX = this.camera.x; this.camera.maxX = this.stage.length - C.VIEW_W; this.goT = 4;
+      }
+    }
+    if (this.stage.pending.every(e => e.done) && p.alive && (this.stage.data.bg || p.x >= this.stage.length - 90)) this.finished = true;
+  }
+  // ----- Supervivencia: oleadas infinitas con dificultad creciente -----
+  updateSurvival(dt) {
+    if (this.fighters.some(f => f.team === 'enemy' && f.alive)) return;
+    if (this.wave > 0 && this.waveT <= 0 && !this.waveClearedPaid) { this.waveClearedPaid = true; this.score += 200 * this.wave; const p = this.player; p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.2); p.ki = Math.min(p.stats.maxKi, p.ki + 30); }
+    this.waveT -= dt; if (this.waveT > 0) return;
+    this.wave++; this.waveT = 3; this.waveClearedPaid = false; const isBoss = this.wave % 5 === 0, n = isBoss ? 2 : Math.min(10, 2 + this.wave), casters = isBoss ? 0 : Math.min(4, Math.floor(this.wave / 2));
+    if (isBoss) this.spawnBoss(this.stage.length - 70, null, 2 + this.wave / 5 * 0.6);
+    for (let i = 0; i < n; i++) {
+      const left = i % 2 === 0, bombers = Math.min(4, Math.floor(this.wave / 3)), type = i < casters ? 'saibamanCaster' : i < casters + bombers ? 'saibamanBomber' : 'saibaman', x = left ? 70 : this.stage.length - 70, y = DB.Config.FLOOR_TOP + 10 + Math.random() * 100;
+      this.spawnEnemy(type, x, y); this.effects.shockwave(x, y, 70, '200,255,120');
+    }
+    this.msg = { text: `OLEADA ${this.wave}`, t: 2 };
+  }
+  // ----- Entrenamiento: muñecos que reaparecen, Ki infinito -----
+  spawnDummies() { [560, 700, 830].forEach((x, i) => this.spawnEnemy('saibamanDummy', x, 420 + (i % 2) * 40)); }
+  updateTraining(dt) {
+    this.player.ki = this.player.stats.maxKi;
+    if (!this.fighters.some(f => f.team === 'enemy' && f.alive)) { this.trainT += dt; if (this.trainT > 1.5 && !this.fighters.some(f => f.team === 'enemy')) { this.trainT = 0; this.spawnDummies(); } }
+  }
+  after(t, fn) { this.timers.push({ t, fn }); }
+  runTimers(dt) { for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } } }
+  update(dt) {
+    this.runTimers(dt);
+    if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); return; }     // congelación breve al impactar (peso del golpe)
+    if (this.mode === 'versus') { this.updateVersus(dt); return; }
+    this.time += dt;
+    if (this.mode === 'arcade') this.updateEncounters(); else if (this.mode === 'survival') this.updateSurvival(dt); else this.updateTraining(dt);
+    for (const f of this.fighters) f.update(dt, this);
+    // Separación entre enemigos: evita que se superpongan o se acumulen
+    const en = this.fighters.filter(f => f.team === 'enemy' && f.alive);
+    for (let i = 0; i < en.length; i++) for (let j = i + 1; j < en.length; j++) {
+      const a = en[i], b = en[j], dx = a.x - b.x, dy = a.y - b.y;
+      if (Math.abs(dx) < 38 && Math.abs(dy) < 14) { const s = (dx >= 0 ? 1 : -1) * 40 * dt; a.x += s; b.x -= s; const sy = (dy >= 0 ? 1 : -1) * 30 * dt; a.y += sy; b.y -= sy; }
+    }
+    for (const k of this.pickups) k.update(dt, this); this.pickups = this.pickups.filter(k => k.life > 0);
+    for (const p of this.projectiles) if (p.on) p.update(dt, this);
+    for (const b of this.beams) if (b.on) b.update(dt, this);
+    if (this.genki.on) this.genki.update(dt, this);
+    this.fighters = this.fighters.filter(f => !f.removed);
+    this.combat.update(dt); this.effects.update(dt); this.camera.follow(this.player, dt);
+    if (this.msg && (this.msg.t -= dt) <= 0) this.msg = null; if (this.goT > 0) this.goT -= dt;
+  }
+  draw(ctx) {
+    if (this.arena) { this.arena.draw(ctx); return; }
+    const C = DB.Config, cam = this.camera, camX = cam.renderX; ctx.save(); ctx.translate(-C.OX, cam.oy | 0);   // el mundo ocupa todo el ancho visible
+    this.stage.draw(ctx, camX);
+    // Orden de dibujado por profundidad: lo más cercano a la cámara (mayor y) se pinta encima
+    const list = [];
+    for (const f of this.fighters) if (f.x - camX > -220 && f.x - camX < C.VIEW_W + 220) list.push(f);   // descarta lo que está fuera de pantalla
+    for (const p of this.projectiles) if (p.on) list.push(p);
+    for (const b of this.beams) if (b.on) list.push(b);
+    for (const k of this.pickups) list.push(k);
+    if (this.genki.on) list.push(this.genki);
+    list.sort((a, b) => a.y - b.y);
+    for (const e of list) e.draw(ctx, camX, this.effects);
+    this.effects.draw(ctx, camX);
+    if (C.DEBUG_BOXES) this.drawDebug(ctx, camX);
+    ctx.restore(); this.effects.drawFlash(ctx);
+  }
+  drawDebug(ctx, camX) {
+    ctx.lineWidth = 1;
+    for (const f of this.fighters) { ctx.strokeStyle = f.team === 'player' ? '#0f0' : '#0cf'; ctx.strokeRect(f.hurtBox.x1 - camX, f.y - f.stats.hurtH, f.stats.hurtW, f.stats.hurtH); ctx.strokeRect(f.x - camX - 2, f.y - 2, 4, 4); }
+    ctx.strokeStyle = '#f33'; for (const d of this.combat.debug) ctx.strokeRect(d.x1 - camX, d.y - 120, d.x2 - d.x1, 120);
+  }
+};

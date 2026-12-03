@@ -1,0 +1,49 @@
+# Dragon Ball: Ultimate Warriors
+
+Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScript puro** (sin motores). Funciona en cualquier navegador moderno, en ordenador y en móvil.
+
+**Jugar online:** https://maximo1001.github.io/Dragon-Ball-Ultimate-Warriors/
+
+## Modos
+- **Campaña arcade**: 5 escenarios con oleadas y jefes.
+- **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
+- **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, ring out, choques de rayos, agarres, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
+- **Supervivencia** y **Entrenamiento**.
+
+## Personajes (17 jugables)
+Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé), Gohan Bestia, Piccolo, Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu y Bills. Raditz y Turles son jefes.
+
+## Controles (teclado)
+| Tecla | Acción |
+|---|---|
+| WASD / flechas | Moverse (en el 1 VS 1, W/S = profundidad; volando, altura) |
+| J | Combo de golpes |
+| K | Saltar · en el 1 VS 1, K dos veces = volar, K otra vez = bajar |
+| L | Bloquear · L + J = agarre (cerca) / rompeguardia |
+| Shift | Esquiva · L + Shift justo antes del golpe = Esquiva Z |
+| Q | Cargar Ki · Q + J = explosión de Ki |
+| E | Transformarse |
+| U / I / O / Espacio | Técnicas (abajo + tecla = técnica alternativa) |
+| ESC | Pausa |
+
+Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · tras derribar, `Shift` = persecución · `J J + U/I` cancela en técnica.
+
+En móvil aparecen controles táctiles automáticamente (juega en horizontal).
+
+## Ejecutar en local
+Abre `index.html` con doble clic, o sirve la carpeta: `python3 -m http.server` y entra en `http://localhost:8000`.
+
+## Estructura
+```
+index.html  css/  assets/ (sprites, fondos, fuentes)
+js/core/      Config · Input · Settings · Assets · Game
+js/data/      characters · skills · skillsExtra · passives · stages · campaigns · storyLines · spriteManifest (generado)
+js/entities/  Fighter · Player · Enemy · Projectile · Beam · GenkiBall · Pickup
+js/systems/   Combat · AI · Effects · Audio
+js/world/     World · Arena3D · Camera · Stage
+js/graphics/  Animator
+js/ui/        UI · HUD · Touch · Scenes · Menus · Story · Intro · VersusHUD · GameScenes
+tools/        importación de sprites, anclajes, build de un solo archivo (build_single.py)
+tests/        validador, pruebas automáticas (fuzz, partidas completas), hojas de revisión
+docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
+```

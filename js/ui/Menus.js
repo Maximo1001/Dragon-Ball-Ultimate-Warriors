@@ -1,0 +1,276 @@
+/* MENÚS v2 (sustituye title/menu/charselect de Scenes.js, elimina loadout y viewer) + mejora de los primitivos de UI (texto, paneles, botones, fondo).
+   settings/controls de Scenes.js siguen vivos y heredan el nuevo estilo a través de DB.UI. */
+(function () {
+  const U = DB.UI, W = DB.Config.VIEW_W, H = DB.Config.VIEW_H, ease = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
+  const GOLD = ['#fffbd0', '#ffb81c'], BG = 'assets/backgrounds/';
+  const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+
+  // ------------------------------------------------------------------ TIPOGRAFÍA (afecta a TODO el juego: HUD, daño, combos, menús)
+  /** Texto con doble contorno (negro + azul oscuro), degradado metálico, brillo superior y resplandor en tamaños grandes. */
+  U.text = function (ctx, s, x, y, size, fill, align, stroke, lw) {
+    ctx.font = `italic ${Math.round(size * 1.08)}px ${this.FONT}`; ctx.textAlign = align || 'left'; ctx.lineJoin = 'round'; ctx.miterLimit = 2;
+    const w = lw || Math.max(3, size / 5);
+    if (size >= 30) { ctx.save(); ctx.shadowColor = Array.isArray(fill) ? fill[1] : (typeof fill === 'string' ? fill : '#ffb81c'); ctx.shadowBlur = size * 0.45; ctx.strokeStyle = 'rgba(0,0,0,0.01)'; ctx.lineWidth = w; ctx.strokeText(s, x, y + 1); ctx.restore(); }
+    ctx.strokeStyle = '#05060f'; ctx.lineWidth = w + 3; ctx.strokeText(s, x, y + 2);      // sombra/contorno exterior
+    ctx.strokeStyle = stroke || '#10246e'; ctx.lineWidth = w; ctx.strokeText(s, x, y);    // contorno de color
+    let f = fill; if (Array.isArray(fill)) { f = ctx.createLinearGradient(0, y - size * 0.82, 0, y + size * 0.12); f.addColorStop(0, fill[0]); f.addColorStop(0.55, fill[1]); f.addColorStop(1, fill[1]); }
+    ctx.fillStyle = f; ctx.fillText(s, x, y);
+    if (size >= 22) { ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.rect(x - 600, y - size * 0.86, 1200, size * 0.22); ctx.clip(); ctx.fillText(s, x, y); ctx.restore(); }   // brillo superior
+  };
+
+  // ------------------------------------------------------------------ FONDO, PANELES, BOTONES
+  const sparks = Array.from({ length: 46 }, (_, i) => ({ x: (i * 211) % W, s: 0.15 + (i % 7) * 0.05, r: 1 + (i % 3), o: i * 0.173 }));
+  /** Fondo cinemático: imagen de mapa con paneo lento, rayos de luz, chispas de Ki y viñeta. bg = nombre de imagen (opcional, se recuerda). */
+  U.background = function (ctx, t, bg) {
+    ctx.save(); ctx.translate(-DB.Config.OX, 0); const W = DB.Config.VIEW_W;   // ocupa todo el ancho visible (pantallas panorámicas)
+    if (bg) this.bgName = bg; const im = DB.Stage.img(BG + (this.bgName || 'montanas_bg') + '.jpg');
+    if (im) { const sc = Math.max(H / im.height, W / im.width) * 1.12, w = im.width * sc, off = (Math.sin(t * 0.06) * 0.5 + 0.5) * (w - W); ctx.drawImage(im, off / sc, 0, W / sc, im.height, 0, -20 + Math.sin(t * 0.3) * 6, W, H * 1.12); }
+    else { ctx.fillStyle = '#10204f'; ctx.fillRect(0, 0, W, H); }
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(6,10,40,0.78)'); g.addColorStop(0.5, 'rgba(10,16,60,0.42)'); g.addColorStop(1, 'rgba(4,6,24,0.86)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(W * 0.5, H * 1.05); ctx.rotate(t * 0.03);
+    for (let i = 0; i < 14; i++) { ctx.rotate(Math.PI * 2 / 14); ctx.fillStyle = i % 2 ? 'rgba(255,230,150,0.045)' : 'rgba(120,180,255,0.04)'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-70, -1300); ctx.lineTo(70, -1300); ctx.closePath(); ctx.fill(); }
+    ctx.restore(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const p of sparks) { const k = (t * p.s + p.o) % 1, y = H - k * (H + 20); ctx.fillStyle = `rgba(255,225,140,${0.7 * Math.sin(k * 3.14)})`; ctx.fillRect(p.x * W / 960 + Math.sin(t + p.o * 9) * 14, y, p.r, p.r * 2.4); }
+    ctx.restore();
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.98); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,12,0.7)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); ctx.restore();
+  };
+  /** Panel de cristal oscuro con borde dorado, esquinas marcadas y franja de brillo. */
+  U.panel = function (ctx, x, y, w, h, alpha) {
+    ctx.save(); const sk = 12; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - sk, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+    const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, `rgba(22,34,96,${alpha == null ? 0.82 : alpha})`); g.addColorStop(1, `rgba(6,8,30,${alpha == null ? 0.9 : alpha})`); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = '#ffb81c'; ctx.lineWidth = 2.5; ctx.stroke(); ctx.clip(); ctx.fillStyle = 'rgba(255,255,255,0.07)'; ctx.fillRect(x, y, w, Math.min(26, h * 0.2)); ctx.restore();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + sk + 4, y + 1); ctx.lineTo(x + sk + 34, y + 1); ctx.moveTo(x + w - 4, y + h - 1); ctx.lineTo(x + w - 34, y + h - 1); ctx.stroke();
+  };
+  U.button = function (ctx, x, y, w, h, label, selected, value, t) {
+    const sk = 18, off = selected ? Math.sin(t * 6) * 2 + 6 : 0; x += off;
+    ctx.save(); ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - sk, y + h); ctx.lineTo(x, y + h); ctx.closePath();
+    const g = ctx.createLinearGradient(0, y, 0, y + h);
+    if (selected) { g.addColorStop(0, '#fffbd0'); g.addColorStop(0.5, '#ffd23c'); g.addColorStop(1, '#ff8a10'); } else { g.addColorStop(0, 'rgba(34,52,130,0.88)'); g.addColorStop(1, 'rgba(10,16,60,0.9)'); }
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = selected ? '#fff' : 'rgba(255,184,28,0.9)'; ctx.lineWidth = selected ? 3.5 : 2; ctx.stroke(); ctx.clip();
+    if (selected) { const sx = x - 80 + ((t * 260) % (w + 160)); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.moveTo(sx, y); ctx.lineTo(sx + 26, y); ctx.lineTo(sx + 8, y + h); ctx.lineTo(sx - 18, y + h); ctx.fill(); } else { ctx.fillStyle = 'rgba(255,255,255,0.06)'; ctx.fillRect(x, y, w, h * 0.4); }
+    ctx.restore();
+    this.text(ctx, label, x + 34, y + h * 0.7, h * 0.52, selected ? '#2a1200' : '#fff', 'left', selected ? '#fff4b0' : '#0a1450', selected ? 1 : undefined);
+    if (value != null) this.text(ctx, value, x + w - 34, y + h * 0.7, h * 0.46, selected ? '#2a1200' : '#ffd23c', 'right', selected ? '#fff4b0' : '#0a1450', selected ? 1 : undefined);
+    if (selected) this.dragonBall(ctx, x + 12, y + h / 2, 11 + Math.sin(t * 8) * 1.5, 4);
+  };
+  U.logo = function (ctx, x, y, s, t) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    this.text(ctx, 'DRAGON BALL', 0, 0, 84, ['#fffbd0', '#ff9a14'], 'center', '#0d2a8c', 12);
+    ctx.globalAlpha = 0.9; ctx.fillStyle = 'rgba(255,184,28,0.9)'; ctx.fillRect(-250, 18, 500, 4); ctx.globalAlpha = 1;
+    this.text(ctx, 'ULTIMATE WARRIORS', 0, 62, 40, ['#ffffff', '#8fcaff'], 'center', '#0d2a8c', 7);
+    this.dragonBall(ctx, -350, -30 + Math.sin(t * 2) * 3, 26, 4); this.dragonBall(ctx, 350, -30 + Math.sin(t * 2 + 2) * 3, 26, 7); ctx.restore();
+  };
+
+  // ------------------------------------------------------------------ utilidades de menú
+  const frameOf = (ch, t, formId) => { const f = ch.forms[formId || ch.portraitForm || ch.defaultForm], fr = f.anims.idle.frames; /* portraitForm: forma más reconocible para el retrato (Vegetto en Blue) */ return { set: f.spriteSet, n: fr[Math.floor(t * 3) % fr.length] }; };
+  const glow = (ctx, x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 4, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  const wrap = (ctx, text, x, y, w, size, color) => { ctx.font = `${size}px ${DB.UI.BODY}`; ctx.fillStyle = color || '#e8f0ff'; ctx.textAlign = 'left'; let line = '', yy = y; for (const word of text.split(' ')) { const test = line + word + ' '; if (ctx.measureText(test).width > w && line) { ctx.fillText(line, x, yy); line = word + ' '; yy += size + 6; } else line = test; } ctx.fillText(line, x, yy); return yy; };
+  DB.Scenes.menu_wrap = wrap;
+  const hint = (ctx, s) => U.plain(ctx, s, W / 2, H - 10, 12, 'rgba(255,255,255,0.8)', 'center');
+  const inRect = (m, r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
+  const drawChar = (ctx, ch, t, x, y, scale, face, formId, alpha) => { const f = frameOf(ch, t, formId); DB.drawFrame(ctx, f.set, f.n, x, y, face == null ? 1 : face, { scale, alpha }); };
+  DB.Scenes.loadout = undefined; DB.Scenes.viewer = undefined;   // la selección de habilidades y el visor de animaciones ya no existen
+
+  // ------------------------------------------------------------------ TÍTULO
+  DB.Scenes.title = {
+    enter(g) { this.t0 = g.t; U.bgName = 'kame_bg'; },
+    update(g) { if (DB.Input.wasPressed('confirm') || DB.Input.mouse.clicked) { DB.Audio.play('transformBoom'); g.go('menu'); } },
+    draw(g, ctx) {
+      const t = g.t, k = ease((t - this.t0) / 1.1); U.background(ctx, t, 'kame_bg');
+      const line = [['kidbuu', 110, 1, 4.2], ['vegeta', 290, 1, 4.6], ['goku', 480, 1, 6], ['gokublack', 670, -1, 4.6], ['bills', 850, -1, 4.2]];
+      line.forEach(([id, x, face, sc], i) => { const ch = DB.Characters[id]; if (!ch) return; glow(ctx, x, 380, sc * 38, ch.color + '88'); drawChar(ctx, ch, t + i * 0.37, x, 505 + (1 - k) * 280, sc, face); });
+      const bar = ctx.createLinearGradient(0, 0, 0, 250); bar.addColorStop(0, 'rgba(0,0,20,0.7)'); bar.addColorStop(1, 'rgba(0,0,20,0)'); ctx.fillStyle = bar; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 250);
+      ctx.save(); ctx.translate(W / 2, 140); ctx.scale(0.5 + 0.5 * k, 0.5 + 0.5 * k); ctx.globalAlpha = k; U.logo(ctx, 0, 0, 1.08, t); ctx.restore(); ctx.globalAlpha = 1;
+      if (t - this.t0 < 0.5) { ctx.fillStyle = `rgba(255,255,255,${1 - (t - this.t0) / 0.5})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
+      const pulse = 0.65 + 0.35 * Math.sin(t * 4); ctx.globalAlpha = pulse; U.text(ctx, DB.Touch && DB.Touch.active ? 'TOCA PARA EMPEZAR' : 'PULSA ENTER', W / 2, 300, 36, GOLD, 'center'); ctx.globalAlpha = 1;
+      U.plain(ctx, 'Versión de desarrollo · haz clic en el juego para activar el teclado', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center');
+    }
+  };
+
+  // ------------------------------------------------------------------ MENÚ PRINCIPAL
+  DB.Scenes.menu = {
+    enter(g) {
+      U.bgName = 'montanas_bg';
+      this.menu = new DB.Menu([
+        { label: 'JUGAR', action: () => g.go('modes') },
+        { label: 'CONFIGURACIÓN', action: () => { g.settingsReturn = 'menu'; g.go('settings'); } },
+        { label: 'CONTROLES Y MOVIMIENTOS', action: () => { g.controlsReturn = 'menu'; g.go('controls'); } },
+        { label: 'VOLVER AL INICIO', action: () => g.go('title') }]);
+    },
+    wrap,
+    update(g) { this.menu.update(); if (DB.Input.wasPressed('back')) g.go('title'); },
+    draw(g, ctx) {
+      const t = g.t; U.background(ctx, t, 'montanas_bg'); U.logo(ctx, 270, 92, 0.62, t);
+      this.menu.draw(ctx, 40, 168, 420, 54, 14, t);
+      // Escaparate del roster: un luchador grande con aura que rota
+      const ids = DB.PLAYABLE, per = 3.2, i = Math.floor(t / per), id = ids[i % ids.length], ch = DB.Characters[id], k = (t % per) / per;
+      const x = 725, a = Math.min(1, k * 6) * Math.min(1, (1 - k) * 6);
+      glow(ctx, x, 330, 200, ch.color + 'aa'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * a; ctx.fillStyle = ch.color; ctx.beginPath(); ctx.ellipse(x, 470, 150, 24, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      drawChar(ctx, ch, t, x + (1 - ease(k * 6)) * 60, 470, 7, 1, null, a);
+      U.text(ctx, ch.name, x, 506, 30, GOLD, 'center'); U.plain(ctx, `${DB.PLAYABLE.length} guerreros disponibles`, x, 526, 12, '#9fd0ff', 'center', true);
+      hint(ctx, '↑↓ elegir · ENTER aceptar · ESC volver');
+    }
+  };
+
+  // ------------------------------------------------------------------ SELECCIÓN DE MODO
+  const MODES = [
+    { id: 'arcade', name: 'CAMPAÑA ARCADE', bg: 'kame_bg', tag: '5 ETAPAS', desc: () => `Recorre ${DB.Campaign.length} escenarios: ${DB.Campaign.map(s => DB.Stages[s].name).join(' · ')}. Oleadas, jefes y Turles.` },
+    { id: 'versus', name: 'COMBATE 1 VS 1 · 3D', bg: 'poder_bg', tag: 'ARENA 3D', desc: () => 'Duelo en 3D sobre la arena del Torneo del Poder contra la CPU: muévete en profundidad, esquiva de lado, CHOQUES DE RAYOS (machaca J) y RING OUT. Al mejor de 3 rondas.' },
+    { id: 'survival', name: 'SUPERVIVENCIA', bg: 'poder_bg', tag: 'INFINITO', desc: () => 'Oleadas sin fin en la arena del Torneo del Poder. Más enemigos cada ronda y un jefe cada 5.' },
+    { id: 'training', name: 'ENTRENAMIENTO', bg: 'torneo_bg', tag: 'LIBRE', desc: () => 'Practica combos y técnicas contra muñecos con Ki infinito y el daño del combo en pantalla.' },
+    { id: 'campaign', name: 'HISTORIA DE PERSONAJE', bg: 'namek_bg', tag: '3 CAPÍTULOS', desc: () => 'Una campaña propia para cada guerrero: su historia, escenarios y rivales (Goku contra Vegeta, Hit contra el Dios Saiyan, Gohan contra Buu...).' }
+  ];
+  // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
+  const VSM = [
+    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · AL MEJOR DE 3', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D del Torneo del Poder: 99 segundos por ronda, ring out, choques de rayos, vuelo, agarres y combos.' },
+    { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
+  ];
+  DB.Scenes.vsmode = {
+    enter(g) { this.sel = g.mode === 'practice' ? 1 : 0; },
+    rect(i) { return { x: 110 + i * 390, y: 120, w: 350, h: 290 }; },
+    pick(g) { DB.Audio.play('transformBoom'); g.mode = VSM[this.sel].id; g.p1Id = null; g.go('charselect'); },
+    update(g) { const I = DB.Input; if (I.wasPressed('left') || I.wasPressed('right')) { this.sel = 1 - this.sel; DB.Audio.play('block'); }
+      const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < 2; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
+      if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) { g.mode = 'versus'; g.go('modes'); } },
+    draw(g, ctx) {
+      U.background(ctx, g.t, VSM[this.sel].bg); U.text(ctx, 'COMBATE 1 VS 1 · 3D', W / 2, 74, 44, GOLD, 'center');
+      VSM.forEach((m, i) => { const r = this.rect(i), on = i === this.sel, up = on ? 12 : 0, im = DB.Stage.img(BG + m.bg + '.jpg');
+        ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.clip(); if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - 60, r.y - up, r.w + 120, r.h); 
+        const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(0,0,20,0.1)'); sh.addColorStop(0.6, 'rgba(0,0,20,0.6)'); sh.addColorStop(1, 'rgba(0,0,20,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
+        if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
+        ctx.strokeStyle = on ? '#fff' : '#ffb81c'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.stroke();
+        U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 62, 38, on ? GOLD : '#fff', 'center'); U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 34, 13, '#7fd0ff', 'center', true); });
+      U.panel(ctx, 30, 438, 900, 66); wrap(ctx, VSM[this.sel].desc, 52, 464, 860, 15); hint(ctx, '← → elegir · ENTER aceptar · ESC volver');
+    }
+  };
+  DB.Scenes.modes = {
+    enter(g) { this.sel = Math.max(0, MODES.findIndex(m => m.id === (g.mode === 'practice' ? 'versus' : g.mode))); if (this.sel < 0) this.sel = 0; },
+    rect(i) { const n = MODES.length, w = Math.floor((W - 36 - (n - 1) * 10) / n); return { x: 18 + i * (w + 10), y: 120, w, h: 300 }; },
+    pick(g) { const m = MODES[this.sel]; if (m.locked) { DB.Audio.play('block'); return; } DB.Audio.play('transformBoom'); g.mode = m.id; g.stageId = null; g.p1Id = null; g.go(m.id === 'versus' ? 'vsmode' : m.id === 'arcade' || m.id === 'campaign' ? 'charselect' : 'stageselect'); },
+    update(g) {
+      const I = DB.Input, n = MODES.length;
+      if (I.wasPressed('left')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('right')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
+      const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
+      if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) g.go('menu');
+    },
+    draw(g, ctx) {
+      const t = g.t; U.background(ctx, t, MODES[this.sel].bg); U.text(ctx, 'MODO DE JUEGO', W / 2, 74, 44, GOLD, 'center');
+      MODES.forEach((m, i) => {
+        const r = this.rect(i), on = i === this.sel, up = on ? 14 : 0, im = DB.Stage.img(BG + m.bg + '.jpg');
+        ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.clip();
+        if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - (on ? 0 : 0), r.y - up, r.w, r.h); else { ctx.fillStyle = '#16205a'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
+        const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(0,0,20,0.1)'); sh.addColorStop(0.55, 'rgba(0,0,20,0.55)'); sh.addColorStop(1, 'rgba(0,0,20,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
+        if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } if (m.locked) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
+        ctx.restore();
+        ctx.strokeStyle = on ? '#fff' : '#ffb81c'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.stroke();
+        { let fs = 25; ctx.font = `italic 900 ${fs}px ${U.FONT}`; while (fs > 12 && ctx.measureText(m.name).width > r.w - 24) { fs--; ctx.font = `italic 900 ${fs}px ${U.FONT}`; } U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 70, fs, on ? GOLD : '#fff', 'center'); }
+        U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 44, 13, m.locked ? '#ff9a8a' : '#7fd0ff', 'center', true);
+        if (m.locked) U.text(ctx, '🔒', r.x + r.w / 2, r.y - up + 110, 56, '#fff', 'center');
+      });
+      U.panel(ctx, 30, 438, 900, 66); wrap(ctx, MODES[this.sel].desc(), 52, 464, 860, 15);
+      hint(ctx, '← → elegir · ENTER aceptar · ESC volver');
+    }
+  };
+
+  // ------------------------------------------------------------------ SELECCIÓN DE PERSONAJE (roster escalable: rejilla con scroll)
+  const COLS = 4, TILE = 74, GAP = 7, ROWS = 5, GX = 330, GY = 96;
+  DB.Scenes.charselect = {
+    enter(g) { this.sel = Math.max(0, DB.PLAYABLE.indexOf(g.charId)); this.scroll = 0; this.formAnim = 0; U.bgName = 'torneo_bg'; this.slots = Math.max(COLS * ROWS, Math.ceil(DB.PLAYABLE.length / COLS) * COLS); },
+    tile(i) { const r = Math.floor(i / COLS) - this.scrollRow(); return { x: GX + (i % COLS) * (TILE + GAP), y: GY + r * (TILE + GAP), w: TILE, h: TILE, r }; },
+    scrollRow() { return this.scroll; },
+    /** Elección de la ÚLTIMA transformación (solo personajes con finalChoice, p. ej. Goku: Ultra Instinto o Ultra Ego). */
+    finalOf(ch) { const fc = ch.finalChoice, S = DB.Settings; return fc ? (fc.includes(S.finalForms[ch.id]) ? S.finalForms[ch.id] : fc[0]) : null; },
+    setFinal(ch, f) { DB.Settings.finalForms[ch.id] = f; DB.Settings.save(); DB.Audio.play('transformStart'); this.finalFlash = 0.4; },
+    loadoutOf(id) { const ch = DB.Characters[id]; return ch.finalChoice ? { finalForm: this.finalOf(ch) } : {}; },
+    pill(i) { return { x: 30 + i * 140, y: 100, w: 134, h: 46 }; },
+    confirm(g) {
+      DB.Audio.play('transformBoom'); const id = DB.PLAYABLE[this.sel];
+      if (g.mode === 'versus' || g.mode === 'practice') {   // 1 vs 1: primero tu guerrero y después el rival (CPU)
+        if (!g.p1Id) { g.p1Id = id; g.charId = id; this.sel = (this.sel + 1) % DB.PLAYABLE.length; return; }
+        g.oppId = id; g.charId = g.p1Id; g.p1Id = null; g.startGame(g.charId, this.loadoutOf(g.charId)); return;
+      }
+      g.charId = id; g.startGame(g.charId, this.loadoutOf(id));
+    },   // sin pantalla de habilidades: cada forma trae su kit fijo
+    update(g) {
+      const I = DB.Input, n = DB.PLAYABLE.length, mv = d => { const s = this.sel + d; if (s >= 0 && s < n) { this.sel = s; DB.Audio.play('block'); } };
+      if (I.wasPressed('left')) mv(-1); if (I.wasPressed('right')) mv(1); if (I.wasPressed('up')) mv(-COLS); if (I.wasPressed('down')) mv(COLS);
+      const cc = DB.Characters[DB.PLAYABLE[this.sel]]; if (this.finalFlash > 0) this.finalFlash -= 1 / 60;
+      if (cc.finalChoice) { if (I.wasPressed('transform')) { const fc = cc.finalChoice; this.setFinal(cc, fc[(fc.indexOf(this.finalOf(cc)) + 1) % fc.length]); }
+        const m0 = I.mouse; if (m0.clicked) for (let k = 0; k < cc.finalChoice.length; k++) if (inRect(m0, this.pill(k))) { this.setFinal(cc, cc.finalChoice[k]); m0.clicked = false; return; } }
+      const row = Math.floor(this.sel / COLS); if (row < this.scroll) this.scroll = row; if (row >= this.scroll + ROWS) this.scroll = row - ROWS + 1;
+      const m = I.mouse; if (m.moved || m.clicked) {
+        for (let i = 0; i < n; i++) { const r = this.tile(i); if (r.r >= 0 && r.r < ROWS && inRect(m, r)) { this.sel = i; if (m.clicked) { this.confirm(g); return; } } }
+        if (m.clicked && inRect(m, { x: 700, y: 440, w: 235, h: 58 })) { this.confirm(g); return; }
+      }
+      if (I.wasPressed('confirm')) this.confirm(g); if (I.wasPressed('back')) { if ((g.mode === 'versus' || g.mode === 'practice') && g.p1Id) { g.p1Id = null; return; } g.go(g.mode === 'versus' || g.mode === 'practice' ? 'vsmode' : g.mode === 'arcade' || g.mode === 'campaign' ? 'modes' : 'stageselect'); }
+    },
+    draw(g, ctx) {
+      const t = g.t, n = DB.PLAYABLE.length, ch = DB.Characters[DB.PLAYABLE[this.sel]]; U.background(ctx, t, 'torneo_bg');
+      U.text(ctx, (g.mode === 'versus' || g.mode === 'practice') && g.p1Id ? (g.mode === 'practice' ? 'ELIGE AL MUÑECO DE PRÁCTICA' : 'ELIGE A TU RIVAL (CPU)') : 'ELIGE A TU GUERRERO', W / 2, 62, 40, GOLD, 'center'); const mode = { arcade: 'CAMPAÑA ARCADE', survival: 'SUPERVIVENCIA', training: 'ENTRENAMIENTO', campaign: 'HISTORIA DE PERSONAJE', versus: 'COMBATE 1 VS 1', practice: 'PRÁCTICA 1 VS 1' }[g.mode] || ''; U.plain(ctx, mode, W / 2, 82, 13, '#9fd0ff', 'center', true);
+      // ---- Vista previa grande (izquierda)
+      U.panel(ctx, 20, 92, 295, 412, 0.7); glow(ctx, 167, 330, 170, ch.color + 'bb');
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = ch.color; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(167, 452, 105, 17, 0, 0, 6.283); ctx.fill(); ctx.restore();
+      const fid = ch.portraitForm || ch.defaultForm, fr0 = DB.Assets.frame(ch.forms[fid].spriteSet, frameOf(ch, 0).n), sc = Math.max(3, Math.min(7, 250 / DB.Assets.uh(fr0)));
+      drawChar(ctx, ch, t, 167, 450, sc, 1); U.text(ctx, ch.name, 167, 486, ch.name.length > 12 ? 24 : 30, GOLD, 'center');
+      if (ch.finalChoice) {   // selector de la última transformación: solo puede haber una
+        const cur = this.finalOf(ch); U.plain(ctx, 'ÚLTIMA TRANSFORMACIÓN  ·  E para cambiar', 167, 162, 11, '#9fd0ff', 'center', true);
+        ch.finalChoice.forEach((fid2, k) => { const r = this.pill(k), on = fid2 === cur, F = ch.forms[fid2], col = F.aura ? `rgb(${F.aura.color})` : GOLD;
+          ctx.save(); rr(ctx, r.x, r.y, r.w, r.h, 9); ctx.fillStyle = on ? 'rgba(40,20,70,0.95)' : 'rgba(10,14,40,0.75)'; ctx.fill(); ctx.clip(); if (on) glow(ctx, r.x + 24, r.y + 24, 40, col.replace('rgb', 'rgba').replace(')', ',0.8)'));
+          const id0 = F.anims.idle, f0 = id0.frames[Math.floor(t * 4) % id0.frames.length], st0 = id0.set || F.spriteSet, fr = DB.Assets.frame(st0, f0); if (fr) DB.drawFrame(ctx, st0, f0, r.x + 24, r.y + r.h - 2, 1, { scale: Math.min(2, 42 / DB.Assets.uh(fr)) }); ctx.restore();
+          ctx.strokeStyle = on ? '#fff' : 'rgba(255,184,28,0.6)'; ctx.lineWidth = on ? 3 : 1.5; rr(ctx, r.x, r.y, r.w, r.h, 9); ctx.stroke();
+          U.text(ctx, F.name.replace('GOKU ', ''), r.x + 48, r.y + 28, 15, on ? ['#ffffff', col] : '#aab', 'left', 'rgba(0,0,30,0.9)', 3); if (on) U.plain(ctx, '✔ ELEGIDA', r.x + 48, r.y + 41, 10, '#9fffb0', 'left', true); });
+      }
+      // ---- Rejilla de retratos
+      for (let i = 0; i < this.slots; i++) {
+        const r = this.tile(i); if (r.r < 0 || r.r >= ROWS) continue; const c = i < n ? DB.Characters[DB.PLAYABLE[i]] : null, on = i === this.sel, up = on ? 4 : 0;
+        ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.clip(); const bg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); bg.addColorStop(0, c ? 'rgba(40,60,140,0.95)' : 'rgba(20,26,60,0.7)'); bg.addColorStop(1, c ? 'rgba(10,14,50,0.95)' : 'rgba(10,12,34,0.7)'); ctx.fillStyle = bg; ctx.fillRect(r.x, r.y - up, r.w, r.h);
+        if (c) { glow(ctx, r.x + r.w / 2, r.y + 36, on ? 62 : 38, c.color + (on ? 'cc' : '66')); const f = frameOf(c, t + i * 0.3), fr = DB.Assets.frame(f.set, f.n), s2 = Math.min(2.4, 62 / DB.Assets.uh(fr)); DB.drawFrame(ctx, f.set, f.n, r.x + r.w / 2, r.y + r.h - 5 - up, 1, { scale: s2 }); }
+        else { U.text(ctx, '?', r.x + r.w / 2, r.y + 52, 38, 'rgba(255,255,255,0.14)', 'center', 'rgba(0,0,0,0.3)'); }
+        ctx.restore(); ctx.strokeStyle = on ? '#fff' : (c ? '#ffb81c' : 'rgba(255,255,255,0.15)'); ctx.lineWidth = on ? 3.5 : 1.5; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke();
+        if (c && Object.keys(c.forms).length > 1) { ctx.fillStyle = '#ffd23c'; ctx.font = `bold 11px ${DB.UI.BODY}`; ctx.textAlign = 'right'; ctx.fillText('★' + (Object.keys(c.forms).length - 1), r.x + r.w - 5, r.y + 14 - up); }
+      }
+      const totalRows = Math.ceil(this.slots / COLS); if (totalRows > ROWS) { const bh = 5 * (TILE + GAP) - GAP, th = bh * ROWS / totalRows; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY, 5, bh); ctx.fillStyle = '#ffb81c'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY + (bh - th) * this.scroll / (totalRows - ROWS), 5, th); }
+      // ---- Ficha (derecha): descripción, estadísticas, kit de técnicas y transformaciones
+      U.panel(ctx, 690, 92, 250, 340, 0.8); const S2 = ch.stats;
+      wrap(ctx, ch.desc, 706, 116, 222, 12, '#cfe0ff');
+      [['VIDA', S2.maxHp / 300, '#ffd23c'], ['FUERZA', S2.strength / 1.5, '#ff6a3c'], ['VELOCIDAD', S2.speed / 300, '#7fe08a'], ['KI', S2.maxKi / 150, '#7fd0ff']].forEach((b, i) => { U.plain(ctx, b[0], 706, 190 + i * 22, 11, '#fff', 'left', true); U.bar(ctx, 776, 182 + i * 22, 140, 9, Math.min(1, b[1]), b[2], b[2], '#222'); });
+      ['U', 'I', 'O', 'ESPACIO'].forEach((k, i) => { const slot = ['skill', 'special', 'special2', 'ultimate'][i], o = ch.skills[slot], nm = DB.Skills[(Array.isArray(o) ? o : [o])[0]].name, kw = U.key(ctx, 706, 282 + i * 24, k, 20); U.plain(ctx, nm, 706 + kw + 8, 297 + i * 24, 12, '#fff', 'left', true); });
+      { const PP = DB.Passives[ch.id], pa = PP && (PP[ch.defaultForm] || PP.base); if (pa) U.plain(ctx, 'PASIVA: ' + pa.name, 706, 376, 11, '#9fffb0', 'left', true); }
+      const forms = Object.keys(ch.forms); if (g.mode === 'campaign' && DB.Campaigns[ch.id]) U.plain(ctx, DB.Campaigns[ch.id].title, 706, 430, 11, '#ff9a8a', 'left', true);
+      U.plain(ctx, forms.length > 1 ? 'FORMAS (E):' : 'SIN TRANSFORMACIONES', 706, 392, 11, forms.length > 1 ? '#ffd23c' : '#aaa', 'left', true);
+      if (forms.length > 1) { const chain = []; let fk = ch.defaultForm; const seen = {}; while (fk && !seen[fk]) { seen[fk] = 1; const F = ch.forms[fk]; let nx = F.next; if (ch.finalChoice && nx && ch.finalChoice.includes(nx)) nx = this.finalOf(ch); if (fk !== ch.defaultForm) chain.push(F.name.replace(ch.name + ' ', '')); fk = nx; }
+        wrap(ctx, chain.join(' → '), 706, 407, 224, 11, '#ffd23c'); }
+      U.button(ctx, 700, 440, 235, 58, '¡COMBATE!', true, null, t);
+      hint(ctx, '← → ↑ ↓ elegir · ENTER confirmar · ESC volver');
+    }
+  };
+
+  // ------------------------------------------------------------------ SELECCIÓN DE ESCENARIO (antes del personaje; en Arcade/Historia el orden es fijo)
+  const SCOLS = 5, SW = 150, SH = 84, SG = 10;
+  DB.Scenes.stageselect = {
+    enter(g) { this.list = [null].concat(DB.StageList); this.sel = Math.max(0, this.list.indexOf(g.stageId)); },
+    rect(i) { return { x: 50 + (i % SCOLS) * (SW + 30), y: 104 + Math.floor(i / SCOLS) * (SH + 36), w: SW, h: SH }; },
+    pick(g) { DB.Audio.play('transformBoom'); g.stageId = this.list[this.sel]; g.go('charselect'); },
+    update(g) {
+      const I = DB.Input, n = this.list.length, mv = d => { const s = this.sel + d; if (s >= 0 && s < n) { this.sel = s; DB.Audio.play('block'); } };
+      if (I.wasPressed('left')) mv(-1); if (I.wasPressed('right')) mv(1); if (I.wasPressed('up')) mv(-SCOLS); if (I.wasPressed('down')) mv(SCOLS);
+      const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
+      if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) g.go('modes');
+    },
+    draw(g, ctx) {
+      const t = g.t, cur = this.list[this.sel]; U.background(ctx, t, cur ? DB.Stages[cur].bg.img.split('/').pop().replace('.jpg', '').replace('_bg', '_bg') : 'kame_bg');
+      U.text(ctx, 'ELIGE EL ESCENARIO', W / 2, 66, 42, GOLD, 'center');
+      this.list.forEach((id, i) => {
+        const r = this.rect(i), on = i === this.sel, up = on ? 6 : 0, st = id && DB.Stages[id], im = st && DB.Stage.img(st.bg.img);
+        ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.clip();
+        if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x, r.y - up, r.w, r.h); else { ctx.fillStyle = '#1a2466'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
+        if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
+        if (!id) U.text(ctx, '?', r.x + r.w / 2, r.y + 66, 60, GOLD, 'center');
+        ctx.strokeStyle = on ? '#fff' : '#ffb81c'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke();
+        U.plain(ctx, id ? st.name : 'ALEATORIO', r.x + r.w / 2, r.y + r.h + 17, 12, on ? '#ffd23c' : '#fff', 'center', true);
+      });
+      const st = cur && DB.Stages[cur]; U.panel(ctx, 40, 452, 880, 50); U.plain(ctx, st ? st.subtitle : 'Cada combate se juega en un escenario distinto elegido al azar.', 62, 483, 15, '#e8f0ff', 'left');
+      hint(ctx, '← → ↑ ↓ elegir · ENTER aceptar · ESC volver');
+    }
+  };
+})();

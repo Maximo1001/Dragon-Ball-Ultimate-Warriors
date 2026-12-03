@@ -1,0 +1,57 @@
+/* HABILIDADES PASIVAS por personaje y forma (si una forma no tiene, usa la de 'base' o la primera del personaje).
+   Efectos disponibles (todos opcionales):
+     dmgMul (daño x), defMul (daño recibido x), speedMul, kiRegenMul, costMul (coste de técnicas x),
+     dmgLow {hp, mul}: más daño con poca vida · execute {hp, mul}: más daño a rivales con poca vida
+     kiDodge (0-1): prob. de esquivar bolas de Ki y rayos · meleeDodge (0-1): prob. de esquivar golpes cuerpo a cuerpo
+     counter: tras esquivar un golpe contraataca · armor: no se inmuta con golpes de menos de N de daño (sí recibe el daño)
+     regen: vida por segundo (% de la vida máxima) · kiSteal / lifeSteal: al golpear roba Ki / se cura (% del daño)
+     rage: cada golpe recibido aumenta su daño un poco (hasta +30%) */
+DB.Passives = {
+  goku: {
+    base: { name: 'CORAZÓN SAIYAN', desc: '+25% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.25 } },
+    kaioken: { name: 'KAIO-KEN', desc: 'Más rápido (+15%) y +10% de daño.', speedMul: 1.15, dmgMul: 1.1 },
+    ssj1: { name: 'FURIA DORADA', desc: '+12% de daño.', dmgMul: 1.12 },
+    god: { name: 'KI DIVINO', desc: 'Regenera el Ki un 60% más rápido.', kiRegenMul: 1.6 },
+    blue: { name: 'CONTROL PERFECTO', desc: 'Las técnicas cuestan un 25% menos de Ki.', costMul: 0.75 },
+    ui: { name: 'ULTRA INSTINTO', desc: 'Esquiva TODAS las bolas de Ki y rayos, y el 35% de los golpes.', kiDodge: 1, meleeDodge: 0.35, counter: true },
+    ue: { name: 'ULTRA EGO', desc: 'No se inmuta con golpes flojos y su daño crece con cada golpe recibido.', armor: 14, rage: true }
+  },
+  vegeta: {
+    base: { name: 'ORGULLO SAIYAN', desc: '+25% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.25 } },
+    blue: { name: 'BLUE EVOLUCIÓN', desc: 'Las técnicas cuestan un 25% menos y +8% de daño.', costMul: 0.75, dmgMul: 1.08 },
+    ue: { name: 'ULTRA EGO', desc: 'No se inmuta con golpes flojos y su daño crece con cada golpe recibido.', armor: 14, rage: true }
+  },
+  gokublack: {
+    base: { name: 'CUERPO ROBADO', desc: 'Al golpear roba Ki al rival.', kiSteal: 0.5 },
+    ssj: { name: 'IRA DIVINA', desc: '+12% de daño y roba Ki al golpear.', dmgMul: 1.12, kiSteal: 0.5 },
+    rose: { name: 'INMORTALIDAD', desc: 'Regenera vida poco a poco (1,2% por segundo).', regen: 0.012, dmgMul: 1.08 }
+  },
+  gohan: { beast: { name: 'IRA DE BESTIA', desc: '+35% de daño con menos del 50% de vida y no se inmuta entonces.', dmgLow: { hp: 0.5, mul: 1.35, armor: 18 } } },
+  piccolo: { base: { name: 'REGENERACIÓN NAMEKIANA', desc: 'Regenera vida (1,5% por segundo).', regen: 0.015 } },
+  krillin: { base: { name: 'TÉCNICO', desc: 'Técnicas un 30% más baratas y Ki un 40% más rápido.', costMul: 0.7, kiRegenMul: 1.4 } },
+  bardock: {
+    base: { name: 'VISIÓN DEL FUTURO', desc: 'Esquiva el 25% de los golpes cuerpo a cuerpo.', meleeDodge: 0.25 },
+    ssj: { name: 'VENGANZA', desc: '+20% de daño y esquiva el 20% de los golpes.', dmgMul: 1.2, meleeDodge: 0.2 }
+  },
+  broly: {
+    base: { name: 'SAIYAN SALVAJE', desc: 'No se inmuta con golpes flojos.', armor: 10 },
+    lssj: { name: 'SUPER SAIYAN LEGENDARIO', desc: 'Superarmadura y su furia crece con cada golpe recibido.', armor: 16, rage: true }
+  },
+  vegito: {
+    base: { name: 'FUSIÓN POTARA', desc: '+10% de daño y −10% de daño recibido.', dmgMul: 1.1, defMul: 0.9 },
+    ssj: { name: 'FUSIÓN POTARA', desc: '+12% de daño y −10% de daño recibido.', dmgMul: 1.12, defMul: 0.9 },
+    ssj2: { name: 'RAYOS DE PODER', desc: '+15% de daño y −10% de daño recibido.', dmgMul: 1.15, defMul: 0.9 },
+    blue: { name: 'BLUE PERFECTO', desc: 'Técnicas un 25% más baratas y −15% de daño recibido.', costMul: 0.75, defMul: 0.85 },
+    ue: { name: 'INSTINTO EGO', desc: 'Esquiva el 60% de las bolas de Ki y rayos y no se inmuta con golpes flojos.', kiDodge: 0.6, armor: 12 }
+  },
+  gogeta: { blue: { name: 'FUSIÓN PERFECTA', desc: 'Ki un 60% más rápido y +10% de daño.', kiRegenMul: 1.6, dmgMul: 1.1 } },
+  kefla: { ssj: { name: 'POTARA SALVAJE', desc: 'Un 20% más rápida.', speedMul: 1.2 } },
+  hit: { base: { name: 'SALTO TEMPORAL', desc: 'Esquiva el 30% de los golpes y contraataca al instante.', meleeDodge: 0.3, counter: true } },
+  bfreezer: { base: { name: 'EMPERADOR DEL UNIVERSO', desc: 'Recibe un 15% menos de daño.', defMul: 0.85 } },
+  moro: { base: { name: 'ABSORCIÓN', desc: 'Al golpear roba Ki y se cura un 20% del daño.', kiSteal: 0.6, lifeSteal: 0.2 } },
+  superbuu: { base: { name: 'CUERPO DE BUU', desc: 'Regenera vida (1,5%/s) y no se inmuta con golpes flojos.', regen: 0.015, armor: 10 } },
+  kidbuu: { base: { name: 'REGENERACIÓN INFINITA', desc: 'Regenera vida muy rápido (2,5% por segundo).', regen: 0.025 } },
+  bills: { base: { name: 'DIOS DE LA DESTRUCCIÓN', desc: '+30% de daño a rivales con menos del 30% de vida.', execute: { hp: 0.3, mul: 1.3 } } },
+  raditz: { base: { name: 'GUERRERO SAIYAN', desc: '+15% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.15 } } },
+  turles: { base: { name: 'FRUTO DEL ÁRBOL SAGRADO', desc: 'Regenera vida (1% por segundo).', regen: 0.01 } }
+};
