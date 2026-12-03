@@ -1,7 +1,7 @@
 /* Efectos visuales: partículas (pool reutilizable, sin crear objetos por fotograma), anillos de impacto, destello de pantalla, aura. */
 DB.Effects = class {
   constructor(max) {
-    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
+    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.booms = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
   }
   _get() { for (const q of this.p) if (!q.on) return q; return null; }   // si el pool está lleno se descartan partículas (límite de coste)
   emit(x, y, o) {
@@ -26,7 +26,22 @@ DB.Effects = class {
   teleport(x, y, color) { const c = color || '255,255,255'; for (let i = 0; i < 18; i++) this.streaks.push({ x: x + (Math.random() - 0.5) * 70, y: y + 6, h: 60 + Math.random() * 130, w: 2 + Math.random() * 4, life: 0.38 + Math.random() * 0.3, max: 0.6, vy: -120 - Math.random() * 220, c: i % 3 === 0 ? '255,255,255' : c }); this.rings.push({ x, y: y - 30, r: 8, max: 75, life: 0.4, max_life: 0.4, color: c, thick: 3 }); }
   /** Efecto animado con sprites de la hoja: frames en orden, cada uno 'fd' s; se puede mover (vx, vy) y escalar. */
   spriteFx(set, frames, x, y, o) { o = o || {}; this.sprites.push({ set, frames, x, y, t: 0, fd: o.fd || 0.07, vx: o.vx || 0, vy: o.vy || 0, scale: o.scale, face: o.face || 1, add: !!o.add, life: o.life || frames.length * (o.fd || 0.07) }); }
+  /** SOLO 1 VS 1 — explosión de Ki procedural: esfera que se expande con borde difuso, onda, rayos de luz y chispas del color de la técnica. */
+  kiBoom(x, y, r, c) {
+    if (this.booms.length >= 14) return; const P = DB.Beam.palette(c || '120,200,255'); this.booms.push({ x, y, r, P, life: 0.45, max: 0.45, rot: Math.random() * 6.283 });
+    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
+  }
+  drawBooms(ctx, camX) {
+    for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e);
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R * 1.5); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, `rgba(${P.pale},${a * 0.95})`); g.addColorStop(0.5, `rgba(${P.sat},${a * 0.7})`); g.addColorStop(0.75, `rgba(${P.deep},${a * 0.25})`); g.addColorStop(1, `rgba(${P.deep},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.5, 0, 6.283); ctx.fill();
+      ctx.fillStyle = `rgba(${P.pale},${a * 0.8})`; for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.3 + 0.9 * ((i * 7) % 5) / 5) * (0.6 + e * 0.6), w = 0.06;
+        ctx.beginPath(); ctx.moveTo(x + Math.cos(an - w) * R * 0.35, y + Math.sin(an - w) * R * 0.35); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ctx.lineTo(x + Math.cos(an + w) * R * 0.35, y + Math.sin(an + w) * R * 0.35); ctx.closePath(); ctx.fill(); }
+      ctx.strokeStyle = `rgba(${P.light},${a})`; ctx.lineWidth = 2 + 5 * a; ctx.beginPath(); ctx.arc(x, y, b.r * (0.4 + 1.9 * e), 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = `rgba(${P.sat},${a * 0.7})`; ctx.lineWidth = 2 + 3 * a; ctx.beginPath(); ctx.ellipse(x, y, b.r * (0.6 + 2.6 * e), b.r * (0.2 + 0.7 * e), 0, 0, 6.283); ctx.stroke(); }
+  }
   update(dt) {
+    for (let i = this.booms.length - 1; i >= 0; i--) if ((this.booms[i].life -= dt) <= 0) this.booms.splice(i, 1);
     this.t += dt; for (let i = this.sprites.length - 1; i >= 0; i--) { const q = this.sprites[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t >= q.life) this.sprites.splice(i, 1); } for (let i = this.streaks.length - 1; i >= 0; i--) { const q = this.streaks[i]; q.life -= dt; q.y += q.vy * dt; if (q.life <= 0) this.streaks.splice(i, 1); }
     for (const q of this.p) if (q.on) { q.life -= dt; if (q.life <= 0) { q.on = false; continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.life -= dt; r.r += (r.max - r.r) * Math.min(1, 10 * dt); if (r.life <= 0) this.rings.splice(i, 1); }
@@ -42,7 +57,7 @@ DB.Effects = class {
       else { ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x - camX), Math.round(q.y), s, s); } }
     ctx.globalAlpha = 1;
     for (const q of this.pops) { ctx.globalAlpha = Math.min(1, q.life * 2.5); DB.UI.text(ctx, q.text, q.x - camX, q.y, q.size, q.color, 'center'); } ctx.globalAlpha = 1;
-    this.drawBursts(ctx, camX);
+    this.drawBursts(ctx, camX); if (this.booms.length) this.drawBooms(ctx, camX);
     for (const r of this.rings) { ctx.strokeStyle = `rgba(${r.color || '255,255,255'},${Math.max(0, r.life / r.max_life)})`; ctx.lineWidth = r.thick || 3; ctx.beginPath(); ctx.ellipse(r.x - camX, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke(); }
   }
   drawFlash(ctx) { if (this.flashA > 0.01) { ctx.fillStyle = `rgba(${this.flashColor},${Math.min(1, this.flashA)})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, DB.Config.VIEW_H); } }

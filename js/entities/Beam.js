@@ -3,7 +3,7 @@
 DB.Beam = class {
   constructor() { this.on = false; }
   init(owner, sk) {
-    this.on = true; this.owner = owner; this.team = owner.team; this.sk = sk; this.dir = owner.facing; this.len = 0; this.t = 0; this.tickT = 0; this.ticks = 0;
+    this.on = true; this.arena = !!(owner.world0 && owner.world0.arena); this.boomT = 0; this.owner = owner; this.team = owner.team; this.sk = sk; this.dir = owner.facing; this.len = 0; this.t = 0; this.tickT = 0; this.ticks = 0;
     if (sk.proc) { this.pieces = { proc: sk.proc }; this.set = null; }   // haz dibujado por código (estilo anime) cuando la hoja no trae un rayo limpio
     else { const k0 = sk.sprite[owner.form.spriteSet] ? owner.form.spriteSet : Object.keys(sk.sprite)[0]; this.pieces = Object.assign({ set: k0 }, sk.sprite[k0]); this.set = this.pieces.set; }
     if (owner.world0 && owner.world0.arena && !sk.proc) {   // 1 VS 1: rayo dibujado por código (grosor = su zona de impacto, color de la técnica): nunca se corta y los choques se ven exactos
@@ -12,17 +12,24 @@ DB.Beam = class {
     this.damage = sk.damage * owner.stats.strength; this.tickT = 0; this.ky = 0; this.kz = 0; this.sync();
     const A = owner.aim; if (A && owner.world0 && owner.world0.arena) { const dx = Math.max(80, Math.abs(A.x - this.x0)); this.ky = Math.max(-1, Math.min(1, (A.y - this.y) / dx)); this.kz = Math.max(-1, Math.min(1, (A.z - this.z) / dx)); }   // 1 VS 1: el rayo sale inclinado hacia donde estaba el rival
   }
+  /** 1 VS 1: explosiones donde el haz alcanza al rival, y onda de salida en la mano al empezar. */
+  arenaHitFx(world) {
+    const P = this.pieces && this.pieces.proc; if (!P) return; if (this.ticks === 1) { const pl = DB.Beam.palette(P.c); world.effects.shockwave(this.x0, this.y - this.z, P.w * 3.2, pl.light); world.effects.shockwave(this.x0, this.y - this.z, P.w * 2, pl.pale); }
+    for (const f of world.fighters) { if (f.team === this.team || !f.alive) continue; const dd = Math.abs(f.x - this.x0); if (dd > this.len + 20 || Math.sign(f.x - this.x0) !== this.dir) continue;
+      const by = this.y + this.ky * dd, bz = this.z + this.kz * dd; if (Math.abs(f.y - by) > 46 || Math.abs(f.z + f.stats.hurtH * 0.5 - bz) > f.stats.hurtH * 0.75) continue;
+      world.effects.kiBoom(f.x - this.dir * 10, by - bz, P.w * 1.5, P.c); }
+  }
   sync() { this.x0 = this.owner.x + this.dir * this.ox; this.y = this.owner.y; this.z = this.oy + this.owner.z; }
   update(dt, world) {
     const o = this.owner, sk = this.sk;
     if (!this.pieces || !o.alive || o.state !== 'cast') { this.on = false; return; }   // si interrumpen al lanzador, el haz se corta
     this.t += dt; this.sync(); this.len = Math.min(sk.maxLen, this.len + sk.growSpeed * dt);
     this.tickT -= dt;
-    if (this.tickT <= 0) { this.tickT = sk.tick; this.ticks++; world.combat.beamHit(this, this.t + sk.tick >= sk.life); }
-    if (this.t >= sk.life) this.on = false;
+    if (this.tickT <= 0) { this.tickT = sk.tick; this.ticks++; world.combat.beamHit(this, this.t + sk.tick >= sk.life); if (this.arena) this.arenaHitFx(world); }
+    if (this.t >= sk.life) { this.on = false; if (this.arena && this.pieces.proc) { const L = this.len; world.effects.kiBoom(this.x0 + this.dir * L, this.y + this.ky * L - (this.z + this.kz * L), this.pieces.proc.w * 2.2, this.pieces.proc.c); } }
   }
   draw(ctx, camX) {
-    if (this.pieces && this.pieces.proc) { this.drawProc(ctx, camX); return; }
+    if (this.pieces && this.pieces.proc) { if (this.arena) this.drawArena(ctx, camX); else this.drawProc(ctx, camX); return; }
     const A = DB.Assets, P = this.pieces, fs = A.frame(this.set, P.start), ft = A.frame(this.set, P.tile), fh = A.frame(this.set, P.head), S = ((fs && fs.s) || DB.Config.SCALE) * (this.sk.scale ? this.sk.scale / DB.Config.SCALE : 1);   // escala del set × multiplicador de la técnica
     if (!fs || !ft || !fh) return; const L = this.len, ws = fs.w * S, wt = ft.w * S, wh = fh.w * S, cy = Math.round(this.y - this.z);
     ctx.save(); ctx.translate(Math.round(this.x0 - camX), cy); ctx.scale(this.dir, 1);
@@ -44,13 +51,35 @@ DB.Beam = class {
     ctx.restore();
   }
 
-  /** Haz procedural al estilo del anime, por capas: resplandor difuso enorme, cuerpo con degradado transversal (bordes que se desvanecen),
+  /** Haz procedural al estilo del anime: bandas planas (color, claro, núcleo blanco) con bordes ondulantes, destello en la mano y cabeza redondeada.
+      proc = { c: 'r,g,b', w: grosor en píxeles }. */
+  drawProc(ctx, camX) {
+    const P = this.pieces.proc, c = P.c, W = (P.w || 34) * Math.min(1, 0.4 + this.t * 3), L = Math.max(8, this.len), t = this.t, cy = Math.round(this.y - this.z);
+    const light = c.split(',').map(v => Math.round(+v + (255 - v) * 0.6)).join(','), dark = c.split(',').map(v => Math.round(v * 0.55)).join(',');
+    ctx.save(); ctx.translate(Math.round(this.x0 - camX), cy); ctx.scale(this.dir, 1);
+    const band = (hw, col, wob) => { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, -hw * 0.55);
+      for (let x = 0; x <= L; x += 14) { const k = Math.min(1, x / 40); ctx.lineTo(x, -hw * (0.55 + 0.45 * k) + Math.sin(x * 0.09 - t * 30) * wob); }
+      ctx.arc(L, 0, hw, -Math.PI / 2, Math.PI / 2);
+      for (let x = L; x >= 0; x -= 14) { const k = Math.min(1, x / 40); ctx.lineTo(x, hw * (0.55 + 0.45 * k) + Math.sin(x * 0.09 + t * 30 + 1) * wob); }
+      ctx.closePath(); ctx.fill(); };
+    ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, -W * 1.6, 0, W * 1.6); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.5, `rgba(${c},0.35)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.fillRect(0, -W * 1.6, L + W, W * 3.2);
+    ctx.globalCompositeOperation = 'source-over';
+    band(W + 2, `rgb(${dark})`, 2.5); band(W, `rgb(${c})`, 2.5); band(W * 0.68, `rgb(${light})`, 1.5); band(W * 0.34, '#ffffff', 1);
+    ctx.strokeStyle = `rgba(${light},0.9)`; ctx.lineWidth = 2; ctx.beginPath();   // chispas a lo largo del haz
+    for (let i = 0; i < 8; i++) { const x = ((i * 97 + t * 900) % Math.max(60, L)), y = (i % 2 ? -1 : 1) * W * (1.05 + 0.25 * Math.sin(t * 40 + i)); ctx.moveTo(x, y); ctx.lineTo(x - 18, y * 1.15); } ctx.stroke();
+    const fr = W * (1.25 + 0.12 * Math.sin(t * 50)); ctx.fillStyle = `rgb(${c})`; ctx.beginPath(); ctx.arc(0, 0, fr, 0, 6.283); ctx.fill(); ctx.fillStyle = `rgb(${light})`; ctx.beginPath(); ctx.arc(0, 0, fr * 0.72, 0, 6.283); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, fr * 0.42, 0, 6.283); ctx.fill();
+    ctx.restore();
+  }
+
+  /** SOLO 1 VS 1 — haz procedural por capas: resplandor difuso enorme, cuerpo con degradado transversal (bordes que se desvanecen),
       núcleo blanco ardiente, corrientes de energía que fluyen hacia delante, espiral envolvente, cabeza esférica con destellos y chispas,
       y bola de carga en la mano con destello de lente. proc = { c: 'r,g,b', w: grosor base en píxeles }. */
-  drawProc(ctx, camX) {
+  drawArena(ctx, camX) {
     const P = this.pieces.proc, c = P.c, t = this.t, grow = Math.min(1, 0.35 + t * 2.6), W = (P.w || 34) * 1.3 * grow * (1 + 0.05 * Math.sin(t * 47) + 0.03 * Math.sin(t * 113)), L = Math.max(8, this.len), cy = Math.round(this.y - this.z);
     const { sat, deep, light, pale } = DB.Beam.palette(c);
     ctx.save(); ctx.translate(Math.round(this.x0 - camX), cy); ctx.scale(this.dir, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (!this.ky && !this.kz && this.z > 4) { const gz = this.z, gg = ctx.createRadialGradient(L / 2, gz, 0, L / 2, gz, L / 2 + W * 2); gg.addColorStop(0, `rgba(${sat},0.35)`); gg.addColorStop(1, `rgba(${sat},0)`);   // luz del haz sobre el suelo
+      ctx.save(); ctx.translate(L / 2, gz); ctx.scale(1, 0.12); ctx.translate(-L / 2, -gz); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(L / 2, gz, L / 2 + W * 2, 0, 6.283); ctx.fill(); ctx.restore(); }
     // 1) resplandor difuso: trazos redondos muy anchos y muy transparentes (bordes suaves sin filtros costosos)
     for (const [k, a] of [[5.0, 0.05], [3.8, 0.08], [2.8, 0.12], [2.0, 0.18]]) { ctx.strokeStyle = `rgba(${sat},${a})`; ctx.lineWidth = W * k; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
     // 2) cuerpo con bordes ondulantes y degradado transversal: transparente → color → claro → blanco → claro → color → transparente
@@ -69,6 +98,14 @@ DB.Beam = class {
     // 4) espiral de energía envolviendo el haz
     for (let sIdx = 0; sIdx < 2; sIdx++) { ctx.strokeStyle = `rgba(${sIdx ? light : sat},${0.55 + 0.2 * sIdx})`; ctx.lineWidth = 3 - sIdx; ctx.beginPath();
       for (let x = W * 0.8; x <= L - W * 0.6; x += 6) { const y = Math.sin(x * 0.03 - t * 22 + sIdx * Math.PI) * W * 1.08; x <= W * 0.8 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+    // 4b) anillos de energía que viajan por el haz (tubo de energía)
+    for (let i = 0; i < 4; i++) { const x = (t * 820 + i * Math.max(60, L) / 4) % Math.max(60, L); if (x < W || x > L - W) continue; const a = 0.55 * Math.sin(Math.PI * x / L);
+      ctx.strokeStyle = `rgba(${pale},${a})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, 0, W * 0.28, W * 1.22, 0, 0, 6.283); ctx.stroke(); }
+    // 4c) relámpagos que chisporrotean por los bordes (se regeneran 24 veces por segundo)
+    { const sd = Math.floor(t * 24), rnd = n => { const v = Math.sin(sd * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
+      ctx.lineWidth = 1.8; for (let b = 0; b < 3; b++) { if (L < 80) break; let x = rnd(b) * (L - 60), y = (rnd(b + 9) < 0.5 ? -1 : 1) * W * (0.95 + rnd(b + 3) * 0.4), ex = x + 40 + rnd(b + 5) * 90;
+        ctx.strokeStyle = `rgba(${b % 2 ? pale : '255,255,255'},0.95)`; ctx.beginPath(); ctx.moveTo(x, y); while (x < ex) { x += 8 + rnd(x) * 12; ctx.lineTo(x, y + (rnd(x + b) - 0.5) * W * 0.6); } ctx.stroke();
+        ctx.strokeStyle = `rgba(${sat},0.5)`; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 1.8; } }
     // 5) cabeza: esfera brillante más ancha que el cuerpo, con destellos giratorios
     ctx.globalCompositeOperation = 'source-over'; const HR = W * (1.75 + 0.15 * Math.sin(t * 38)), hx = L;
     const hg = ctx.createRadialGradient(hx, 0, 0, hx, 0, HR * 1.9); hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.22, `rgba(${pale},0.95)`); hg.addColorStop(0.42, `rgba(${light},0.85)`); hg.addColorStop(0.62, `rgba(${sat},0.5)`); hg.addColorStop(1, `rgba(${sat},0)`);
