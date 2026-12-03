@@ -1,4 +1,6 @@
 # Publica el juego en GitHub Pages en cada cambio de la rama main.
+# Se publica la versión de UN SOLO ARCHIVO (sprites, fondos y fuentes incrustados): así el navegador hace una sola descarga
+# en vez de miles de peticiones de imágenes (GitHub Pages las limitaba con "Rate limit exceeded" y no cargaban los sprites).
 name: Publicar en GitHub Pages
 on:
   push:
@@ -19,11 +21,18 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/setup-python@v5
         with:
-          enablement: true
+          python-version: '3.12'
+      - run: pip install pillow
+      - name: Construir el juego en un solo archivo
+        run: |
+          mkdir -p _site
+          python3 tools/build_single.py _site/index.html
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

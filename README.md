@@ -21,14 +21,17 @@ Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego
 | K | Saltar · en el 1 VS 1, K dos veces = volar, K otra vez = bajar |
 | L | Bloquear · L + J = agarre (cerca) / rompeguardia |
 | Shift | Esquiva · L + Shift justo antes del golpe = Esquiva Z |
-| Q | Cargar Ki · Q + J = explosión de Ki |
+| Q | Cargar Ki · Q + J = explosión de Ki · recibiendo un combo, L + Q = Estallido (1 VS 1) |
 | E | Transformarse |
 | U / I / O / Espacio | Técnicas (abajo + tecla = técnica alternativa) |
 | ESC | Pausa |
 
-Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · tras derribar, `Shift` = persecución · `J J + U/I` cancela en técnica.
+Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · tras derribar, `Shift` = persecución · `K + Shift` = acometida hacia el rival · `J J + U/I` cancela en técnica. Las técnicas apuntan a donde está el rival al lanzarlas.
 
 En móvil aparecen controles táctiles automáticamente (juega en horizontal).
+
+## Publicación
+GitHub Pages publica automáticamente (`.github/workflows/pages.yml`) la versión de un solo archivo generada con `tools/build_single.py`, para que el navegador haga una sola descarga.
 
 ## Ejecutar en local
 Abre `index.html` con doble clic, o sirve la carpeta: `python3 -m http.server` y entra en `http://localhost:8000`.

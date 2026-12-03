@@ -20,7 +20,7 @@
     genkiRaise: A([91, 92], { fps: 4, loop: true }), genkiThrow: hold([93]),
     blinkOut: A([5, 6, 7, 8], { dur: [55] }), blinkIn: A([8, 7, 6, 5], { dur: [55] }),
     // Transformación a KAIOKEN (set goku_kaioken): Goku base -> destello -> aura roja
-    transform: A([1, 2, 3, 4, 5, 6, 7, 8, 9], { set: 'goku_kaioken', dur: [200, 180, 160, 90, 140, 200, 220, 200, 400] }),
+    transform: A([1, 2, 3, 4, 5, 6, 13, 14, 15, 9], { set: 'goku_kaioken', dur: [180, 160, 90, 90, 160, 200, 140, 140, 160, 380] }),
     taunt: A([100, 101], { fps: 3, loop: true })
   };
   const gokuSSJ = {
@@ -38,17 +38,18 @@
   };
   // ------------------------------------------------------------------ GOKU: Kaioken / God / Blue / Ultra Instinto (una sola línea de transformaciones con Base y SSJ)
   // Cada fotograma se eligió leyendo la FILA de su hoja (quieto, caminar, correr, salto, golpes, patadas, daño, derribo, carga, Ki, Kamehameha...).
-  const gokuKaioken = {   // set goku_kaioken: 10-14 quieto · 16-18 andar/dash · 21-32 combo · 39 salto · 45-47 daño · 6-7 aura · 51-52 Ki · 77-81 Kamehameha · 89 cometa rojo
-    idle: A([10, 11, 12, 13, 14], { fps: 7, loop: true }), walk: A([22, 23, 24], { fps: 7, loop: true }), dash: hold([18]),
-    jump: hold([39]), fall: hold([37]), jumpAttack: hold([32]), runAttack: hold([62]),
-    attack1: A([21, 22], { dur: [70, 170] }), attack2: A([23, 24], { dur: [60, 180] }), attack3: A([28, 29], { dur: [90, 260] }),
-    hurt: A([45, 46], { dur: [110, 130] }), down: hold([47]), death: hold([47]), guard: hold([56]),
-    charge: A([6, 7], { fps: 9, loop: true }), blast: A([51, 52], { dur: [90, 320] }),
-    kameCharge: A([77, 78, 79, 80], { fps: 8, loop: true }), kameBall: hold([81]), kameFire: hold([950]),
-    comet: hold([89]), taunt: hold([10]),
+  const gokuKaioken = {   // set goku_kaioken (hoja LSW de qsab101): 1-6 transformación · 9-10 guardia · 11 dash · 16-31 combo · 39-51 daño · 13-15 aura · 53-54 Ki · 58-64 Kamehameha · 55-57 / 65-67 piezas del rayo
+    idle: A([9, 10], { fps: 3, loop: true }), walk: A([12, 16], { fps: 5, loop: true }), dash: hold([11]),
+    jump: hold([41]), fall: hold([44]), jumpAttack: hold([29]), runAttack: hold([52]),
+    attack1: A([16, 17], { dur: [60, 160] }), attack2: A([18, 19], { dur: [60, 170] }), attack3: A([25, 26], { dur: [80, 220] }), attack4: A([27, 28], { dur: [100, 280] }),
+    hurt: A([39, 40], { dur: [110, 130] }), down: hold([51]), death: hold([51]), guard: hold([45]),
+    charge: A([13, 14, 15], { fps: 9, loop: true }), blast: A([53, 54], { dur: [90, 320] }),
+    kameCharge: A([58, 59, 60], { fps: 6, loop: true }), kameBall: hold([61]), kameFire: hold([64]),
+    comet: hold([52]), taunt: hold([7]),
     // Kaioken -> Super Saiyan (set goku_base), sin fotogramas repetidos
     transform: A([56, 57, 58, 96, 98, 99, 100, 101], { set: 'goku_base', dur: [120, 120, 140, 170, 170, 160, 200, 420] })
   };
+
 
   const gokuGod = {   // set goku_god (hoja ULSW leída fila a fila): 14-16 quieto · 17-18 andar · 22-24 dash · 36/32-35 salto · 40-61 combo y patadas · 62-67 aire · 77-81 daño · 82-87 Ki · 91-92 carga · 99-103 golpe divino · 107-113 kiai y cometa · 119-122 teletransporte · 124-130 Kamehameha · 131-137 Kamehameha divino
     idle: A([14, 15, 16], { fps: 6, loop: true }), walk: A([17, 18], { fps: 6, loop: true }), dash: hold([22]),
@@ -250,21 +251,23 @@
     blinkOut: A([10, 11], { dur: [60, 70] }), blinkIn: A([12, 13], { dur: [60, 80] }), taunt: hold([3])
   };
   // BARDOCK: base -> Super Saiyan
-  const bardockBase = {   // set bardock: 4 quieto · 5-6 andar · 8 dash · 11-14 estelas · 17-31 golpes · 42-46 daño · 60-62 aura · 53-55 Riot Javelin · 65/77 disparos · 79-81 Cañón del Espíritu Final
-    idle: A([4, 3], { fps: 2, loop: true }), walk: A([5, 6], { fps: 5, loop: true }), dash: hold([8]), jump: hold([19]), fall: hold([20]), jumpAttack: hold([23]), runAttack: hold([22]),
-    attack1: A([7, 17], { dur: [60, 170] }), attack2: A([7, 18], { dur: [60, 180] }), attack3: A([24, 25], { dur: [80, 210] }), attack4: A([27, 30], { dur: [100, 280] }),
-    hurt: A([42, 43], { dur: [110, 130] }), down: hold([46]), death: hold([46]), guard: hold([36]),
-    charge: A([60, 61, 62], { fps: 9, loop: true }), blast: A([71, 72], { dur: [90, 300] }), javFire: hold([52]), spiritCharge: A([79, 80, 81], { dur: [300, 300, 9999] }), spiritFire: hold([78]),
-    blinkOut: A([11, 12], { dur: [60, 70] }), blinkIn: A([13, 14], { dur: [60, 80] }), taunt: hold([4]),
-    transform: A([8, 9, 10, 3, 6, 11, 13], { set: 'bardock_ssj', dur: [250, 220, 200, 260, 260, 160, 420] })
+  const bardockBase = {   // set bardock (hoja nueva): 1-4 quieto · 5 andar · 6 dash · 7-12 estelas · 13-28 golpes · 35-41 daño · 46-48 aura · 43-45 Riot Javelin · 52-58 Cañón del Espíritu Final
+    idle: A([3, 4], { fps: 3, loop: true }), walk: A([5, 3], { fps: 5, loop: true }), dash: hold([6]), jump: hold([26]), fall: hold([25]), jumpAttack: hold([19]), runAttack: hold([22]),
+    attack1: A([13, 14], { dur: [60, 160] }), attack2: A([17, 18], { dur: [60, 180] }), attack3: A([15, 16], { dur: [80, 210] }), attack4: A([20, 21], { dur: [100, 280] }),
+    hurt: A([37, 39], { dur: [110, 130] }), down: hold([40]), death: hold([40]), guard: hold([33]),
+    charge: A([46, 47, 48], { fps: 9, loop: true }), blast: A([52, 53], { dur: [90, 300] }), javFire: hold([53]), spiritCharge: A([55, 56, 57, 58], { dur: [220, 260, 300, 9999] }), spiritFire: hold([53]),
+    blinkOut: A([9, 10], { dur: [60, 70] }), blinkIn: A([11, 12], { dur: [60, 80] }), taunt: hold([2])
   };
-  const bardockSSJ = {   // set bardock_ssj: 14-15 quieto · 16-17 andar · 18 dash · 20-22 estelas · 34-52 golpes · 61-67 daño · 3/6 aura · 74-76 Riot Javelin · 79/90 disparos · 93-96 Cañón del Espíritu Final
-    idle: A([14, 15], { fps: 3, loop: true }), walk: A([16, 17], { fps: 5, loop: true }), dash: hold([18]), jump: hold([40]), fall: hold([61]), jumpAttack: hold([52]), runAttack: hold([34]),
-    attack1: A([14, 39], { dur: [60, 170] }), attack2: A([14, 43], { dur: [60, 180] }), attack3: A([44, 45], { dur: [80, 210] }), attack4: A([37, 38], { dur: [100, 280] }),
-    hurt: A([62, 61], { dur: [110, 130] }), down: hold([67]), death: hold([67]), guard: hold([55]),
-    charge: A([3, 6], { fps: 8, loop: true }), blast: A([82, 83], { dur: [90, 300] }), javFire: hold([73]), spiritCharge: A([93, 94, 95], { dur: [300, 300, 9999] }), spiritFire: hold([96]),
-    blinkOut: A([20, 21], { dur: [60, 70] }), blinkIn: A([22], { dur: [80] }), taunt: hold([14])
+
+  const bardockSSJ = {   // set bardock_ssj (hoja nueva): 1-2 aura · 3-6 transformación · 9-10 quieto · 12 dash · 13-18 estelas · 19-34 golpes · 41-47 daño · 49-51 Riot Javelin · 52 Cañón del Espíritu Final · 53-61 poses de Ki
+    idle: A([9, 10], { fps: 3, loop: true }), walk: A([11, 9], { fps: 5, loop: true }), dash: hold([12]), jump: hold([24]), fall: hold([29]), jumpAttack: hold([32]), runAttack: hold([34]),
+    attack1: A([26, 27], { dur: [60, 160] }), attack2: A([23, 22], { dur: [60, 180] }), attack3: A([28, 30], { dur: [80, 210] }), attack4: A([19, 20], { dur: [100, 280] }),
+    hurt: A([43, 44], { dur: [110, 130] }), down: hold([46]), death: hold([46]), guard: hold([38]),
+    charge: A([1, 2], { fps: 8, loop: true }), blast: A([55, 56], { dur: [90, 300] }), javFire: hold([56]), spiritCharge: A([59, 60, 61], { dur: [300, 300, 9999] }), spiritFire: hold([56]),
+    blinkOut: A([16, 17], { dur: [60, 70] }), blinkIn: A([13, 14, 15], { dur: [50, 50, 60] }), taunt: hold([8]),
+    transformIn: A([3, 4, 5, 6, 1, 2, 9], { dur: [200, 200, 220, 120, 220, 260, 420] })
   };
+
   // VEGITO: base -> Super Saiyan -> Super Saiyan 2 -> Super Saiyan Blue (cada forma con su propio set)
   const vegitoBase = {   // set vegito: 3-17 Goku y Vegeta (intro Potara) · 20-21 quieto · 27-35 andar · 52 dash · 44-45 estelas · 33-89 golpes · 96-100 daño · 105-107 aura · 109-112 disparo · 118/131 ondas · 133-139 Kamehameha final
     idle: A([20, 21], { fps: 3, loop: true }), walk: A([27, 28, 29, 30, 31, 32], { fps: 10, loop: true }), dash: hold([52]), jump: hold([48]), fall: hold([50]), jumpAttack: hold([69]), runAttack: hold([54]),

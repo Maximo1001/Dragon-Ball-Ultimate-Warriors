@@ -234,7 +234,7 @@
       U.panel(ctx, 690, 92, 250, 340, 0.8); const S2 = ch.stats;
       wrap(ctx, ch.desc, 706, 116, 222, 12, '#cfe0ff');
       [['VIDA', S2.maxHp / 300, '#ffd23c'], ['FUERZA', S2.strength / 1.5, '#ff6a3c'], ['VELOCIDAD', S2.speed / 300, '#7fe08a'], ['KI', S2.maxKi / 150, '#7fd0ff']].forEach((b, i) => { U.plain(ctx, b[0], 706, 190 + i * 22, 11, '#fff', 'left', true); U.bar(ctx, 776, 182 + i * 22, 140, 9, Math.min(1, b[1]), b[2], b[2], '#222'); });
-      ['U', 'I', 'O', 'ESPACIO'].forEach((k, i) => { const slot = ['skill', 'special', 'special2', 'ultimate'][i], o = ch.skills[slot], nm = DB.Skills[(Array.isArray(o) ? o : [o])[0]].name, kw = U.key(ctx, 706, 282 + i * 24, k, 20); U.plain(ctx, nm, 706 + kw + 8, 297 + i * 24, 12, '#fff', 'left', true); });
+      ['U', 'I', 'O', 'ESPACIO'].forEach((k, i) => { const slot = ['skill', 'special', 'special2', 'ultimate'][i], o = ch.skills[slot], nm = DB.Skills[(Array.isArray(o) ? o : [o])[0]].name, kw = U.key(ctx, 706, 280 + i * 22, k, 19); U.plain(ctx, nm, 706 + kw + 8, 294 + i * 22, 12, '#fff', 'left', true); });
       { const PP = DB.Passives[ch.id], pa = PP && (PP[ch.defaultForm] || PP.base); if (pa) U.plain(ctx, 'PASIVA: ' + pa.name, 706, 376, 11, '#9fffb0', 'left', true); }
       const forms = Object.keys(ch.forms); if (g.mode === 'campaign' && DB.Campaigns[ch.id]) U.plain(ctx, DB.Campaigns[ch.id].title, 706, 430, 11, '#ff9a8a', 'left', true);
       U.plain(ctx, forms.length > 1 ? 'FORMAS (E):' : 'SIN TRANSFORMACIONES', 706, 392, 11, forms.length > 1 ? '#ffd23c' : '#aaa', 'left', true);

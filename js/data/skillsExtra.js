@@ -68,7 +68,7 @@
   const beamOf = (base, name, sprite, o) => Object.assign({}, K[base], { name, sprite }, o || {});
   K.kaiokenBlast = orbOf('kiBlast', 'KI KAIOKEN', { c: '255,70,60', core: '255,240,220', r: 15 }, { desc: 'Disparo de Ki rojo.' });
   K.kaiokenBarrage = orbOf('kiBarrage', 'RÁFAGA KAIOKEN', { c: '255,80,60', core: '255,240,220', r: 11 }, { desc: 'Una lluvia de disparos rojos.' });
-  K.kaiokenKame = beamOf('kamehameha', 'KAMEHAMEHA KAIOKEN', { goku_kaioken: { start: 901, tile: 902, head: 903 } }, { damage: 13, timeline: [{ t: 0, anim: 'kameCharge', sfx: 'kameCharge' }, { t: 0.7, anim: 'kameBall' }, { t: 0.95, anim: 'kameFire', fire: true }, { t: 2.1, end: true }], desc: 'Su Kamehameha multiplicado por el Kaioken.' });
+  K.kaiokenKame = beamOf('kamehameha', 'KAMEHAMEHA KAIOKEN', { goku_kaioken: { start: 55, tile: 56, head: 57 } }, { damage: 13, timeline: [{ t: 0, anim: 'kameCharge', sfx: 'kameCharge' }, { t: 0.7, anim: 'kameBall' }, { t: 0.95, anim: 'kameFire', fire: true }, { t: 2.1, end: true }], desc: 'Su Kamehameha multiplicado por el Kaioken.' });
   K.kaiokenRush = Object.assign({}, K.dashKick, { name: 'EMBESTIDA KAIOKEN', desc: 'Se lanza con el aura roja golpeando varias veces.' });
   K.kaiokenComet = { type: 'melee', name: 'KAIOKEN x20', cost: 70, requireAnim: 'comet', desc: 'Se convierte en un cometa rojo que atraviesa al rival y estalla.',
     timeline: [{ t: 0, anim: 'charge', sfx: 'transformStart' }, { t: 0.55, anim: 'comet' }, { t: 0.65, fire: true }, { t: 0.8, fire: true }, { t: 0.95, fire: true }, { t: 1.1, fire: true }, { t: 1.45, end: true }],
@@ -160,11 +160,11 @@
   // ---- BARDOCK
   K.bardockBlast = orbOf('kiBlast', 'KI DE BARDOCK', { c: '110,170,255', core: '240,248,255', r: 15 }, { damage: 18, desc: 'Un disparo de Ki azul.' });
   K.bardockBlastS = orbOf('kiBlast', 'KI SUPER SAIYAN', { c: '130,190,255', core: '255,255,255', r: 17 }, { damage: 22, desc: 'Una bola de Ki azul.' });
-  K.riotJavelin = Object.assign({}, K.kameQuick, { name: 'RIOT JAVELIN', cost: 30, damage: 11, requireAnim: 'javFire', timeline: [{ t: 0, anim: 'blast' }, { t: 0.3, anim: 'javFire', fire: true }, { t: 1.2, end: true }], sprite: { bardock: { start: 53, tile: 54, head: 55 } }, desc: 'Una lanza de energía dorada.' });
-  K.riotJavelinS = Object.assign({}, K.riotJavelin, { damage: 14, sprite: { bardock_ssj: { start: 74, tile: 75, head: 76 } } });
-  K.spiritCannon = Object.assign({}, K.planetBurst, { name: 'CAÑÓN DEL ESPÍRITU FINAL', cost: 70, damage: 50, speed: 560, scale: null, requireAnim: 'spiritCharge', sprite: { bardock: { head: 77 } },
+  K.riotJavelin = Object.assign({}, K.kameQuick, { name: 'RIOT JAVELIN', cost: 30, damage: 11, requireAnim: 'javFire', timeline: [{ t: 0, anim: 'blast' }, { t: 0.3, anim: 'javFire', fire: true }, { t: 1.2, end: true }], sprite: { bardock: { start: 43, tile: 44, head: 45 } }, desc: 'Una lanza de energía dorada.' });
+  K.riotJavelinS = Object.assign({}, K.riotJavelin, { damage: 14, sprite: { bardock_ssj: { start: 49, tile: 50, head: 51 } } });
+  K.spiritCannon = Object.assign({}, K.planetBurst, { name: 'CAÑÓN DEL ESPÍRITU FINAL', cost: 70, damage: 50, speed: 560, scale: null, requireAnim: 'spiritCharge', sprite: { bardock: { head: 54 } },
     timeline: [{ t: 0, anim: 'spiritCharge', sfx: 'genkiCharge' }, { t: 1.2, anim: 'spiritFire', fire: true }, { t: 1.7, end: true }], aoe: { damage: 75, radius: 260, depth: 130, knockback: 480, stun: 0.8, hitstop: 0.12, shake: 8 }, desc: 'Su última voluntad convertida en una esfera de energía.' });
-  K.spiritCannonS = Object.assign({}, K.spiritCannon, { damage: 62, sprite: { bardock_ssj: { set: 'bardock', head: 77 } } });
+  K.spiritCannonS = Object.assign({}, K.spiritCannon, { damage: 62, sprite: { bardock_ssj: { head: 52 } } });
   // ---- VEGITO
   K.vegitoBlast = proj('KI DE VEGITO', 'vegito', 111, { damage: 19 });
   K.vegitoWave = wave('kamehameha', 'KAMEHAMEHA', 'vegito', 904, { damage: 12, scale: 1.4 });

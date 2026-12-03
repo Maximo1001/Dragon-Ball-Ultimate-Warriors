@@ -67,6 +67,7 @@ DB.AI = {
         if (p && e.state === 'attack' && e.attackHitDone && p.state === 'hurt' && !e.flying && !a.launchTry) { a.launchTry = true; if (Math.random() < [0.08, 0.22, 0.4][d]) it.jump = true; }   // combo → lanzador
         if (e.state !== 'attack') a.launchTry = false;
         if (e.chaseT > 0 && !a.chased && Math.random() < [0.1, 0.3, 0.55][d]) { a.chased = true; it.dash = true; return; } if (!(e.chaseT > 0)) a.chased = false;   // persecución
+        if (e.state === 'hurt' && (e.comboTaken || 0) >= [7, 5, 4][d] && Math.random() < [0.02, 0.05, 0.1][d] && e.burst(world)) return;   // estallido para romper combos
         if (a.dodge > 0 && (e.state === 'idle' || e.state === 'walk')) { a.dodge -= dt; for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform']) it[k] = false; it.mx = 0; it.my = a.dodgeDir; it.dash = e.dashCd <= 0 && !!e.character.dash && a.dodge > 0.35; return; }
         if (a.rt > 0 && e.state !== 'attack' && e.state !== 'charge') { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'transform', 'dash']) it[k] = false; return; }   // entre decisiones solo mantiene el movimiento
         a.rt = [0.3, 0.2, 0.12][d] * (0.8 + Math.random() * 0.4);

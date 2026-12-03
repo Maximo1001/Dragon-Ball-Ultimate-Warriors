@@ -49,7 +49,7 @@
     ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(rr.x, rr.y, rr.w, rr.h); U.plain(ctx, 'R RESET', rr.x + rr.w / 2, rr.y + 16, 11, '#fff', 'center', true);
     U.plain(ctx, `COMBO ${P.curHits || 0} golpes · ${Math.round(P.curDmg || 0)} daño     RÉCORD ${P.maxHits} golpes · ${Math.round(P.maxDmg)} daño`, W / 2, y0 + 50, 12, '#ffe08a', 'center', true);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    U.plain(ctx, 'J J + K = LANZADOR → J J J aire · tras derribar ⇧ = PERSECUCIÓN · L+J cerca = AGARRE (L+J para escapar) · J J + U/I = cancelar', W / 2, DB.Config.VIEW_H - 54, 12, '#ffffff', 'center', true);
+    U.plain(ctx, 'J J + K = LANZADOR · tras derribar ⇧ = PERSECUCIÓN · L+J cerca = AGARRE · K + ⇧ = ACOMETIDA · recibiendo: L+Q = ESTALLIDO (50 Ki)', W / 2, DB.Config.VIEW_H - 54, 12, '#ffffff', 'center', true);
   };
   DB.HUD.drawIn = function (ctx, world) {
     if (world.mode !== 'versus') return old.call(this, ctx, world); W = DB.Config.VIEW_W;

@@ -61,7 +61,7 @@ DB.Fighter = class {
   skillAvailable(sk) { return !sk.requireAnim || !!this.form.anims[sk.requireAnim]; }
   // ---------- Bucle ----------
   update(dt, world) {
-    this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt;
+    this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt; if (this.burstCd > 0) this.burstCd -= dt;
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
@@ -98,7 +98,7 @@ DB.Fighter = class {
       case 'charge': this.updateCharge(dt, world); break;
       case 'transform': this.updateTransform(dt, world); break;
       case 'powerup': this.updatePowerup(dt, world); break;
-      case 'hurt': if (this.stateTime >= this.hitstun) this.toIdle(); break;
+      case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (this.stateTime >= this.hitstun) this.toIdle(); break;
       case 'knockdown': if (this.stateTime >= 0.95 && this.z <= 0) { this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break;
       case 'dying': this.updateDying(world); break;
     }
@@ -144,6 +144,7 @@ DB.Fighter = class {
   updateAir(dt, world) {
     const it = this.intent, sp = this.stats.speed;                              // control aéreo
     if (it.jump && world.arena && !this.flying && this.state === 'jump') { this.startFly(world); return; }
+    if (it.dash && world.arena && !this.flying && this.state === 'jump' && this.dashCd <= 0 && this.character.dash) { this.startFly(world); this.startDash(); return; }   // SALTO + ESQUIVA = ACOMETIDA: vuela directo hacia el rival
     this.x += it.mx * sp * dt; this.y += it.my * sp * 0.4 * dt; if (it.mx) this.facing = it.mx > 0 ? 1 : -1;
     if (this.state === 'jump' && this.vz < 0 && this.animName !== 'fall' && this.form.anims.fall) this.play('fall', true);   // fase de caída
     if (this.state === 'jump' && it.attack && !this.airAttacked && this.form.anims.jumpAttack) {
@@ -159,7 +160,7 @@ DB.Fighter = class {
     this.setState('dash'); this.play(this.form.anims.dash ? 'dash' : 'walk', true); this.invuln = Math.max(this.invuln, d.invuln); this.dashCd = d.cooldown; this.ghostT = 0; DB.Audio.play('swing');
   }
   updateDash(dt, world) {
-    const d = this.character.dash; this.world0 = world; if (this.flying) this.z = Math.max(1, this.z + (this.dashVz || 0) * dt); this.x += this.dashDir * d.speed * (world && world.arena ? 1.3 : 1) * dt; this.y += (this.dashMy || 0) * d.speed * (world && world.arena ? 0.85 : 0.35) * dt;   // en la arena 3D la esquiva lateral es real
+    const d = this.character.dash; this.world0 = world; if (this.flying) this.z = Math.max(1, this.z + (this.dashVz || 0) * dt); this.x += this.dashDir * d.speed * (world && world.arena ? (this.flying ? 1.9 : 1.3) : 1) * dt; this.y += (this.dashMy || 0) * d.speed * (world && world.arena ? 0.85 : 0.35) * dt;   // en la arena 3D la esquiva lateral es real
     this.ghostT -= dt; if (this.ghostT <= 0) { this.ghostT = 0.035; this.ghosts.push({ x: this.x, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.22 }); }
     if (this.intent.attack && this.character.runAttack && this.form.anims.runAttack) { this.startRunAttack(); return; }
     if (this.stateTime >= d.duration) this.toIdle();
@@ -261,6 +262,13 @@ DB.Fighter = class {
       if (r) world.combat.onHit(this, v, 7, 0.12, 3, last.damage * 2.2, r); world.effects.shockwave(v.x, v.y - v.z - 50, 120, '255,230,170'); world.effects.popup(v.x, v.y - v.z - v.stats.hurtH - 14, '¡LANZAMIENTO!', '#ffb347', 22);
       this.setState('attack'); this.currentAttack = Object.assign({}, last, { damage: 0 }); this.attackHitDone = true; this.attackQueued = false; return;
     }
+  }
+  /** ESTALLIDO (1 VS 1): BLOQUEO + CARGAR mientras te están golpeando. Rompe el combo con una onda que aparta al rival. 50 Ki, una vez cada 20 s. */
+  burst(world) {
+    if (this.ki < 50 || (this.burstCd || 0) > 0 || this.grabbedBy) return false; this.ki -= 50; this.burstCd = 20; this.comboTaken = 0;
+    this.flying = this.z > 20; this.vz = 0; this.setState('cast'); this.currentSkill = { type: 'buff', timeline: [{ t: 0.4, end: true }] }; this.castIdx = -1; this.play(this.form.anims.charge ? 'charge' : 'idle', true); this.invuln = 0.7;
+    world.combat.aoe(this, this.x, { damage: 8, radius: 230, depth: 120, knockback: 520, stun: 0.6, hitstop: 0.08, shake: 6 }, true); world.effects.shockwave(this.x, this.y - this.z - 60, 220, this.auraColor || '255,240,200'); world.effects.flash(0.4);
+    world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡ESTALLIDO!', '#ffffff', 24); DB.Audio.play('bigBoom'); return true;
   }
   /** CARGAR KI + ATAQUE = EXPLOSIÓN DE KI: onda alrededor que aparta a todos los enemigos cercanos (cuesta 20 de Ki). */
   kiBurst(world) {
