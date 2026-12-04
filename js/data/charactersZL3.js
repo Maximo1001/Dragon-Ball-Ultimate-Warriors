@@ -1,4 +1,5 @@
-/* Luchadores importados de «Z Legends 3» (Geneildo Santos) desde el fangame de javier132006: JIREN, FREEZER (forma final) y TRUNKS DEL FUTURO.
+/* Luchadores importados de «Z Legends 3» (Geneildo Santos) desde el fangame de javier132006: JIREN, FREEZER, TRUNKS DEL FUTURO, GOHAN SSJ2, GOHAN DEL FUTURO, GOGETA SSJ4, JANEMBA,
+   ZAMASU FUSIONADO, NAPPA, GINYU, TEN SHIN HAN, SUPER BABY 2 y la forma VEGETA SUPER SAIYAN.
    Sprites en assets/sprites/<set> y animaciones en js/data/zl3Anims.js (tools/zl3_import.py). Misma escala que el resto. */
 (function () {
   const C = DB.Characters, ZA = DB.ZL3_ANIMS || {};
@@ -28,5 +29,42 @@
     attacks: atk('trunks', [[12, 105, 90, 0.24], [13, 108, 100, 0.26], [15, 110, 110, 0.28], [26, 130, 430, 0.58, true]]), airAttack: AIR, runAttack: Object.assign({}, RUN, { hitbox: { ox: 0, w: 125 } }),
     skills: { skill: ['trunksBlast'], skillAlt: ['kiBarrage'], special: ['trunksGalick'], special2: ['teleport'], ultimate: ['swordOfHope'], ultimateAlt: ['trunksFlash'] },
     forms: { base: { name: 'TRUNKS', spriteSet: 'trunks', next: null, mods: {}, aura: { color: '120,190,255' }, anims: anims('trunks') } } };
-  for (const id of ['jiren', 'freezer', 'trunks']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
+  /** Luchador de una sola forma a partir de su set */
+  const fighter = (id, name, color, aura, desc, stats, set, skills, atkList, o) => Object.assign({ id, name, defaultForm: 'base', startKi: 60, ai: 'duelist', color, desc, stats, jump: 640, dash: DASH,
+    attacks: atk(set, atkList || [[11, 92, 90, 0.24], [13, 95, 100, 0.26], [15, 98, 110, 0.28], [25, 118, 430, 0.58, true]]), airAttack: AIR, runAttack: RUN, skills,
+    forms: { base: { name, spriteSet: set, next: null, mods: {}, aura: { color: aura }, anims: anims(set) } } }, o || {});
+  C.gohan2 = fighter('gohan2', 'GOHAN SSJ2', '#7a4ad0', '255,220,90', 'Gohan adolescente en Super Saiyan 2: Kamehameha y el Kamehameha Padre e Hijo.',
+    { maxHp: 215, maxKi: 110, speed: 240, strength: 1.15, defense: 1.0, kiRegen: 1.8, hurtW: 40, hurtH: 140 }, 'gohan_ssj2',
+    { skill: ['gohan2Blast'], skillAlt: ['kiBarrage'], special: ['kamehameha'], special2: ['dashKick'], special2Alt: ['teleport'], ultimate: ['fatherSonKame'] });
+  C.gohanf = fighter('gohanf', 'GOHAN DEL FUTURO', '#e07a30', '255,215,90', 'El último guerrero de su línea temporal: Super Masenko y su Kamehameha definitivo.',
+    { maxHp: 220, maxKi: 110, speed: 235, strength: 1.12, defense: 1.0, kiRegen: 1.7, hurtW: 42, hurtH: 150 }, 'gohan_mirai',
+    { skill: ['gohanfBlast'], special: ['superMasenko'], special2: ['teleport'], special2Alt: ['dashKick'], ultimate: ['gohanfKame'] });
+  C.gogeta4 = fighter('gogeta4', 'GOGETA SSJ4', '#c0302a', '255,90,70', 'La fusión de Goku y Vegeta en Super Saiyan 4: golpes imposibles y el Big Bang Kamehameha x100.',
+    { maxHp: 245, maxKi: 130, speed: 245, strength: 1.3, defense: 1.15, kiRegen: 2.0, hurtW: 44, hurtH: 152 }, 'gogeta_ssj4',
+    { skill: ['gogeta4Blast'], skillAlt: ['kiBarrage'], special: ['ubbKame'], special2: ['ultimateImpact'], special2Alt: ['teleport'], ultimate: ['x100Kame'] }, [[12, 95, 90, 0.24], [14, 98, 100, 0.26], [16, 100, 115, 0.28], [27, 122, 450, 0.6, true]]);
+  C.janemba = fighter('janemba', 'JANEMBA', '#c060d0', '220,90,255', 'El demonio que deforma la realidad: su espada, proyectiles desde otra dimensión y la Lluvia de Agujas de Luz.',
+    { maxHp: 235, maxKi: 120, speed: 230, strength: 1.18, defense: 1.08, kiRegen: 1.8, hurtW: 46, hurtH: 160 }, 'janemba',
+    { skill: ['janembaBlast'], special: ['savageSkewer'], special2: ['rakshasaClaw'], special2Alt: ['teleport'], ultimate: ['needleShower'] }, [[12, 110, 90, 0.24], [14, 112, 100, 0.26], [16, 115, 115, 0.28], [26, 135, 440, 0.6, true]]);
+  C.zamasu = fighter('zamasu', 'ZAMASU FUSIONADO', '#40a060', '255,120,220', 'El dios inmortal fusionado: Ira Divina, Muro de Luz y el Rayo de la Absolución.',
+    { maxHp: 230, maxKi: 125, speed: 230, strength: 1.15, defense: 1.1, kiRegen: 1.9, hurtW: 42, hurtH: 152 }, 'zamasu',
+    { skill: ['zamasuBlast'], special: ['divineWrath'], special2: ['wallOfLight'], special2Alt: ['teleport'], ultimate: ['lightningAbs'] });
+  C.nappa = fighter('nappa', 'NAPPA', '#a08060', '255,220,90', 'El gigante Saiyan: lento pero brutal. Giant Storm y el Break Cannon.',
+    { maxHp: 275, maxKi: 100, speed: 200, strength: 1.25, defense: 1.25, kiRegen: 1.5, hurtW: 50, hurtH: 165 }, 'nappa',
+    { skill: ['nappaBlast'], special: ['giantStorm'], special2: ['dashKick'], ultimate: ['breakCannon'] }, [[13, 95, 100, 0.26], [15, 98, 110, 0.28], [17, 100, 125, 0.3], [28, 122, 470, 0.62, true]]);
+  C.ginyu = fighter('ginyu', 'CAPITÁN GINYU', '#8a60d0', '190,110,255', 'El líder de las Fuerzas Especiales: onda de energía y el temido Body Change.',
+    { maxHp: 225, maxKi: 110, speed: 230, strength: 1.1, defense: 1.05, kiRegen: 1.7, hurtW: 44, hurtH: 150 }, 'ginyu',
+    { skill: ['ginyuBlast'], special: ['ginyuWave'], special2: ['dashKick'], ultimate: ['bodyChange'] });
+  C.tien = fighter('tien', 'TEN SHIN HAN', '#c05040', '255,220,120', 'El maestro del Kikoho: Dodonpa, Puño Voleibol y el Shin Kikoho.',
+    { maxHp: 215, maxKi: 110, speed: 235, strength: 1.1, defense: 1.05, kiRegen: 1.8, hurtW: 42, hurtH: 150 }, 'tien',
+    { skill: ['dodonpa'], special: ['kikoho'], special2: ['volleyFist'], special2Alt: ['teleport'], ultimate: ['shinKikoho'] });
+  C.baby = fighter('baby', 'SUPER BABY 2', '#e0a020', '255,210,90', 'El parásito Tsufur en el cuerpo de Vegeta: onda a máxima potencia y la Revenge Death Ball.',
+    { maxHp: 235, maxKi: 125, speed: 235, strength: 1.2, defense: 1.08, kiRegen: 1.8, hurtW: 44, hurtH: 152 }, 'baby',
+    { skill: ['babyBlast'], skillAlt: ['kiBarrage'], special: ['fullPowerWave'], special2: ['dashKick'], special2Alt: ['teleport'], ultimate: ['revengeBall'] });
+  // VEGETA SUPER SAIYAN (Z Legends 3): nueva primera transformación, Base → SSJ → SSJ Dios → Blue → Ultra Ego
+  { const va = anims('vegeta_ssj'); va.transform = C.vegeta.forms.god.anims.transformIn;
+    C.vegeta.forms.ssj = { name: 'VEGETA SUPER SAIYAN', spriteSet: 'vegeta_ssj', next: 'god', cost: 20, kiDrain: 2.0, aura: { color: '255,220,90' }, sequence: { flashFrame: 2 },
+      skills: { skill: ['kiBlast'], skillAlt: ['kiBarrage'], special: ['galick'], special2: ['bladeStrike'], special2Alt: ['dashKick'], ultimate: ['bigBang'], ultimateAlt: ['finalFlash'] },
+      mods: { strength: 1.35, speed: 1.12, defense: 1.12, kiRegen: 1.6 }, anims: va };
+    C.vegeta.forms.base.next = 'ssj'; C.vegeta.forms.god.cost = 30; }
+  for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();

@@ -23,4 +23,54 @@
   K.swordOfHope = { type: 'melee', name: 'ESPADA DE LA ESPERANZA', cost: 75, requireAnim: 'swordAura', desc: 'Reúne la energía de todos y atraviesa al rival con su espada.', invuln: 1.6,
     timeline: [{ t: 0, anim: 'swordAura', sfx: 'genkiCharge' }, { t: 0.9, anim: 'swordRush', fire: true }, { t: 1.02, fire: true }, { t: 1.14, fire: true }, { t: 1.26, fire: true }, { t: 1.6, end: true }],
     slide: { from: 0.9, to: 1.3, speed: 900 }, attack: { damage: 26, hitbox: { ox: -10, w: 150 }, knockback: 380, stun: 0.6, hitstop: 0.08, shake: 6 } };
+  // ---------------- ayudantes para el resto de luchadores de Z Legends 3
+  const beamK = (base, name, cost, c, w, ch, fi, big, o) => Object.assign({}, K[base], { name, cost, sprite: null, proc: { c, w }, requireAnim: ch,
+    timeline: big ? [{ t: 0, anim: ch, sfx: 'kameCharge' }, { t: 1.3, anim: fi, fire: true }, { t: 2.9, end: true }] : [{ t: 0, anim: ch, sfx: 'kameCharge' }, { t: 0.8, anim: fi, fire: true }, { t: 2.0, end: true }] }, o || {});
+  const orbK = (name, c, r, o) => Object.assign({}, K.kiBlast, { name, sprite: null, orb: { c, core: '255,250,240', r } }, o || {});
+  const projK = (name, cost, c, r, ch, fi, o) => Object.assign({}, K.planetBurst, { name, cost, scale: null, sprite: null, orb: { c, core: '255,245,235', r }, requireAnim: ch,
+    timeline: [{ t: 0, anim: ch, sfx: 'kameCharge' }, { t: 0.6, anim: fi, fire: true }, { t: 1.1, end: true }] }, o || {});
+  const rushK = (name, anim, o) => Object.assign({}, K.dashKick, { name, requireAnim: anim, timeline: K.dashKick.timeline.map((e, i) => i === 0 ? Object.assign({}, e, { anim }) : e) }, o || {});
+  // ---------------- GOHAN SSJ2 · GOHAN DEL FUTURO
+  K.gohan2Blast = orbK('KI DE GOHAN', '255,220,90', 14, { desc: 'Un disparo de Ki dorado.' });
+  K.fatherSonKame = beamK('superKame', 'KAMEHAMEHA PADRE E HIJO', 75, '90,180,255', 40, 'fsCharge', 'fsFire', true, { desc: 'Con el espíritu de su padre a su lado, un Kamehameha imparable.' });
+  K.gohanfBlast = orbK('KI DE GOHAN', '255,215,90', 14, { desc: 'Un disparo de Ki.' });
+  K.superMasenko = beamK('kamehameha', 'SUPER MASENKO', 40, '255,220,80', 28, 'masenkoCharge', 'masenkoFire', false, { desc: 'La técnica que le enseñó Piccolo.' });
+  K.gohanfKame = beamK('superKame', 'KAMEHAMEHA DEFINITIVO', 75, '90,170,255', 38, 'ultCharge', 'ultFire', true, { desc: 'Todo su poder en un último Kamehameha.' });
+  // ---------------- GOGETA SSJ4
+  K.gogeta4Blast = orbK('KI DE GOGETA', '120,200,255', 14, { desc: 'Un disparo de Ki.' });
+  K.ubbKame = beamK('kamehameha', 'ULTRA BIG BANG KAMEHAMEHA', 45, '80,180,255', 30, 'ubbCharge', 'ubbFire', false, { desc: 'Un Kamehameha concentrado a bocajarro.' });
+  K.ultimateImpact = rushK('IMPACTO DEFINITIVO', 'impactRush', { desc: 'Una ráfaga de golpes imposibles de seguir.' });
+  K.x100Kame = beamK('superKame', 'BIG BANG KAMEHAMEHA X100', 80, '70,170,255', 44, 'x100Charge', 'x100Fire', true, { desc: 'El Kamehameha más poderoso de la fusión.' });
+  // ---------------- JANEMBA
+  K.janembaBlast = orbK('KI DIMENSIONAL', '220,90,255', 14, { desc: 'Un disparo de Ki maligno.' });
+  K.savageSkewer = projK('ESTOCADA SALVAJE', 30, '200,80,255', 18, 'skewerCharge', 'skewerFire', { damage: 30, desc: 'Lanza un proyectil afilado desde el otro lado de la dimensión.' });
+  K.rakshasaClaw = rushK('GARRA DE RAKSHASA', 'clawRush', { desc: 'Se lanza con su espada demoníaca.' });
+  K.needleShower = Object.assign({}, K.kiBarrage, { name: 'LLUVIA DE AGUJAS DE LUZ', cost: 70, damage: 12, sprite: null, orb: { c: '140,255,120', core: '240,255,230', r: 12 }, requireAnim: 'needleCharge',
+    timeline: [{ t: 0, anim: 'needleCharge', sfx: 'kameCharge' }, { t: 0.5, anim: 'needleFire', fire: true }, { t: 0.6, fire: true }, { t: 0.7, fire: true }, { t: 0.8, fire: true }, { t: 0.9, fire: true }, { t: 1.0, fire: true }, { t: 1.1, fire: true }, { t: 1.2, fire: true }, { t: 1.5, end: true }],
+    desc: 'Una lluvia de agujas de luz que acribilla al rival.' });
+  // ---------------- ZAMASU FUSIONADO
+  K.zamasuBlast = orbK('KI DIVINO', '255,120,220', 14, { desc: 'Un disparo de Ki divino.' });
+  K.divineWrath = projK('IRA DIVINA', 35, '255,170,60', 24, 'wrathCharge', 'wrathFire', { desc: 'Una estrella de luz que estalla con el castigo divino.' });
+  K.wallOfLight = Object.assign({}, K.brolyBarrier, { name: 'MURO DE LUZ', cost: 40, flash: '255,200,240', desc: 'Una barrera de luz que aparta a todos.' });
+  K.lightningAbs = beamK('superKame', 'RAYO DE LA ABSOLUCIÓN', 75, '255,120,220', 40, 'lightCharge', 'lightFire', true, { desc: 'Despliega sus alas de luz y dispara el castigo de un dios.' });
+  // ---------------- NAPPA · GINYU · TEN SHIN HAN · BABY
+  K.nappaBlast = orbK('KI DE NAPPA', '255,220,90', 15, { desc: 'Un disparo de Ki.' });
+  K.giantStorm = Object.assign({}, K.gigaRoar, { name: 'GIANT STORM', cost: 45, flash: '255,230,120', desc: 'Estalla en una tormenta de energía a su alrededor.' });
+  K.breakCannon = beamK('superKame', 'BREAK CANNON', 70, '255,210,90', 38, 'beamCharge', 'beamFire', true, { desc: 'Un cañonazo de energía devastador.' });
+  K.ginyuBlast = orbK('KI DE GINYU', '190,110,255', 14, { desc: 'Un disparo de Ki.' });
+  K.ginyuWave = beamK('kamehameha', 'ONDA DE ENERGÍA', 40, '190,100,255', 28, 'waveCharge', 'waveFire', false, { desc: 'Una potente onda de energía morada.' });
+  K.bodyChange = beamK('superKame', 'BODY CHANGE', 70, '255,220,120', 34, 'bodyCharge', 'bodyFire', true, { desc: 'El rayo del cambio de cuerpo, a toda potencia.' });
+  K.dodonpa = Object.assign({}, K.deathBeam, { name: 'DODONPA', cost: 16, damage: 22, scale: null, sprite: null, orb: { c: '255,220,90', core: '255,250,230', r: 8 }, requireAnim: 'blast', desc: 'Un rayo fino desde la punta del dedo.' });
+  K.kikoho = beamK('kamehameha', 'KIKOHO', 40, '255,220,90', 30, 'triCharge', 'triFire', false, { desc: 'Las manos en triángulo: una onda que lo aplasta todo.' });
+  K.volleyFist = rushK('PUÑO VOLEIBOL', 'volley', { desc: 'Salta y remata al rival contra el suelo.' });
+  K.shinKikoho = beamK('superKame', 'SHIN KIKOHO', 75, '255,215,80', 44, 'triCharge', 'triFire', true, { desc: 'Todo su poder en un Kikoho definitivo.' });
+  K.babyBlast = orbK('KI DE BABY', '255,200,90', 15, { desc: 'Un disparo de Ki.' });
+  K.fullPowerWave = beamK('kamehameha', 'ONDA A MÁXIMA POTENCIA', 45, '255,210,80', 30, 'beamCharge', 'beamFire', false, { desc: 'Una onda de energía con todo el poder de los Saiyan.' });
+  K.revengeBall = Object.assign({}, K.deathBall, { name: 'REVENGE DEATH BALL', cost: 80, sprite: { baby: { set: 'bfreezer', frame: 69 } }, desc: 'La esfera de la venganza de los Tsufur.' });
+})();
+/* Fuera del 1 VS 1, las técnicas compartidas usan los sprites del dueño original (Vegeta SSJ → los de Vegeta; Gohan SSJ2 → el Kamehameha de Goku). */
+(function () {
+  const K = DB.Skills, use = (id, set, from) => { const s = K[id] && K[id].sprite; if (!s) return; const src = s[from] || s[Object.keys(s)[0]]; s[set] = Object.assign({ set: src.set || from }, src); };
+  for (const id of ['galick', 'bigBang', 'finalFlash']) use(id, 'vegeta_ssj', K[id] && K[id].sprite && K[id].sprite.vegeta ? 'vegeta' : 'vegeta_blue');
+  use('kamehameha', 'gohan_ssj2', 'goku_base');
 })();

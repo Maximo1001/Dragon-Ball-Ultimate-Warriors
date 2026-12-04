@@ -19,6 +19,7 @@ DB.Passives = {
   },
   vegeta: {
     base: { name: 'ORGULLO SAIYAN', desc: '+25% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.25 } },
+    ssj: { name: 'SUPER ÉLITE', desc: '+10% de daño.', dmgMul: 1.1 },
     god: { name: 'ORGULLO DIVINO', desc: '+10% de daño y Ki un 30% más rápido.', dmgMul: 1.1, kiRegenMul: 1.3 },
     blue: { name: 'BLUE EVOLUCIÓN', desc: 'Las técnicas cuestan un 25% menos y +8% de daño.', costMul: 0.75, dmgMul: 1.08 },
     ue: { name: 'ULTRA EGO', desc: 'No se inmuta con golpes flojos y su daño crece con cada golpe recibido.', armor: 14, rage: true }
@@ -67,6 +68,15 @@ DB.Passives = {
   jiren: { base: { name: 'FUERZA ABSOLUTA', desc: 'Recibe un 15% menos de daño.', defMul: 0.85 } },
   freezer: { base: { name: 'EMPERADOR DEL UNIVERSO', desc: 'Sus técnicas de Ki cuestan un 15% menos.', costMul: 0.85 } },
   trunks: { base: { name: 'ESPADACHÍN', desc: 'Pega un 10% más fuerte.', dmgMul: 1.1 } },
+  gohan2: { base: { name: 'IRA OCULTA', desc: 'Con menos del 35% de vida pega un 25% más.', dmgLow: { hp: 0.35, mul: 1.25 } } },
+  gohanf: { base: { name: 'ÚLTIMA ESPERANZA', desc: 'Recupera Ki un 25% más rápido.', kiRegenMul: 1.25 } },
+  gogeta4: { base: { name: 'FUSIÓN PERFECTA', desc: '+10% de daño y recibe un 10% menos.', dmgMul: 1.1, defMul: 0.9 } },
+  janemba: { base: { name: 'REALIDAD DEFORMADA', desc: 'A veces los disparos de Ki le atraviesan sin hacerle nada.', kiDodge: 0.2 } },
+  zamasu: { base: { name: 'CUERPO INMORTAL', desc: 'Recibe un 15% menos de daño.', defMul: 0.85 } },
+  nappa: { base: { name: 'PIEL DE PIEDRA', desc: 'Recibe un 20% menos de daño, pero sus técnicas cuestan más.', defMul: 0.8, costMul: 1.15 } },
+  ginyu: { base: { name: 'POSE ESPECIAL', desc: 'Sus técnicas cuestan un 10% menos.', costMul: 0.9 } },
+  tien: { base: { name: 'TERCER OJO', desc: 'A veces esquiva los golpes cuerpo a cuerpo.', meleeDodge: 0.12 } },
+  baby: { base: { name: 'PARÁSITO', desc: 'Roba un poco de vida con cada golpe.', lifeSteal: 0.08 } },
   a17: { base: { name: 'KI INFINITO', desc: 'Su Ki se regenera el doble de rápido.', kiRegenMul: 2 } },
   a18: { base: { name: 'KI INFINITO', desc: 'Ki el doble de rápido y técnicas un 15% más baratas.', kiRegenMul: 2, costMul: 0.85 } },
   turles: { base: { name: 'FRUTO DEL ÁRBOL SAGRADO', desc: 'Regenera vida (1% por segundo).', regen: 0.01 } }

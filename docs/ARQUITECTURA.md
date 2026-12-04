@@ -147,5 +147,5 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
   - Guardia perfecta y esquiva perfecta (dash justo al golpe) con teletransporte a la espalda y contraataque (+50 %). El teletransporte también sirve de escape de combos (+50 % de Ki).
   - Presentación de definitivas con primer plano animado (`js/graphics/CutIn.js`, `js/data/cutins.js`), solo cuando el dibujo corresponde a esa técnica (tabla `CutIn.SKILL`).
   - Explosiones, chispas de Ki y cúpulas en sprite en el 1 VS 1 (set `zfx`, `js/data/zfx.js`, `Effects.zfx`).
-  - Nuevos luchadores JIREN, FREEZER y TRUNKS DEL FUTURO (`tools/zl3_import.py`, `js/data/zl3Anims.js`, `charactersZL3.js`, `skillsZL3.js`).
+  - Nuevos luchadores JIREN, FREEZER, TRUNKS DEL FUTURO, GOHAN SSJ2, GOHAN DEL FUTURO, GOGETA SSJ4, JANEMBA, ZAMASU FUSIONADO, NAPPA, GINYU, TEN SHIN HAN y SUPER BABY 2, y la forma VEGETA SUPER SAIYAN (`tools/zl3_import.py`, `js/data/zl3Anims.js`, `charactersZL3.js`, `skillsZL3.js`).
   - K.O. final con cámara lenta y zoom; HUD con rondas en bolas de dragón, kanji 気 en el Ki, contornos de tinta y estallido de cómic en los rótulos.

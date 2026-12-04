@@ -10,8 +10,8 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 - **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
-## Personajes (24 jugables)
-Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → SSJ Dios → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer y Trunks del Futuro. Raditz y Turles son jefes.
+## Personajes (33 jugables)
+Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Super Saiyan → SSJ Dios → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer, Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu Fusionado, Nappa, Capitán Ginyu, Ten Shin Han y Super Baby 2. Raditz y Turles son jefes.
 
 ## Controles (teclado)
 | Tecla | Acción |
@@ -33,7 +33,7 @@ Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · `J J + H` = rema
 En móvil aparecen controles táctiles automáticamente (juega en horizontal).
 
 ## Créditos
-Primeros planos de las definitivas, efectos de explosión y los sprites de Jiren, Freezer y Trunks del Futuro: pixel art de *Z Legends 3* (Geneildo Santos), tomado del fangame [Dragonball Ultimate Survivor](https://github.com/javier132006/dragonball-ultimate-survivor) de javier132006.
+Primeros planos de las definitivas, efectos de explosión y los sprites de los luchadores importados (Jiren, Freezer, Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu, Nappa, Ginyu, Ten Shin Han, Super Baby 2 y Vegeta Super Saiyan): pixel art de *Z Legends 3* (Geneildo Santos), tomado del fangame [Dragonball Ultimate Survivor](https://github.com/javier132006/dragonball-ultimate-survivor) de javier132006.
 
 ## Publicación
 GitHub Pages publica automáticamente (`.github/workflows/pages.yml`) la versión generada con `tools/build_single.py --atlas-dir`: todos los sprites van empaquetados en ~50 hojas (atlas) en lugar de miles de imágenes sueltas, así la página carga rápido y sin errores. Para el artefacto se genera la misma versión con las hojas incrustadas en un solo archivo.
