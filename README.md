@@ -11,7 +11,7 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 - **Supervivencia** y **Entrenamiento**.
 
 ## Personajes (24 jugables)
-Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → SSJ Dios → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18. Raditz y Turles son jefes, Jiren, Freezer y Trunks del Futuro.
+Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → SSJ Dios → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer y Trunks del Futuro. Raditz y Turles son jefes.
 
 ## Controles (teclado)
 | Tecla | Acción |
