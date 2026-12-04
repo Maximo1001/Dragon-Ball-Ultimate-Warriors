@@ -10,7 +10,7 @@ DB.Projectile = class {
     this.orb = sk.orb || (!this.pieces ? { c: '255,220,120', core: '255,255,255', r: 15 } : null); this.age = 0;
     if (owner.world0 && owner.world0.arena && this.pieces) {   // 1 VS 1: siempre orbe dibujado por código (mismo tamaño que su zona de impacto, color de la técnica)
       const f = DB.Assets.frame(this.pieces.set, this.pieces.head); this.orb = { c: f ? DB.Beam.tint(f) : (owner.auraColor || '255,220,120'), core: '255,255,255', r: 16 }; this.pieces = null; }
-    if (this.arena && this.orb) { this.style = DB.KiFx.orbStyle(sk); this.orb = Object.assign({}, this.orb, { r: this.style.r }); }   // sin sprite: orbe de Ki
+    if (this.arena && this.orb) { this.style = DB.KiFx.orbStyle(sk); this.orb = Object.assign({}, this.orb, { r: this.style.r, c: DB.KiFx.colorFor(sk, owner) }); }   // sin sprite: orbe de Ki
     this.ky = 0; this.kz = 0; const A = owner.aim; if (A && owner.world0 && owner.world0.arena) { const dx = Math.max(60, Math.abs(A.x - this.x)); this.ky = Math.max(-1.2, Math.min(1.2, (A.y - this.y) / dx)); this.kz = Math.max(-1.2, Math.min(1.2, (A.z - this.z) / dx)); }   // 1 VS 1: trayectoria recta hacia el punto apuntado
     if (this.arena && this.orb && owner.world0.effects) { const P = DB.Beam.palette(this.orb.c); owner.world0.effects.shockwave(this.x, this.y - this.z, this.orb.r * 2.2, P.light); owner.world0.effects.burst(this.x, this.y - this.z, this.orb.r * 2.4, P.pale); }   // fogonazo al disparar
     if (sk.spread) { this.z += (Math.random() * 2 - 1) * sk.spread.z; this.y += (Math.random() * 2 - 1) * sk.spread.y; }   // ráfaga: cada disparo sale algo desviado

@@ -41,3 +41,18 @@
   K.a18Rush = Object.assign({}, K.dashKick, { name: 'PATADA ANDROIDE', desc: 'Se lanza contra el rival con una ráfaga de patadas.' });
   K.powerBlitz = beamOf('kamehameha', 'POWER BLITZ', '255,110,190', 36, { cost: 70, damage: 20, life: 1.3, maxLen: 800, scale: 2.2, requireAnim: 'beamCharge', timeline: BIG_TL, desc: 'Una ráfaga de energía rosa.' });
 })();
+
+/* EQUILIBRIO: ningún rayo, esfera o estallido puede hacer más daño del que su coste justifica (antes algunos superaban 250 de daño total).
+   Rayos: daño total ≈ coste × 2,3 · Esferas (genki): ≤ coste × 1,45 · Bolas grandes: ≤ coste × 1,0 (área ≤ coste × 1,1) · Estallidos: ≤ coste × 1,5 */
+(function () {
+  for (const id in DB.Skills) {
+    const s = DB.Skills[id]; s.id = id; const cost = s.cost || 10;
+    if (s.type === 'beam' && s.tick && s.life) s.damage = Math.max(4, Math.round(cost * 2.3 / (s.life / s.tick)));
+    else if (s.type === 'genki' && s.damage) s.damage = Math.min(s.damage, Math.round(cost * 1.45));
+    else if (s.type === 'projectile') {
+      if (cost >= 30) s.damage = Math.min(s.damage, Math.round(cost * 1.0)); else if (cost >= 18) s.damage = Math.min(s.damage, 26); else s.damage = Math.min(s.damage, 22);
+      if (s.aoe && s.aoe.damage) s.aoe = Object.assign({}, s.aoe, { damage: Math.min(s.aoe.damage, Math.round(cost * 1.1)) });
+    }
+    if (s.type !== 'projectile' && s.aoe && s.aoe.damage) s.aoe = Object.assign({}, s.aoe, { damage: Math.min(s.aoe.damage, Math.round(cost * 1.5)) });
+  }
+})();

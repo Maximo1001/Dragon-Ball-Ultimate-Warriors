@@ -4,7 +4,7 @@
    Se carga DESPUÉS de UI.js / Menus.js / Scenes.js y redefine sus primitivas, así que todas las pantallas heredan el estilo. */
 (function () {
   const U = DB.UI, H = DB.Config.VIEW_H, BG = 'assets/backgrounds/';
-  const T = U.THEME = { acc: '#ff6b1a', acc2: '#35d6ff', ink: '#07080d', panel: 'rgba(13,15,23,0.92)', line: 'rgba(255,255,255,0.12)', text: '#f2f4f8', muted: '#9aa3b8' };
+  const T = U.THEME = { acc: '#3fa9ff', acc2: '#ffd23c', ink: '#07080d', panel: 'rgba(13,15,23,0.92)', line: 'rgba(255,255,255,0.12)', text: '#f2f4f8', muted: '#9aa3b8' };
   U.FONT = '"Saira Condensed", "Arial Narrow", Arial, sans-serif';
   const cut = (ctx, x, y, w, h, c) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w - c, y); ctx.lineTo(x + w, y + c); ctx.lineTo(x + w, y + h); ctx.lineTo(x + c, y + h); ctx.lineTo(x, y + h - c); ctx.closePath(); };
   U.cut = cut;
@@ -32,10 +32,10 @@
       const sc = Math.max(H / im.height, W / im.width) * 1.12, w = im.width * sc, off = (Math.sin(t * 0.04) * 0.5 + 0.5) * (w - W); ctx.drawImage(b, (off / w) * b.width, 0, b.width * W / w, b.height, 0, 0, W, H * 1.05); ctx.restore(); }
     const lg = ctx.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, 'rgba(5,6,10,0.92)'); lg.addColorStop(0.45, 'rgba(5,6,10,0.55)'); lg.addColorStop(1, 'rgba(5,6,10,0.25)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';   // rayos de luz desde arriba a la derecha
-    for (let i = 0; i < 4; i++) { const x0 = W * (0.62 + i * 0.09) + Math.sin(t * 0.3 + i) * 30, g = ctx.createLinearGradient(x0, 0, x0 - 260, H); g.addColorStop(0, `rgba(255,140,60,${0.07 - i * 0.012})`); g.addColorStop(1, 'rgba(255,140,60,0)');
+    for (let i = 0; i < 4; i++) { const x0 = W * (0.62 + i * 0.09) + Math.sin(t * 0.3 + i) * 30, g = ctx.createLinearGradient(x0, 0, x0 - 260, H); g.addColorStop(0, `rgba(120,190,255,${0.08 - i * 0.014})`); g.addColorStop(1, 'rgba(120,190,255,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + 40 + i * 10, 0); ctx.lineTo(x0 - 200, H); ctx.lineTo(x0 - 300, H); ctx.closePath(); ctx.fill(); }
     for (let i = 0; i < 26; i++) { const r = n => { const v = Math.sin((i + 1) * n * 12.9898) * 43758.5453; return v - Math.floor(v); }, y = H - ((t * (12 + r(3) * 22) + r(5) * H) % (H + 40)), x = r(7) * W + Math.sin(t * 0.8 + i) * 18, a = 0.25 + 0.35 * r(9);   // brasas
-      ctx.fillStyle = `rgba(255,${120 + Math.round(r(11) * 80)},60,${a})`; ctx.beginPath(); ctx.arc(x, y, 1 + r(13) * 1.8, 0, 6.283); ctx.fill(); }
+      ctx.fillStyle = `rgba(${150 + Math.round(r(11) * 80)},210,255,${a})`; ctx.beginPath(); ctx.arc(x, y, 1 + r(13) * 1.8, 0, 6.283); ctx.fill(); }
     ctx.restore();
     const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.7)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
     const bt = ctx.createLinearGradient(0, H - 70, 0, H); bt.addColorStop(0, 'rgba(0,0,0,0)'); bt.addColorStop(1, 'rgba(0,0,0,0.6)'); ctx.fillStyle = bt; ctx.fillRect(0, H - 70, W, 70);
@@ -48,12 +48,12 @@
   /** Panel de cristal oscuro: degradado sutil, borde fino y escuadras en las esquinas. */
   U.panel = function (ctx, x, y, w, h, alpha) {
     ctx.save(); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(16,18,26,0.86)'); g.addColorStop(1, 'rgba(8,9,14,0.9)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); U.brackets(ctx, x, y, w, h, 'rgba(255,107,26,0.85)', 9); ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); U.brackets(ctx, x, y, w, h, 'rgba(63,169,255,0.85)', 9); ctx.restore();
   };
   /** Botón de menú de consola: sin caja cuando no está elegido (texto tenue); elegido = barra de luz naranja que se desvanece, flecha y línea. */
   U.button = function (ctx, x, y, w, h, label, selected, value, t) {
     ctx.save(); const fs = Math.max(15, Math.min(24, h * 0.42));
-    if (selected) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(255,107,26,0.92)'); g.addColorStop(0.55, 'rgba(255,107,26,0.35)'); g.addColorStop(1, 'rgba(255,107,26,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    if (selected) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(63,169,255,0.92)'); g.addColorStop(0.55, 'rgba(63,169,255,0.35)'); g.addColorStop(1, 'rgba(63,169,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
       ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 4, h); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(x, y + h - 1, w * 0.7, 1);
       const pulse = (t || performance.now() / 1000) * 6; ctx.fillStyle = '#ffffff'; ctx.beginPath(); const ax = x + w - 26 + Math.sin(pulse) * 2, ay = y + h / 2; ctx.moveTo(ax, ay - 6); ctx.lineTo(ax + 7, ay); ctx.lineTo(ax, ay + 6); ctx.closePath(); if (value == null) ctx.fill(); }
     else { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(x, y + h - 1, w, 1); }

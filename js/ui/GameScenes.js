@@ -21,7 +21,7 @@ DB.Scenes = DB.Scenes || {};
     draw(g, ctx) {
       const w = g.world, d = w.stage.data, k = Math.min(1, (g.t - this.t0) / 0.5); U.background(ctx, g.t); ctx.fillStyle = 'rgba(0,0,20,0.5)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
       ctx.save(); ctx.translate(W / 2, 250); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); ctx.globalAlpha = k;
-      U.text(ctx, `ETAPA ${g.stageIndex + 1}`, 0, -60, 70, ['#fff7b0', '#ff9a14'], 'center'); U.text(ctx, d.name, 0, 0, 40, '#ffffff', 'center'); U.plain(ctx, d.subtitle, 0, 36, 18, '#9fd0ff', 'center', true); ctx.restore();
+      U.text(ctx, `ETAPA ${g.stageIndex + 1}`, 0, -60, 70, ['#fff7b0', '#7cc6ff'], 'center'); U.text(ctx, d.name, 0, 0, 40, '#ffffff', 'center'); U.plain(ctx, d.subtitle, 0, 36, 18, '#9fd0ff', 'center', true); ctx.restore();
       for (let i = 0; i < g.list.length; i++) U.dragonBall(ctx, W / 2 - (g.list.length - 1) * 30 + i * 60, 360, i <= g.stageIndex ? 18 : 12, i + 1);
     }
   };
@@ -31,9 +31,9 @@ DB.Scenes = DB.Scenes || {};
     update(g) { if (g.t - this.t0 > 3.2 || (g.t - this.t0 > 0.8 && (DB.Input.wasPressed('confirm') || DB.Input.mouse.clicked))) g.nextStage(); },
     draw(g, ctx) {
       const w = g.world; w.draw(ctx); ctx.fillStyle = 'rgba(0,0,20,0.7)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
-      U.text(ctx, '¡ETAPA COMPLETADA!', W / 2, 130, 56, ['#fff7b0', '#ff9a14'], 'center'); U.panel(ctx, 280, 160, 400, 120, 0.8);
+      U.text(ctx, '¡ETAPA COMPLETADA!', W / 2, 130, 56, ['#fff7b0', '#7cc6ff'], 'center'); U.panel(ctx, 280, 160, 400, 120, 0.8);
       [['PUNTOS', w.score], ['ENEMIGOS DERROTADOS', w.kills], ['NIVEL', w.player.level]].forEach((r, i) => { U.plain(ctx, r[0], 310, 195 + i * 30, 16, '#9fd0ff', 'left', true); U.plain(ctx, String(r[1]), 650, 195 + i * 30, 18, '#fff', 'right', true); });
-      U.plain(ctx, `Siguiente: ${g.list[g.stageIndex + 1].title || DB.Stages[g.list[g.stageIndex + 1].stage].name}`, W / 2, 330, 18, '#ff8a3d', 'center', true); U.plain(ctx, 'Recuperas algo de vida y Ki', W / 2, 356, 14, '#9fd0ff', 'center');
+      U.plain(ctx, `Siguiente: ${g.list[g.stageIndex + 1].title || DB.Stages[g.list[g.stageIndex + 1].stage].name}`, W / 2, 330, 18, '#8fd0ff', 'center', true); U.plain(ctx, 'Recuperas algo de vida y Ki', W / 2, 356, 14, '#9fd0ff', 'center');
     }
   };
   DB.Scenes.paused = {
@@ -47,7 +47,7 @@ DB.Scenes = DB.Scenes || {};
     update(g) { this.menu.update(); if (DB.Input.wasPressed('pause')) g.go('playing', true); },
     draw(g, ctx) {
       g.world.draw(ctx); DB.HUD.draw(ctx, g.world); ctx.fillStyle = 'rgba(0,0,20,0.62)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
-      U.text(ctx, 'PAUSA', W / 2, 120, 64, ['#fff7b0', '#ff9a14'], 'center'); this.menu.draw(ctx, 280, 160, 400, 48, 10, g.t);
+      U.text(ctx, 'PAUSA', W / 2, 120, 64, ['#fff7b0', '#7cc6ff'], 'center'); this.menu.draw(ctx, 280, 160, 400, 48, 10, g.t);
     }
   };
   DB.Scenes.results = {
@@ -59,7 +59,7 @@ DB.Scenes = DB.Scenes || {};
     update(g) { if (g.t - this.t0 > 0.6) this.menu.update(); },
     draw(g, ctx) {
       const w = g.world, win = g.result.win; w.draw(ctx); ctx.fillStyle = 'rgba(0,0,20,0.72)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
-      U.text(ctx, w.mode === 'versus' ? (win ? '¡HAS GANADO!' : 'HAS PERDIDO') : win ? (w.mode === 'arcade' ? '¡CAMPAÑA COMPLETADA!' : '¡VICTORIA!') : w.mode === 'survival' ? 'FIN DE LA PARTIDA' : 'DERROTA', W / 2, 105, 70, win ? ['#fff7b0', '#ff9a14'] : ['#ffb0a0', '#e02a1a'], 'center');
+      U.text(ctx, w.mode === 'versus' ? (win ? '¡HAS GANADO!' : 'HAS PERDIDO') : win ? (w.mode === 'arcade' ? '¡CAMPAÑA COMPLETADA!' : '¡VICTORIA!') : w.mode === 'survival' ? 'FIN DE LA PARTIDA' : 'DERROTA', W / 2, 105, 70, win ? ['#fff7b0', '#7cc6ff'] : ['#ffb0a0', '#e02a1a'], 'center');
       U.panel(ctx, 280, 130, 400, 150, 0.8);
       const rows = w.mode === 'versus' ? [['RONDAS GANADAS', w.v.wins[0]], ['RONDAS DEL RIVAL', w.v.wins[1]], ['RIVAL', w.opp.character.name], ['DIFICULTAD', DB.Settings.difficultyName()], ['TIEMPO', Math.round(w.time) + ' s']] : [['PUNTOS', w.score], ['NIVEL', w.player.level], ['ENEMIGOS DERROTADOS', w.kills], ['COMBO MÁXIMO', w.combat.comboMax], w.mode === 'survival' ? ['OLEADA ALCANZADA', w.wave] : w.mode === 'arcade' ? ['ETAPA', `${w.stageIndex + 1}/${DB.Campaign.length}`] : ['TIEMPO', Math.round(w.time) + ' s']];
       rows.forEach((r, i) => { U.plain(ctx, r[0], 310, 160 + i * 26, 16, '#9fd0ff', 'left', true); U.plain(ctx, String(r[1]), 650, 160 + i * 26, 18, '#fff', 'right', true); });

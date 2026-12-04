@@ -369,7 +369,7 @@
     hurt: A([54, 55], { dur: [110, 130] }), down: hold([58]), death: hold([58]), guard: hold([20]),
     charge: A([63, 64], { fps: 9, loop: true }), blast: A([109, 110], { dur: [100, 300] }),
     scytheWind: hold([75]), scytheSlash: A([76, 77, 78], { dur: [90, 120, 260] }), scytheSpin: A([79, 80, 81], { dur: [90, 100, 240] }),
-    sphereRaise: A([66, 68, 69], { dur: [650, 650, 9999] }), sphereThrow: hold([109]),
+    sphereRaise: A([62, 64], { dur: [300, 9999] }), sphereThrow: hold([109]),
     blinkOut: A([25, 26, 27], { dur: [50, 50, 60] }), blinkIn: A([28, 29], { dur: [60, 80] }), taunt: hold([31]),
     transform: A([1, 2, 3, 4, 5, 6], { set: 'gblack_ssj', dur: [220, 200, 200, 180, 160, 400] })   // Black -> Super Saiyan (set gblack_ssj)
   };
@@ -380,7 +380,7 @@
     hurt: A([56, 57], { dur: [110, 130] }), down: hold([38]), death: hold([38]), guard: hold([22]),
     charge: A([30, 31, 32], { fps: 9, loop: true }), blast: A([62, 64], { dur: [100, 300] }),
     scytheWind: hold([73]), scytheSlash: A([75, 76, 77], { dur: [90, 120, 260] }), scytheSpin: A([78, 79, 80, 81], { dur: [80, 80, 90, 240] }), rushFlame: A([35, 36], { dur: [100, 9999] }),
-    sphereRaise: A([152, 153, 154], { dur: [650, 650, 9999] }), sphereThrow: hold([157]),
+    sphereRaise: hold([67]), sphereThrow: hold([62]),
     blinkOut: A([28, 29], { dur: [60, 70] }), blinkIn: A([29, 28], { dur: [60, 80] }), taunt: hold([6]),
     // Super Saiyan -> ROSE: la esfera se encoge, siluetas rojas y pelo rosa (sin fotogramas repetidos)
     transform: A([94, 95, 96, 97, 98, 99, 100, 101, 106, 107, 108, 109, 110, 111, 112], { dur: [180, 160, 140, 120, 110, 100, 100, 160, 180, 150, 150, 150, 160, 220, 420] })

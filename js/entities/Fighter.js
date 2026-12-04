@@ -26,7 +26,7 @@ DB.Fighter = class {
   get pas() { const P = DB.Passives && DB.Passives[this.character.id]; if (!P) return {}; return P[this.formId] || P.base || P[Object.keys(P)[0]] || {}; }
   recalc() {
     const f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1);
-    this.stats = { maxHp: Math.round(b.maxHp * (m.maxHp || 1) * lv * (this.hpMul || 1)), maxKi: b.maxKi, speed: b.speed * (m.speed || 1) * (bf.speed || 1) * (this.pas.speedMul || 1), strength: b.strength * (m.strength || 1) * lv * (bf.strength || 1),
+    this.stats = { maxHp: Math.round(b.maxHp * (m.maxHp || 1) * lv * (this.hpMul || 1)), maxKi: b.maxKi, speed: b.speed * (m.speed || 1) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1),
       defense: b.defense * (m.defense || 1) * (bf.defense || 1), kiRegen: b.kiRegen * (m.kiRegen || 1), hurtW: b.hurtW, hurtH: b.hurtH };
     if (this.hp != null) this.hp = Math.max(1, Math.round(this.stats.maxHp * ratio));
   }
@@ -61,7 +61,8 @@ DB.Fighter = class {
   skillAvailable(sk) { return !sk.requireAnim || !!this.form.anims[sk.requireAnim]; }
   // ---------- Bucle ----------
   update(dt, world) {
-    this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt; if (this.heavyCd > 0) this.heavyCd -= dt; if (this.burstCd > 0) this.burstCd -= dt;
+    this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt; if (this.heavyCd > 0) this.heavyCd -= dt; if (this.sparkCd > 0 && !(this.sparkT > 0)) this.sparkCd -= dt; if (this.deflectT > 0) this.deflectT -= dt;
+    if (this.sparkT > 0) { this.sparkT -= dt; this.auraT = Math.max(this.auraT, 0.3); this.auraColor = '255,215,80'; if (this.sparkT <= 0) { this.sparkT = 0; this.recalc(); } } if (this.burstCd > 0) this.burstCd -= dt;
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
@@ -128,6 +129,7 @@ DB.Fighter = class {
     if (this.flying && it.jump) { this.land(); return; }
     if (it.transform && this.tryTransform(world)) return;
     if (it.attack) { this.startAttack(0); return; }
+    if (it.heavy) this.deflectT = 0.22;   // H justo antes de que llegue una bola de Ki = DESVIARLA
     if (it.heavy && this.heavyAttack(world)) return;
     if (it.grab && this.tryGrab(world)) return;
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return; }
@@ -236,8 +238,9 @@ DB.Fighter = class {
   startSkill(slot, world) {
     const sk = this.skillFor(slot); if (!sk) return false;
     if (!this.skillAvailable(sk)) { world.notify('NO DISPONIBLE EN ESTA FORMA', this); return false; }
-    if (this.ki < Math.round(sk.cost * (this.pas.costMul || 1))) { world.notify('KI INSUFICIENTE', this); return false; }
-    this.ki -= Math.round(sk.cost * (this.pas.costMul || 1)); this.currentSkill = sk; this.castIdx = -1;
+    const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1);
+    if (this.ki < Math.round(sk.cost * costK)) { world.notify('KI INSUFICIENTE', this); return false; }
+    this.ki -= Math.round(sk.cost * costK); this.currentSkill = sk; this.castIdx = -1;
     this.aim = null; if (world.arena) { const foe = world.player === this ? world.opp : world.player; if (foe && foe.alive && !foe.ringOut) { this.facing = foe.x >= this.x ? 1 : -1; this.aim = { x: foe.x, y: foe.y, z: foe.z + foe.stats.hurtH * 0.5 }; } }   /* 1 VS 1: la técnica apunta a donde está el rival AL PULSAR (se puede esquivar moviéndose) */ if (sk.invuln) this.invuln = Math.max(this.invuln, sk.invuln);
     this.setState('cast'); this.updateCast(0, world); return true;
   }
@@ -297,10 +300,17 @@ DB.Fighter = class {
     if (this.ki < 20) return false; this.ki -= 20; this.setState('cast'); this.currentSkill = { type: 'buff', timeline: [{ t: 0.35, end: true }] }; this.castIdx = -1; this.play(this.form.anims.blast ? 'blast' : 'charge', true);
     world.combat.aoe(this, this.x, { damage: 16, radius: 170, depth: 70, knockback: 380, stun: 0.5, hitstop: 0.06, shake: 4 }, true); this.invuln = Math.max(this.invuln, 0.3); return true;
   }
+  /** MODO SPARKING (como en Budokai Tenkaichi): con el Ki lleno, seguir cargando desata 9 s de poder: +15% de fuerza, +12% de velocidad, técnicas a mitad de Ki, superarmadura ligera y aura dorada. */
+  startSparking(world) {
+    this.sparkT = 9; this.sparkHold = 0; this.sparkCd = 6; this.recalc(); this.invuln = Math.max(this.invuln, 0.4); this.toIdle();
+    const y = this.y - this.z - this.stats.hurtH * 0.5; world.effects.shockwave(this.x, y, 220, '255,220,90'); world.effects.shockwave(this.x, y, 140, '255,255,255'); world.effects.flash(0.3, '255,240,190'); world.cameraShake(8);
+    if (world.effects.kiBoom) world.effects.kiBoom(this.x, y, 50, '255,215,80'); world.effects.popup(this.x, y - this.stats.hurtH * 0.7, '¡SPARKING!', '#ffd23c', 30); DB.Audio.play('transform'); if (world.arena) world.arena.punch = Math.max(world.arena.punch || 0, 0.12);
+  }
   updateCharge(dt, world) {
     if (this.intent.attack && this.kiBurst(world)) return;
     if (!this.intent.charge) { this.toIdle(); return; }                    // solo termina al soltar la tecla (aunque el Ki esté lleno, por estética)
     this.ki = Math.min(this.stats.maxKi, this.ki + 35 * dt);
+    if (this.ki >= this.stats.maxKi - 0.5 && !(this.sparkT > 0) && !(this.sparkCd > 0)) { this.sparkHold = (this.sparkHold || 0) + dt; if (this.sparkHold > 0.7) { this.startSparking(world); return; } } else this.sparkHold = 0;   // seguir cargando con el Ki lleno = ¡SPARKING!
     if (this.sfxT <= 0) { this.sfxT = 0.28; DB.Audio.play('charge'); }
     const ca = this.form.anims.chargeAura || (this.form.aura && this.form.aura.color); if (ca) { this.auraT = 0.3; this.auraColor = ca; }   // aura del motor mientras carga (color de la forma)
     if (Math.random() < 0.5) world.effects.energy(this.x, this.y, 70, 150, ca ? `rgb(${ca})` : (this.formId === 'base' ? '#9fd0ff' : '#ffe27a'));

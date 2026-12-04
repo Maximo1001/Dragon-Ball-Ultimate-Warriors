@@ -4,7 +4,28 @@
      bolas  → orb, small (ráfagas), comet (teledirigidas), sphere (esferas gigantes), disc (Kienzan), needle (rayo mortal / puño), hakai
    tier 0 = rápido, 1 = normal, 2 = SUPER (el doble de grande y espectacular: destellos, temblor, polvo, ondas en la cabeza).
    El cuerpo del rayo es un degradado transversal suave: blanco ardiente en el centro que se difumina hacia arriba y hacia abajo (sin líneas internas). */
+/* Colores canónicos (anime) de cada técnica en el 1 VS 1. Si la técnica no está aquí, se usa el color del Ki del personaje / de su forma. */
+DB.KiFx_CANON = {
+  kamehameha: '70,160,255', kameQuick: '70,160,255', instantKame: '70,160,255', superKame: '60,150,255', blueKame: '70,170,255', blueSuper: '60,160,255', godKame: '80,170,255', godSuperKame: '80,160,255',
+  uiKame: '170,215,255', beastKame: '120,190,255', beastFinal: '150,210,255', kaiokenKame: '90,150,255', vegitoWave: '70,160,255', vegitoFinal: '70,160,255', vegitoWaveS: '70,160,255', vegitoFinalS: '70,160,255',
+  vegitoWave2: '70,160,255', vegitoFinal2: '70,160,255', vegitoWaveB: '70,170,255', vegitoFinalB: '70,170,255', cellKame: '70,160,255', perfectKame: '70,160,255', solarKame: '80,170,255', ggBigBang: '90,180,255', ggWave: '90,180,255',
+  gueKame: '190,80,255', vueKame: '180,90,255', vueEgoKame: '190,80,255', ruiKame: '230,50,140',
+  galick: '160,80,255', galickMax: '160,80,255', galickBlue: '150,90,255', ueGalick: '200,70,255', finalFlash: '255,225,70', ueFlash: '255,210,90',
+  makankosappo: '255,230,110', orangeCannon: '255,200,90', piccoloWave: '240,230,120', orangeWave: '255,150,50', buuBeam: '255,110,190', zamBeam: '255,100,180', moroWave: '160,90,230',
+  calamityBlaster: '220,90,170', keflaBeam: '140,255,90', doubleSunday: '190,90,255', riotJavelin: '110,170,255', riotJavelinS: '255,220,90', hellFlash: '255,205,80', hellFlashMax: '255,200,70', a17Wave: '110,230,140', powerBlitz: '255,215,100',
+  hakai: '170,80,255', deathBeam: '230,90,255', cellDeath: '230,90,255', kienzan: '255,240,130', a18Disc: '255,240,130', eraserCannon: '110,255,100', eraserCannonL: '110,255,100', godEraser: '255,70,120',
+  ggStardust: '240,245,255', roseSphere: '255,90,180', planetBurst: '255,110,190', zamBurst: '255,100,180', spiritCannon: '110,170,255', spiritCannonS: '255,220,90', saturdayCrush: '190,90,255', blueSphere: '80,180,255',
+  gueSphere: '190,80,255', gueDestruction: '190,80,255', rocketPunch: '255,150,60', brolyMeteor: '120,255,110'
+};
+DB.KiFx_CHAR = { goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
+  gogeta: '110,190,255', kefla: '150,255,100', hit: '190,120,255', bfreezer: '220,90,255', moro: '170,100,240', superbuu: '255,120,200', kidbuu: '255,120,200', bills: '190,110,255', cell: '130,230,100', a16: '255,210,90', a17: '120,240,150', a18: '255,220,110', raditz: '190,90,255', turles: '200,90,180' };
+DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
+  'gokublack.ssj': '255,220,90', 'gokublack.rose': '255,90,180', 'gokublack.rui': '255,90,180', 'broly.lssj': '120,255,110', 'broly.god': '255,80,130', 'vegito.ssj': '255,220,90', 'vegito.ssj2': '255,220,90', 'vegito.blue': '80,180,255', 'vegito.ue': '190,90,255',
+  'gogeta.blue': '80,180,255', 'gohan.beast': '230,230,255', 'piccolo.orange': '255,150,50', 'bardock.ssj': '255,220,90', 'cell.perfect': '130,230,100' };
 DB.KiFx = {
+  /** Color de una técnica con sentido en el anime: técnica concreta → forma → personaje → aura. */
+  colorFor(sk, f) { return DB.KiFx_CANON[sk.id] || (f && (DB.KiFx_FORM[f.character.id + '.' + f.formId] || DB.KiFx_CHAR[f.character.id])) || (f && f.auraColor) || '150,210,255'; },
+
   beamStyle(sk) {
     const n = (sk.name || '').toUpperCase(), cost = sk.cost || 40, tier = cost >= 60 ? 2 : cost <= 30 ? 0 : 1;
     let kind = 'kame';
@@ -26,7 +47,7 @@ DB.KiFx = {
     else if (big || /ESFERA|CAÑÓN|BOLA DE|STARDUST|SATURDAY|ERASER|ESPÍRITU/.test(n)) kind = 'sphere';
     else if (/RÁFAGA|LLUVIA/.test(n) || sk.spread) kind = 'small';
     else if (/COMETA|TELEDIRIGIDO/.test(n) || sk.homing) kind = 'comet';
-    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'small' ? 13 : kind === 'needle' ? 14 : kind === 'disc' ? 26 : kind === 'comet' ? 26 : 23;
+    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'small' ? 15 : kind === 'needle' ? 14 : kind === 'disc' ? 26 : kind === 'comet' ? 28 : 25;
     return { kind, r, tier: kind === 'sphere' || kind === 'hakai' ? 2 : kind === 'small' ? 0 : 1 };
   },
   /** Rejilla de paradas de un degradado transversal: blanco en el centro → pálido → claro → saturado → borde oscuro transparente. */
@@ -122,6 +143,7 @@ DB.KiFx = {
     if (st.kind === 'hakai') { g.addColorStop(0, 'rgba(20,0,30,1)'); g.addColorStop(0.5, `rgba(${P.deep},1)`); g.addColorStop(0.72, `rgba(${P.sat},1)`); g.addColorStop(0.85, `rgba(${P.pale},0.9)`); g.addColorStop(1, `rgba(${P.sat},0)`); }
     else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${P.pale},1)`); g.addColorStop(0.55, `rgba(${P.light},0.97)`); g.addColorStop(0.75, `rgba(${P.sat},0.95)`); g.addColorStop(0.88, `rgba(${P.deep},0.5)`); g.addColorStop(1, `rgba(${P.deep},0)`); }
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.35, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = `rgba(${P.deep},0.55)`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, R * 1.02, 0, 6.283); ctx.stroke(); ctx.strokeStyle = `rgba(${P.pale},0.9)`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, R * 0.92, -2.4, -0.6); ctx.stroke();   // contorno: se lee bien sobre el suelo claro
     if (st.kind === 'sphere') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const a = t * (3 + i) + i * 1.6, bx = Math.cos(a) * R * 0.45, by = Math.sin(a * 1.3) * R * 0.4, bg = ctx.createRadialGradient(bx, by, 0, bx, by, R * 0.55);   // turbulencia interior
       bg.addColorStop(0, `rgba(${P.pale},0.35)`); bg.addColorStop(1, `rgba(${P.pale},0)`); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, R * 0.55, 0, 6.283); ctx.fill(); } ctx.restore(); }
     { const pk = (t * 3.2) % 1; ctx.strokeStyle = `rgba(${P.light},${(1 - pk) * 0.7})`; ctx.lineWidth = 2.5 * (1 - pk) + 0.5; ctx.beginPath(); ctx.arc(0, 0, R * (1.1 + pk * 1.3), 0, 6.283); ctx.stroke(); }   // pulso
@@ -146,7 +168,7 @@ DB.KiFx = {
   },
   /** Color de una técnica (rayo procedural, orbe o tinte de su sprite). */
   skillColor(sk, f) {
-    if (sk._kc) return sk._kc; if (sk.proc) return (sk._kc = sk.proc.c); if (sk.orb) return (sk._kc = sk.orb.c);
+    return this.colorFor(sk, f);
     const map = sk.sprite || {}, k0 = map[f.form.spriteSet] ? f.form.spriteSet : Object.keys(map)[0], P = k0 && map[k0], fr = P && DB.Assets.frame(P.set || k0, P.tile || P.head);
     return fr ? (sk._kc = DB.Beam.tint(fr)) : (f.auraColor || '150,210,255');
   },

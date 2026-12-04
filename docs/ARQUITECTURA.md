@@ -119,3 +119,11 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **Vida**: en el 1 VS 1 el jugador tiene ×2,1 y la CPU ×1,6–2,4 según dificultad; en los modos de campaña el jugador tiene ×1,3.
 - **Efectos**: bola de energía que se carga en las manos antes de cada rayo (1 VS 1), humo en las explosiones, estelas al esquivar/embestir, respiración y paso en los sprites.
 - **Menús**: tema de consola (fondo desenfocado con rayos de luz y brasas, botones de barra de luz, paneles de cristal con escuadras). El HUD de campaña usa la misma placa que el 1 VS 1 (`DB.HUD.plate`).
+
+## Revisión: equilibrio, colores canónicos, Sparking y nueva interfaz
+- **Equilibrio** (final de `skillsNew.js`): rayos ≈ coste × 2,3 de daño total, esferas ≤ coste × 1,45, bolas grandes ≤ coste, estallidos ≤ coste × 1,5.
+- **Colores canónicos** en el 1 VS 1 (`DB.KiFx_CANON` / `_FORM` / `_CHAR` en `KiFx.js`): Kamehameha azul, Galick Gun morado, Final Flash amarillo, Makankosappo amarillo, Kamehameha Negro rosa, etc.
+- **SPARKING** (`Fighter.startSparking`): con el Ki lleno, seguir cargando 0,7 s. **Desvío** de bolas de Ki con H en el momento justo (`Combat.projectileHit`). La CPU usa ambos.
+- **HUD de lucha** (VersusHUD): retratos hexagonales, barras de vida largas hasta el cronómetro, Ki en 5 niveles; jugador azul, rival rojo. Botones táctiles de cristal con iconos vectoriales (`Touch.icon`).
+- **Arena**: baldosas en dos tonos, borde de piedra, círculo central de losas azuladas con emblema, canto más grueso con hiladas y luz por profundidad.
+- Sprites corregidos: Piccolo Naranja (carga, salto/vuelo, disparos), Goku Black (Esfera del Juicio sin Zamasu), Black Rosé UI (carga y Kamehameha).

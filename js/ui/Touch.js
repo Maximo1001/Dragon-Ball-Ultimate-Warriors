@@ -67,21 +67,49 @@ DB.Touch = {
   draw(ctx, world) {
     if (!this.inGame() || !this.visible() || !world) return; this.place(); const p = world.player; ctx.save(); ctx.translate(-DB.Config.OX, 0);
     const ring = (x, y, r, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke(); };
-    if (this.stick) { const s = this.stick; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(s.cx, s.cy, 56, 0, 6.283); ctx.fill(); ring(s.cx, s.cy, 56, 2, 'rgba(255,255,255,0.35)'); ctx.fillStyle = 'rgba(255,210,60,0.6)'; ctx.beginPath(); ctx.arc(s.cx + s.dx, s.cy + s.dy, 22, 0, 6.283); ctx.fill(); ring(s.cx + s.dx, s.cy + s.dy, 22, 2, 'rgba(255,255,255,0.7)'); }
+    if (this.stick) { const s = this.stick; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(s.cx, s.cy, 56, 0, 6.283); ctx.fill(); ring(s.cx, s.cy, 56, 2, 'rgba(255,255,255,0.35)'); ctx.fillStyle = 'rgba(140,200,255,0.65)'; ctx.beginPath(); ctx.arc(s.cx + s.dx, s.cy + s.dy, 22, 0, 6.283); ctx.fill(); ring(s.cx + s.dx, s.cy + s.dy, 22, 2, 'rgba(255,255,255,0.7)'); }
     else { ctx.globalAlpha = 0.5; ring(92, 440, 46, 2, 'rgba(255,255,255,0.22)'); ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(92, 440); ctx.rotate(i * Math.PI / 2); ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(26, -6); ctx.lineTo(26, 6); ctx.fill(); ctx.restore(); } ctx.globalAlpha = 1; }
     for (const b of this.buttons) {
-      let cost = 0, ok = true;
-      if (b.slot) { const sk = p.skillFor(b.slot); cost = sk ? sk.cost : 0; ok = !!sk && p.skillAvailable(sk) && p.ki >= cost; }
+      let cost = 0, ok = true, sk = null;
+      if (b.slot) { sk = p.skillFor(b.slot); cost = sk ? Math.round(sk.cost * (p.sparkT > 0 ? 0.5 : 1)) : 0; ok = !!sk && p.skillAvailable(sk) && p.ki >= cost; }
       if (b.id === 'transform') ok = !!p.form.next || p.canRevert;
-      const down = this.pressed.has(b.code), col = { attack: ['#ff9a4a', '#c0281a'], jump: ['#7ac0ff', '#1a4ad0'], guard: ['#8fe89a', '#1a7a3a'], heavy: ['#ff8a8a', '#a01830'], grab: ['#ffd88a', '#9a5a10'], dash: ['#8fefff', '#1a7aa0'], ultimate: ['#ffe680', '#e07a10'], charge: ['#d2b0ff', '#5a2ab0'], transform: ['#ffb0dc', '#b02a7a'], pause: ['#cfd6ff', '#30386a'] }[b.id] || ['#a8bcff', '#2a3a9a'], r = b.r * (down ? 0.92 : 1);
-      ctx.globalAlpha = ok ? (down ? 0.95 : 0.62) : 0.28;
-      ctx.fillStyle = down ? col[1] : 'rgba(10,12,18,0.62)'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill(); ring(b.x, b.y, r - 1, down ? 3 : 2.2, col[0]);   // estilo del tema: disco oscuro con anillo de color
-      if (cost) { const k = Math.min(1, p.ki / cost); ctx.strokeStyle = k >= 1 ? 'rgba(110,220,255,0.95)' : 'rgba(110,220,255,0.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, r + 4, -Math.PI / 2, -Math.PI / 2 + k * 6.283); ctx.stroke(); }
-      if (b.id === 'ultimate' && ok) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ring(b.x, b.y, r + 7 + Math.sin(performance.now() / 160) * 1.5, 2, 'rgba(255,230,120,0.7)'); ctx.restore(); }
-      const lab = b.id === 'jump' && world.arena && (p.flying || p.state === 'jump') ? (p.flying ? '▼' : '✈') : b.label;
-      ctx.globalAlpha = ok ? 0.95 : 0.4; DB.UI.text(ctx, lab, b.x, b.y + r * 0.34, r * (lab.length > 1 ? 0.72 : 0.92), '#ffffff', 'center', 'rgba(0,0,30,0.9)', 3);
+      const down = this.pressed.has(b.code), r = b.r * (down ? 0.93 : 1), col = { attack: '255,255,255', heavy: '255,90,110', grab: '255,200,90', dash: '120,220,255', guard: '110,170,255', jump: '170,210,255', charge: '120,230,255', transform: '255,215,80', ultimate: '255,215,80', pause: '200,200,210' }[b.id] || '120,200,255';
+      ctx.globalAlpha = ok ? 1 : 0.4;
+      const g = ctx.createRadialGradient(b.x - r * 0.3, b.y - r * 0.4, r * 0.1, b.x, b.y, r); g.addColorStop(0, down ? `rgba(${col},0.55)` : 'rgba(255,255,255,0.16)'); g.addColorStop(1, down ? `rgba(${col},0.25)` : 'rgba(8,12,22,0.55)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill(); ring(b.x, b.y, r - 1, down ? 2.5 : 1.6, `rgba(${col},${down ? 1 : 0.75})`);
+      if (cost) { const k = Math.min(1, p.ki / cost); ctx.strokeStyle = k >= 1 ? 'rgba(120,225,255,0.95)' : 'rgba(120,225,255,0.4)'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(b.x, b.y, r + 4, -Math.PI / 2, -Math.PI / 2 + k * 6.283); ctx.stroke(); }
+      if ((b.id === 'ultimate' && ok) || (b.id === 'charge' && p.sparkT > 0)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ring(b.x, b.y, r + 8 + Math.sin(performance.now() / 160) * 1.5, 2, 'rgba(255,225,110,0.75)'); ctx.restore(); }
+      const icon = b.id === 'jump' && world.arena && (p.flying || p.state === 'jump') ? (p.flying ? 'land' : 'fly') : b.slot ? this.skillIcon(sk) : b.id;
+      ctx.save(); ctx.translate(b.x, b.y - (b.slot ? r * 0.12 : 0)); this.icon(ctx, icon, r * (b.slot ? 0.42 : 0.5)); ctx.restore();
+      if (b.slot && sk) { const nm = (sk.name || '').split(' ')[0].slice(0, 9); ctx.font = `700 ${Math.max(8, Math.round(r * 0.3))}px ${DB.UI.FONT}`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(nm, b.x, b.y + r * 0.62); }
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+  },
+  /** Icono de la técnica de una ranura según su tipo. */
+  skillIcon(sk) { if (!sk) return 'orb'; if (sk.type === 'beam') return 'beam'; if (sk.type === 'genki') return 'sphere'; if (sk.type === 'nova' || sk.aoe && sk.type !== 'projectile') return 'burst'; if (sk.type === 'teleport' || sk.blink) return 'vanish'; if (sk.type === 'melee' || sk.type === 'rush' || sk.type === 'dash') return 'slash'; return 'orb'; },
+  /** Iconos vectoriales blancos (centrados en 0,0, tamaño s). */
+  icon(ctx, id, s) {
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(2, s * 0.16); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; const P = (pts, fill) => { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x * s, y * s) : ctx.moveTo(x * s, y * s)); if (fill) { ctx.closePath(); ctx.fill(); } else ctx.stroke(); };
+    const fist = () => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(-0.7 * s, -0.55 * s, 1.3 * s, 1.1 * s, 0.25 * s); else ctx.rect(-0.7 * s, -0.55 * s, 1.3 * s, 1.1 * s); ctx.fill(); ctx.strokeStyle = 'rgba(10,14,24,0.8)'; ctx.lineWidth = Math.max(1.5, s * 0.1); for (const y of [-0.18, 0.18]) P([[-0.45, y], [0.45, y]]); P([[-0.1, -0.55], [-0.1, 0.55]]); ctx.strokeStyle = '#ffffff'; };
+    switch (id) {
+      case 'attack': fist(); break;
+      case 'heavy': ctx.save(); ctx.scale(0.8, 0.8); ctx.translate(-0.2 * s, 0); fist(); ctx.restore(); ctx.lineWidth = Math.max(2, s * 0.13); for (const a of [-0.6, 0, 0.6]) P([[0.55 + Math.cos(a) * 0.25, Math.sin(a) * 0.25], [0.55 + Math.cos(a) * 0.7, Math.sin(a) * 0.7]]); break;
+      case 'grab': ctx.beginPath(); ctx.arc(0, 0.25 * s, 0.42 * s, 0, 6.283); ctx.fill(); for (const x of [-0.36, -0.12, 0.12, 0.36]) P([[x, 0], [x * 1.1, -0.7]]); P([[-0.4, 0.2], [-0.8, -0.2]]); break;
+      case 'dash': for (const x of [-0.45, 0.1]) P([[x, -0.55], [x + 0.4, 0], [x, 0.55]]); break;
+      case 'guard': P([[0, -0.75], [0.6, -0.5], [0.55, 0.15], [0, 0.75], [-0.55, 0.15], [-0.6, -0.5]], true); break;
+      case 'jump': case 'fly': P([[-0.5, 0.15], [0, -0.45], [0.5, 0.15]]); P([[0, -0.45], [0, 0.65]]); if (id === 'fly') { P([[-0.75, 0.55], [-0.35, 0.35]]); P([[0.75, 0.55], [0.35, 0.35]]); } break;
+      case 'land': P([[-0.5, -0.15], [0, 0.45], [0.5, -0.15]]); P([[0, 0.45], [0, -0.65]]); break;
+      case 'charge': P([[0, -0.8], [0.45, -0.05], [0.25, 0.55], [-0.25, 0.55], [-0.45, -0.05]], true); ctx.fillStyle = 'rgba(10,14,24,0.6)'; P([[0, -0.2], [0.18, 0.15], [0, 0.42], [-0.18, 0.15]], true); break;
+      case 'transform': P([[0.15, -0.85], [-0.45, 0.1], [-0.02, 0.1], [-0.2, 0.85], [0.45, -0.15], [0.03, -0.15]], true); break;
+      case 'pause': ctx.fillRect(-0.4 * s, -0.5 * s, 0.28 * s, s); ctx.fillRect(0.12 * s, -0.5 * s, 0.28 * s, s); break;
+      case 'orb': { const g = ctx.createRadialGradient(-0.15 * s, -0.15 * s, 0, 0, 0, 0.6 * s); g.addColorStop(0, '#ffffff'); g.addColorStop(1, 'rgba(120,220,255,0.9)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 0.5 * s, 0, 6.283); ctx.fill(); ctx.globalAlpha *= 0.6; P([[-0.6, 0.3], [-1, 0.5]]); P([[-0.6, -0.1], [-1.05, -0.1]]); ctx.globalAlpha = 1; break; }
+      case 'beam': ctx.beginPath(); ctx.arc(-0.55 * s, 0, 0.32 * s, 0, 6.283); ctx.fill(); ctx.fillRect(-0.55 * s, -0.18 * s, 1.35 * s, 0.36 * s); ctx.beginPath(); ctx.arc(0.8 * s, 0, 0.28 * s, 0, 6.283); ctx.fill(); break;
+      case 'sphere': ctx.beginPath(); ctx.arc(0, -0.15 * s, 0.6 * s, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(10,14,24,0.6)'; ctx.beginPath(); ctx.arc(-0.15 * s, -0.3 * s, 0.18 * s, 0, 6.283); ctx.fill(); break;
+      case 'burst': for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; P([[Math.cos(a) * 0.3, Math.sin(a) * 0.3], [Math.cos(a) * 0.8, Math.sin(a) * 0.8]]); } ctx.beginPath(); ctx.arc(0, 0, 0.22 * s, 0, 6.283); ctx.fill(); break;
+      case 'vanish': for (let i = 0; i < 3; i++) { ctx.globalAlpha = 0.35 + i * 0.3; ctx.beginPath(); ctx.arc((i - 1) * 0.35 * s, 0, 0.3 * s, 0, 6.283); ctx.fill(); } ctx.globalAlpha = 1; break;
+      case 'slash': ctx.beginPath(); ctx.arc(-0.3 * s, 0.4 * s, 0.9 * s, -1.3, -0.1); ctx.stroke(); P([[0.35, -0.55], [0.6, -0.15]]); break;
+      default: ctx.beginPath(); ctx.arc(0, 0, 0.4 * s, 0, 6.283); ctx.fill();
+    }
   }
 };

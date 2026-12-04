@@ -111,18 +111,37 @@ DB.Arena3D = class {
   }
   drawPlatform(ctx) {
     this.drawDebris(ctx, false);
-    const TH = 70;   // grosor de la plataforma
+    const TH = 110;   // grosor de la plataforma (se ve más volumétrica)
     // canto (parte frontal visible) en dos tonos
     ctx.fillStyle = '#6f6656'; ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 1, 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 36; i >= 0; i--) { const [x, y] = this.ring(i / 36 * Math.PI, 0.97, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(40,34,26,0.35)'; ctx.lineWidth = 1.2; for (const zz of [-TH * 0.33, -TH * 0.66]) { ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 0.99 - 0.02 * (-zz / TH), zz); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }   // hiladas de piedra
     ctx.strokeStyle = 'rgba(40,34,26,0.5)'; ctx.lineWidth = 1.5; for (let i = 1; i < 18; i++) { const a = i / 18 * Math.PI, [x1, y1] = this.ring(a, 1, 0), [x2, y2] = this.ring(a, 0.97, -TH); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
     ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 0.985, -TH * 0.55); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 36; i >= 0; i--) { const [x, y] = this.ring(i / 36 * Math.PI, 0.97, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
-    // superficie
-    const [, yFar] = this.ring(-Math.PI / 2, 1), [, yNear] = this.ring(Math.PI / 2, 1), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#bdb59b'); g.addColorStop(1, '#ddd5bb');
+    // superficie: baldosas en perspectiva con dos tonos, sombreado por profundidad, borde de piedra y un CÍRCULO CENTRAL de losas azuladas
+    const [, yFar] = this.ring(-Math.PI / 2, 1), [, yNear] = this.ring(Math.PI / 2, 1), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#a39b84'); g.addColorStop(1, '#ddd5bb');
     this.path(ctx, 1, 0); ctx.fillStyle = g; ctx.fill();
     ctx.save(); this.path(ctx, 1, 0); ctx.clip();
-    ctx.strokeStyle = 'rgba(92,82,62,0.38)'; ctx.lineWidth = 1.2;   // losas en perspectiva
-    for (let x = this.cx - this.rx; x <= this.cx + this.rx; x += 70) { const [a, b] = this.proj(x, this.cy - this.ry, 0), [c, d] = this.proj(x, this.cy + this.ry, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
-    for (let y = this.cy - this.ry; y <= this.cy + this.ry; y += 50) { const [a, b] = this.proj(this.cx - this.rx, y, 0), [c, d] = this.proj(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    const TW = 100, TD = 70, quad = (x0, y0, x1, y1) => { const a = this.proj(x0, y0, 0), b = this.proj(x1, y0, 0), c = this.proj(x1, y1, 0), d = this.proj(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
+    const xL = this.camX - DB.Config.VIEW_W / Math.max(0.3, this.sc(this.cy - this.ry)) / 2 - TW, xR = this.camX + DB.Config.VIEW_W / Math.max(0.3, this.sc(this.cy - this.ry)) / 2 + TW;
+    for (let y = this.cy - this.ry, j = 0; y < this.cy + this.ry; y += TD, j++) for (let x = Math.floor((Math.max(this.cx - this.rx, xL) - this.cx) / TW) * TW + this.cx, i = 0; x < Math.min(this.cx + this.rx, xR); x += TW, i++) {
+      const ii = Math.round((x - this.cx) / TW), v = DB.Stage.n(ii * 7 + j * 13, 3); if ((ii + j) % 2 === 0 || v > 0.8) { quad(x + 2, y + 2, x + TW - 2, y + TD - 2); ctx.fillStyle = (ii + j) % 2 === 0 ? `rgba(255,250,235,${0.10 + v * 0.06})` : `rgba(80,70,50,${0.06 + v * 0.05})`; ctx.fill(); } }
+    ctx.strokeStyle = 'rgba(92,82,62,0.42)'; ctx.lineWidth = 1.2;   // juntas
+    for (let x = this.cx - this.rx; x <= this.cx + this.rx; x += TW) { if (x < xL || x > xR) continue; const [a, b] = this.proj(x, this.cy - this.ry, 0), [c, d] = this.proj(x, this.cy + this.ry, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    for (let y = this.cy - this.ry; y <= this.cy + this.ry; y += TD) { const [a, b] = this.proj(this.cx - this.rx, y, 0), [c, d] = this.proj(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    // borde de piedra más oscuro
+    ctx.lineWidth = 1; this.path(ctx, 1, 0); for (let i = 72; i >= 0; i--) { const [x, y] = this.ring(i / 72 * 6.2832, 0.93, 0); ctx.lineTo(x, y); } ctx.fillStyle = 'rgba(70,60,45,0.28)'; ctx.fill('evenodd');
+    ctx.strokeStyle = 'rgba(255,250,230,0.35)'; this.path(ctx, 0.93, 0); ctx.stroke();
+    for (let i = 0; i < 48; i++) { const a = i / 48 * 6.2832, [x1, y1] = this.ring(a, 0.93, 0), [x2, y2] = this.ring(a, 1, 0); ctx.strokeStyle = 'rgba(60,52,38,0.35)'; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    // círculo central: anillo de losas azul pizarra alternas + disco interior claro + emblema
+    const K1 = 0.38, K0 = 0.16, N = 20;
+    for (let i = 0; i < N; i++) { const a0 = i / N * 6.2832, a1 = (i + 1) / N * 6.2832; ctx.beginPath(); for (let k = 0; k <= 4; k++) { const [x, y] = this.ring(a0 + (a1 - a0) * k / 4, K1, 0); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let k = 4; k >= 0; k--) { const [x, y] = this.ring(a0 + (a1 - a0) * k / 4, K0, 0); ctx.lineTo(x, y); } ctx.closePath();
+      ctx.fillStyle = i % 2 ? '#7f93ad' : '#6d819c'; ctx.fill(); ctx.strokeStyle = 'rgba(30,40,60,0.45)'; ctx.stroke(); }
+    this.path(ctx, K0, 0, 48); ctx.fillStyle = '#d9dfe8'; ctx.fill(); ctx.strokeStyle = 'rgba(40,50,70,0.5)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.5; this.path(ctx, K1, 0, 60); ctx.stroke(); ctx.strokeStyle = 'rgba(30,40,60,0.6)'; ctx.lineWidth = 1.5; this.path(ctx, K1 + 0.012, 0, 60); ctx.stroke();
+    { const [ex, ey, es] = this.proj(this.cx, this.cy, 0); ctx.save(); ctx.translate(ex, ey); ctx.scale(1, this.ry * 0.42 / this.rx * 2.2); ctx.fillStyle = 'rgba(70,95,130,0.32)';   // estrella de cuatro puntas grabada
+      ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = (i % 2 ? 0.018 : 0.07) * this.rx * es; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+    // luz: zona lejana en sombra y un brillo diagonal que da volumen
+    const lg = ctx.createLinearGradient(0, yFar, 0, yNear); lg.addColorStop(0, 'rgba(20,24,40,0.28)'); lg.addColorStop(0.45, 'rgba(20,24,40,0)'); lg.addColorStop(1, 'rgba(255,245,220,0.08)'); ctx.fillStyle = lg; ctx.fillRect(0, yFar - 10, DB.Config.VIEW_W, yNear - yFar + 20);
     ctx.strokeStyle = 'rgba(70,60,44,0.55)'; ctx.lineWidth = 2;   // grietas del combate
     for (const k of this.cracks) { ctx.beginPath(); let x = k.x, y = k.y, a = k.a; let [px, py] = this.proj(x, y, 0); ctx.moveTo(px, py); for (let j = 0; j < 4; j++) { a += (DB.Stage.n(j, k.l) - 0.5) * 1.4; x += Math.cos(a) * k.l / 4; y += Math.sin(a) * k.l / 8; [px, py] = this.proj(x, y, 0); ctx.lineTo(px, py); } ctx.stroke(); }
     ctx.restore();
@@ -220,11 +239,11 @@ DB.Arena3D = class {
     if (w.vClashText && (w.vClashText.t -= 1 / 60) > 0) U.text(ctx, w.vClashText.text, W / 2, 200, 46, ['#fff7b0', '#ff9a14'], 'center');
     const c = this.clash; if (!c) return;
     const oy = w.practice ? 70 : 0, bw = 460, bx = (W - bw) / 2, by = 150 + oy, mid = bx + bw / 2 + c.power * bw / 2;
-    U.text(ctx, '¡CHOQUE DE ENERGÍA!', W / 2, 128 + oy, 34, ['#ffffff', '#ff8a3d'], 'center');
+    U.text(ctx, '¡CHOQUE DE ENERGÍA!', W / 2, 128 + oy, 34, ['#ffffff', '#8fd0ff'], 'center');
     ctx.fillStyle = 'rgba(0,0,20,0.7)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 26);
     const gl = ctx.createLinearGradient(bx, 0, mid, 0); gl.addColorStop(0, '#2a8cf0'); gl.addColorStop(1, '#bff0ff'); ctx.fillStyle = gl; ctx.fillRect(bx, by, mid - bx, 18);
     const gr = ctx.createLinearGradient(mid, 0, bx + bw, 0); gr.addColorStop(0, '#ffd0c0'); gr.addColorStop(1, '#e0301a'); ctx.fillStyle = gr; ctx.fillRect(mid, by, bx + bw - mid, 18);
-    ctx.fillStyle = '#fff'; ctx.fillRect(mid - 3, by - 6, 6, 30); ctx.strokeStyle = '#ff6b1a'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 18);
+    ctx.fillStyle = '#fff'; ctx.fillRect(mid - 3, by - 6, 6, 30); ctx.strokeStyle = '#3fa9ff'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 18);
     const blink = Math.floor(c.t * 8) % 2 === 0, touch = DB.Touch && DB.Touch.visible();
     U.text(ctx, touch ? '¡MACHACA EL BOTÓN J!' : '¡MACHACA  J !', W / 2, by + 62, blink ? 34 : 31, blink ? ['#ffffff', '#ff7a14'] : ['#fff2a0', '#ffb81c'], 'center');
     U.plain(ctx, w.player.name, bx, by + 40, 13, '#bff0ff', 'left', true); U.plain(ctx, w.opp.name, bx + bw, by + 40, 13, '#ffb0a0', 'right', true);

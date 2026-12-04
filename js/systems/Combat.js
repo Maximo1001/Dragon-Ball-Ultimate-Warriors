@@ -32,6 +32,9 @@ DB.Combat = class {
       if (Math.abs(t.y - p.y) > C.DEPTH_TOLERANCE + 6) continue;
       if (Math.abs(t.x - p.x) > t.stats.hurtW / 2 + p.sk.radius) continue;
       if (this.world.arena && Math.abs(t.z + t.stats.hurtH * 0.5 - p.z) > t.stats.hurtH * 0.6 + p.sk.radius) continue;   // duelo 3D: la altura cuenta (combate aéreo)
+      if (t.deflectT > 0 && (p.sk.cost || 0) < 40 && !p.sk.homing && t.state !== 'hurt' && t.state !== 'knockdown') {   // DESVÍO: H en el momento justo devuelve la bola de Ki
+        t.deflectT = 0; p.dir *= -1; p.ky = -(p.ky || 0); p.kz = -(p.kz || 0); p.owner = t; p.team = t.team; p.travel = 0; p.hitIds = null; p.damage *= 1.2; t.facing = p.dir; t.ki = Math.min(t.stats.maxKi, t.ki + 6);
+        this.world.effects.shockwave(p.x, p.y - p.z, 90, '255,255,255'); this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 20, '¡DESVIADA!', '#7fdcff', 22); this.world.hitStop = Math.max(this.world.hitStop, 0.08); DB.Audio.play('hit'); return; }
       const r = t.takeHit({ damage: p.damage * this.dm(p.owner), dir: p.dir, knockback: p.sk.knockback, stun: p.sk.stun, knockdown: p.sk.knockdown, kind: 'ki', src2: p.owner });
       if (r === 'dodged') { this.onHit(p.owner, t, 0, 0, 0, 0, r); (p.hitIds || (p.hitIds = new Set())).add(t); continue; }
       if (r) {
@@ -83,7 +86,7 @@ DB.Combat = class {
       w.effects.slash(target.x - att.facing * 10, hy, att.facing, 34 + power * 8, col);
       if (att.currentAttack && att.currentAttack.heavy && att.state === 'attack') {   // GOLPE FUERTE: cámara lenta, destello, ondas y el rival sale volando
         w.slowT = 0.28; A.punch = 0.2; w.effects.flash(0.3, '255,240,220'); w.effects.shockwave(target.x, hy, 170, '255,255,255'); w.effects.shockwave(target.x, hy, 110, col); w.effects.kiBoom(target.x - att.facing * 10, hy, 46, col); w.cameraShake(12); DB.Audio.play('bigBoom');
-        w.effects.popup(target.x, hy - target.stats.hurtH * 0.6 - 20, '¡GOLPE BRUTAL!', '#ff6b1a', 28); A.addCrater && A.addCrater(target.x, target.y, 30); }
+        w.effects.popup(target.x, hy - target.stats.hurtH * 0.6 - 20, '¡GOLPE BRUTAL!', '#3fa9ff', 28); A.addCrater && A.addCrater(target.x, target.y, 30); }
     }
     if (att.team === 'player') { this.combo++; this.comboT = 1.8; this.comboMax = Math.max(this.comboMax, this.combo); this.comboDmg += Math.round(dmg * att.stats.strength / (target.stats.defense || 1)) * 0 + Math.round(dmg); this.lastDmg = Math.round(dmg); }
     if (!target.alive && att.team === 'player') w.onKill(target); if (!target.alive && target.isBoss) w.onBossDown(target);

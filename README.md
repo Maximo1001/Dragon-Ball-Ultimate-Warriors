@@ -21,9 +21,9 @@ Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego
 | K | Saltar · en el 1 VS 1, K dos veces = volar, K otra vez = bajar |
 | L | Bloquear · L + J = rompeguardia |
 | G | Agarre y lanzamiento (1 VS 1, pegado al rival) |
-| H | Golpe fuerte: empuja lejos; contra la barrera hace daño extra |
+| H | Golpe fuerte: empuja lejos; contra la barrera hace daño extra · justo antes de que te llegue una bola de Ki: **la desvías** |
 | Shift | Esquiva · L + Shift justo antes del golpe = Esquiva Z |
-| Q | Cargar Ki · Q + J = explosión de Ki · recibiendo un combo, L + Q = Estallido (1 VS 1) |
+| Q | Cargar Ki · con el Ki lleno, sigue cargando = **SPARKING** (9 s: +15% fuerza, +12% velocidad, técnicas a mitad de Ki) · Q + J = explosión de Ki · recibiendo un combo, L + Q = Estallido (1 VS 1) |
 | E | Transformarse |
 | U / I / O / Espacio | Técnicas (abajo + tecla = técnica alternativa) |
 | ESC | Pausa · M sonido · F3 hitboxes |
