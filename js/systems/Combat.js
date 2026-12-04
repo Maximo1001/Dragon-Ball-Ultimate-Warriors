@@ -62,6 +62,7 @@ DB.Combat = class {
       if (t.team === att.team || !t.alive || Math.abs(t.x - cx) > sk.radius || Math.abs(t.y - att.y) > sk.depth) continue;
       const dir = t.x >= cx ? 1 : -1, r = t.takeHit({ damage: sk.damage * att.stats.strength * this.dm(att), dir, knockback: sk.knockback, stun: sk.stun, knockdown: true, unblockable: true });
       if (r) this.onHit(att, t, 0, 0, 3, sk.damage, r);
+      if (r === true && w.arena && (sk.cost || 0) >= 60 && DB.ImpactFrame) DB.ImpactFrame.start(w, 'ult', t, DB.KiFx ? DB.KiFx.colorFor(sk, att) : null);   // una definitiva impacta: IMPACT FRAME
     }
   }
   /** Reacción de impacto: partículas, sacudida de cámara, hit-stop y contador de combo (si golpea el jugador). */
@@ -81,11 +82,12 @@ DB.Combat = class {
     DB.Audio.play(power >= 3 ? 'heavy' : 'hit'); w.effects.impact(target.x, (target.y - target.z) - target.stats.hurtH * 0.6, power);
     w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 10, String(Math.max(1, Math.round(dmg * att.stats.strength * this.dm(att) / (target.stats.defense || 1)))), power >= 3 ? '#ffd23c' : (att.team === 'player' ? '#ffffff' : '#ff8a7a'), power >= 3 ? 30 : 22);
     w.cameraShake(shake || 1); w.hitStop = Math.max(w.hitStop, hitstop || 0.04);
+    if (w.arena && result === true && att.state === 'cast' && att.currentSkill && (att.currentSkill.cost || 0) >= 60 && !att._ultIF && DB.ImpactFrame) { att._ultIF = true; DB.ImpactFrame.start(w, 'ult', target, DB.KiFx.colorFor(att.currentSkill, att)); }   // definitiva que conecta
     if (w.arena && result === true) { const A = w.arena, hy = (target.y - target.z) - target.stats.hurtH * 0.6, col = att.auraColor || '255,220,140';   // 1 VS 1: sensación de golpe
-      A.punch = Math.max(A.punch || 0, 0.02 + power * 0.012); w.hitStop = Math.max(w.hitStop, (hitstop || 0.04) * 1.25 + 0.015); w.effects.burst(target.x - att.facing * 6, hy, 30 + power * 10, '255,255,255');
+      A.punch = Math.max(A.punch || 0, 0.02 + power * 0.012); w.hitStop = Math.max(w.hitStop, (hitstop || 0.04) * 1.25 + 0.015); w.effects.burst(target.x - att.facing * 6, hy, 22 + power * 8, '255,255,255'); w.effects.hitSpark(target.x - att.facing * 8, hy, 26 + power * 9, col, att.facing);
       w.effects.slash(target.x - att.facing * 10, hy, att.facing, 34 + power * 8, col);
       if (att.currentAttack && att.currentAttack.heavy && att.state === 'attack') {   // GOLPE FUERTE: cámara lenta, destello, ondas y el rival sale volando
-        w.slowT = 0.28; A.punch = 0.2; w.effects.flash(0.3, '255,240,220'); w.effects.shockwave(target.x, hy, 170, '255,255,255'); w.effects.shockwave(target.x, hy, 110, col); w.effects.kiBoom(target.x - att.facing * 10, hy, 46, col); w.cameraShake(12); DB.Audio.play('bigBoom');
+        w.slowT = 0.28; A.punch = 0.2; if (DB.ImpactFrame) DB.ImpactFrame.start(w, 'heavy', target, col); w.effects.flash(0.3, '255,240,220'); w.effects.shockwave(target.x, hy, 170, '255,255,255'); w.effects.shockwave(target.x, hy, 110, col); w.effects.kiBoom(target.x - att.facing * 10, hy, 46, col); w.cameraShake(12); DB.Audio.play('bigBoom');
         w.effects.popup(target.x, hy - target.stats.hurtH * 0.6 - 20, '¡GOLPE BRUTAL!', '#3fa9ff', 28); A.addCrater && A.addCrater(target.x, target.y, 30); }
     }
     if (att.team === 'player') { this.combo++; this.comboT = 1.8; this.comboMax = Math.max(this.comboMax, this.combo); this.comboDmg += Math.round(dmg * att.stats.strength / (target.stats.defense || 1)) * 0 + Math.round(dmg); this.lastDmg = Math.round(dmg); }

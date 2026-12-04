@@ -162,7 +162,7 @@
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(0,0,20,0.1)'); sh.addColorStop(0.55, 'rgba(0,0,20,0.55)'); sh.addColorStop(1, 'rgba(0,0,20,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } if (m.locked) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
         ctx.restore();
-        ctx.strokeStyle = on ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = on ? 2 : 1; rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.stroke(); if (on) { ctx.fillStyle = '#3fa9ff'; ctx.fillRect(r.x + 14, r.y - up + r.h - 6, r.w - 28, 3); U.brackets(ctx, r.x - 6, r.y - up - 6, r.w + 12, r.h + 12, '#3fa9ff', 14); }
+        ctx.strokeStyle = on ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = on ? 2 : 1; rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.stroke(); if (on) { ctx.save(); ctx.shadowColor = 'rgba(63,169,255,0.8)'; ctx.shadowBlur = 24; ctx.strokeStyle = '#7cc6ff'; ctx.lineWidth = 3; rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.stroke(); ctx.restore(); }
         { let fs = 25; ctx.font = `italic 900 ${fs}px ${U.FONT}`; while (fs > 12 && ctx.measureText(m.name).width > r.w - 24) { fs--; ctx.font = `italic 900 ${fs}px ${U.FONT}`; } U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 70, fs, on ? '#ffffff' : 'rgba(230,235,245,0.8)', 'center'); }
         U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 44, 13, m.locked ? '#ff9a8a' : '#7fd0ff', 'center', true);
         if (m.locked) U.text(ctx, '🔒', r.x + r.w / 2, r.y - up + 110, 56, '#fff', 'center');

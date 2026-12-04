@@ -12,10 +12,10 @@
 
   // ------------------------------------------------------------ PICCOLO NARANJA (forma final de Piccolo)
   const piccoloOrange = {   // set piccolo_orange: 41/50 guardia · 33 salto largo · 20-27/42-45/51-56 golpes · 60 daño · 32/61 caído · 36-39 aura · 10-13 Makankosappo · 46-49 disparos · 69-71/66-68/2 transformación
-    idle: A([41, 50], { fps: 3, loop: true }), walk: A([16, 17], { fps: 5, loop: true }), dash: hold([33]), jump: hold([16]), fall: hold([17]), jumpAttack: hold([43]), runAttack: hold([33]),
+    idle: A([41, 50], { fps: 3, loop: true }), walk: A([16, 17], { fps: 5, loop: true }), dash: hold([34]), jump: hold([16]), fall: hold([17]), jumpAttack: hold([43]), runAttack: hold([33]),
     attack1: A([20, 21], { dur: [60, 170] }), attack2: A([24, 26], { dur: [60, 180] }), attack3: A([42, 43], { dur: [80, 210] }), attack4: A([53, 45], { dur: [100, 280] }),
     hurt: A([60, 14], { dur: [110, 130] }), down: hold([32]), death: hold([32]), guard: hold([14]),
-    charge: A([36, 37], { fps: 9, loop: true }), blast: A([52, 54], { dur: [90, 300] }),
+    charge: A([38, 39], { fps: 9, loop: true }), blast: A([52, 54], { dur: [90, 300] }),
     beamCharge: hold([52]), beamFire: hold([54]), cannonCharge: A([10, 11, 12, 13], { fps: 10, loop: true }), cannonFire: hold([54]), armWind: hold([54]), armStretch: A([55, 56, 57], { dur: [70, 110, 260] }),
     grenadeCharge: A([36, 37, 36, 37], { dur: [150, 150, 150, 9999] }),
     blinkOut: A([40, 44], { dur: [60, 70] }), blinkIn: A([44, 41], { dur: [60, 80] }), taunt: hold([64]),
@@ -29,16 +29,16 @@
 
   // ------------------------------------------------------------ BROLY SSJ DIOS (forma final de Broly)
   const brolyGod = {   // set broly_god: 14 guardia · 17 flotando · 15 embestida · 6-7/11-12 golpes · 2-3/18/20 aura · 13 disparo · 32 caído (generado) · 4-5 estelas
-    idle: A([14, 17], { fps: 2, loop: true }), walk: A([14, 11], { fps: 4, loop: true }), dash: hold([15]), jump: hold([33]), fall: hold([17]), jumpAttack: hold([6]), runAttack: hold([15]),
+    idle: A([14], { loop: true }), walk: A([14, 11], { fps: 4, loop: true }), dash: hold([15]), jump: hold([33]), fall: hold([17]), jumpAttack: hold([6]), runAttack: hold([15]),
     attack1: A([11, 12], { dur: [70, 180] }), attack2: A([14, 6], { dur: [70, 190] }), attack3: A([11, 7], { dur: [100, 230] }), attack4: A([15, 6], { dur: [120, 300] }),
     hurt: A([17, 16], { dur: [110, 130] }), down: hold([32]), death: hold([32]), guard: hold([11]),
-    charge: A([18, 16], { fps: 8, loop: true }), blast: A([13, 12], { dur: [100, 300] }), cannon: A([18, 13], { dur: [150, 320] }), roar: A([18, 2, 3], { dur: [400, 500, 700] }),
-    blinkOut: A([4, 5], { dur: [60, 70] }), blinkIn: A([5, 14], { dur: [60, 80] }), taunt: hold([16]),
-    transformIn: A([20, 2, 3, 2, 3, 18, 14], { dur: [380, 180, 180, 180, 220, 300, 420] })
+    charge: A([2, 3], { fps: 8, loop: true }), blast: A([13, 12], { dur: [100, 300] }), cannon: A([11, 13], { dur: [150, 320] }), roar: A([2, 3, 2], { dur: [400, 500, 700] }), sphereRaise: A([11, 2, 3], { dur: [300, 400, 9999] }), sphereThrow: hold([13]),
+    blinkOut: A([4, 5], { dur: [60, 70] }), blinkIn: A([5, 14], { dur: [60, 80] }), taunt: hold([14]),
+    transformIn: A([20, 2, 3, 2, 3, 14], { dur: [380, 180, 180, 180, 260, 420] })
   };
   C.broly.forms.lssj.next = 'god';
   C.broly.forms.god = { name: 'BROLY SSJ DIOS', spriteSet: 'broly_god', next: null, cost: 45, kiDrain: 3.0, aura: { color: '255,80,130' }, sequence: { flashFrame: 2 },
-    skills: { skill: ['godBrolyBlast'], skillAlt: ['brolyMeteor'], special: ['godEraser'], special2: ['teleport'], special2Alt: ['brolyRush'], ultimate: ['godRoar'] },
+    skills: { skill: ['godBrolyBlast'], skillAlt: ['brolyMeteor'], special: ['godEraser'], special2: ['teleport'], special2Alt: ['brolyRush'], ultimate: ['godMeteor'], ultimateAlt: ['godRoar'] },
     mods: { strength: 2.2, speed: 1.25, defense: 1.7, kiRegen: 2.0 }, anims: brolyGod };
   C.broly.desc = 'El Saiyan Legendario: Super Saiyan Legendario y, como forma final, BROLY SSJ DIOS.';
 

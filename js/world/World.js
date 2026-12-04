@@ -38,7 +38,7 @@ DB.World = class {
     const oi = DB.Characters[this.oppId].intro; if (oi) this.opp.setForm(oi.to);
     this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
-    this.v.timer = 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
+    this.inputLock = false; this.v.timer = 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
     if (this.practice) { this.v.phase = 'fight'; this.v.t = 2; this.opp.immortal = true; this.player.immortal = true; this.player.ki = this.player.stats.maxKi; }
   }
   updateVersus(dtReal) {
@@ -70,10 +70,13 @@ DB.World = class {
       const over = !p.alive || !o.alive || p.ringOut || o.ringOut || v.timer <= 0;
       if (over) {
         let w = -1; if (p.ringOut) w = 1; else if (o.ringOut) w = 0; else if (!p.alive && !o.alive) w = 1; else if (!o.alive) w = 0; else if (!p.alive) w = 1; else { const a = p.hp / p.stats.maxHp, b = o.hp / o.stats.maxHp; w = a > b + 0.001 ? 0 : b > a + 0.001 ? 1 : -1; }
-        v.winner = w; v.perfect = w >= 0 && (w === 0 ? p : o).hp >= (w === 0 ? p : o).stats.maxHp - 0.5; if (w >= 0) v.wins[w]++; v.text = p.ringOut || o.ringOut ? '¡RING OUT!' : v.timer <= 0 && p.alive && o.alive ? '¡TIEMPO!' : 'K.O.'; if (w < 0) v.text = 'EMPATE'; v.phase = 'ko'; v.t = 0; this.effects.flash(0.5); DB.Audio.play('bigBoom'); this.cameraShake(6);
+        v.winner = w; v.perfect = w >= 0 && (w === 0 ? p : o).hp >= (w === 0 ? p : o).stats.maxHp - 0.5; if (w >= 0) v.wins[w]++; v.text = p.ringOut || o.ringOut ? '¡RING OUT!' : v.timer <= 0 && p.alive && o.alive ? '¡TIEMPO!' : 'K.O.'; if (w < 0) v.text = 'EMPATE'; v.phase = 'ko'; v.t = 0; this.effects.flash(0.5); DB.Audio.play('bigBoom'); this.cameraShake(6); this.inputLock = true;
+        for (const b of this.beams) b.on = false; for (const q of this.projectiles) q.on = false;   // se cortan las técnicas en curso
+        if (v.text === '¡TIEMPO!' && w >= 0) { const loser = w === 0 ? o : p; loser.setState('hurt'); loser.play('hurt', true); loser.hitstun = 9; loser.kbx = 0; }   // por tiempo: el perdedor se queda tocado
+        if (v.text === 'K.O.' && DB.ImpactFrame) DB.ImpactFrame.start(this, 'ko', !p.alive ? p : o);
       }
     } else if (v.phase === 'ko') {
-      step(); if (v.t > 1.1 && v.winner >= 0) v.text = v.perfect ? '¡PERFECTO!' : (v.winner === 0 ? '¡GANAS LA RONDA!' : 'RONDA PARA EL RIVAL');
+      step(); if (v.t > 1.2 && v.winner >= 0) { const wf = v.winner === 0 ? p : o; if (wf.alive && (wf.state === 'idle' || wf.state === 'walk') && wf.form.anims.taunt && wf.animName !== 'taunt') { wf.setState('idle'); wf.play('taunt', true); } } if (v.t > 1.1 && v.winner >= 0) v.text = v.perfect ? '¡PERFECTO!' : (v.winner === 0 ? '¡GANAS LA RONDA!' : 'RONDA PARA EL RIVAL');
       if (v.t > 3.2) { if (v.wins[0] >= 2 || v.wins[1] >= 2) { this.vWin = v.wins[0] >= 2; this.finished = true; v.phase = 'end'; } else { v.round++; this.newRound(); } }
     }
     this.effects.update(dt); this.camera.follow(this.player, dt); this.arena.update(dt); if (this.msg && (this.msg.t -= dt) <= 0) this.msg = null;
@@ -189,6 +192,7 @@ DB.World = class {
   after(t, fn) { this.timers.push({ t, fn }); }
   runTimers(dt) { for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } } }
   update(dt) {
+    if (DB.ImpactFrame) DB.ImpactFrame.update(this, dt);
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }   // cámara lenta tras golpes brutales
     this.runTimers(dt);
     if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); return; }     // congelación breve al impactar (peso del golpe)

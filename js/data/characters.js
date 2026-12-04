@@ -63,7 +63,7 @@
     cometBlast: A([104, 111], { dur: [120, 300] }),
     blinkOut: A([119, 120, 121], { dur: [60, 60, 70] }), blinkIn: A([121, 122], { dur: [60, 120] }), taunt: hold([14]),
     // God -> Blue (set goku_god): aura azul que envuelve a Goku y el pelo cambia (146-151, sin fotogramas repetidos)
-    transform: A([146, 147, 148, 149, 141, 142, 150, 143, 144, 151], { dur: [200, 200, 200, 220, 220, 240, 200, 220, 240, 420] })
+    transform: A([146, 148, 149, 141, 142, 143, 144, 151], { dur: [220, 200, 220, 220, 240, 220, 240, 420] })
   };
 
   const gokuBlue = {   // set goku_blue (hoja ULSW+): 43-45 quieto · 52-55 andar · 56-57 salto/dash · 58-70 daño · 61-75 combo · 95 golpe con estela · 107-108 carga de Ki · 140-145 esfera · 146-148 Kamehameha · 177-179 cometa · 186-189 torbellino · 225-240 Super Kamehameha
@@ -204,8 +204,8 @@
     attack1: A([2, 32], { dur: [60, 170] }), attack2: A([2, 33], { dur: [60, 180] }), attack3: A([46, 52], { dur: [100, 260] }),
     hurt: A([62, 64], { dur: [110, 130] }), down: hold([68]), death: hold([68]), guard: hold([66]),
     charge: A([118, 119], { fps: 9, loop: true }), blast: A([93, 94], { dur: [90, 320] }),
-    kameCharge: A([8, 9, 10], { dur: [180, 180, 9999] }), kameBall: hold([10]), kameFire: hold([950]),
-    genkiRaise: hold([83]), genkiThrow: hold([94]), absorb: A([99, 100, 101, 102, 103, 104], { dur: [120, 120, 120, 120, 140, 260] }), taunt: hold([2])
+    kameCharge: A([8, 9, 10], { dur: [180, 180, 9999] }), kameBall: hold([10]), kameFire: hold([94]),
+    genkiRaise: hold([10]), genkiThrow: hold([94]), absorb: A([99, 100, 101, 102, 103, 104], { dur: [120, 120, 120, 120, 140, 260] }), taunt: hold([2])
   };
 
   // ------------------------------------------------------------------ BLACK FREEZER (hoja: 8-13 quieto · 16-19 dash/derribo · 20-40 combos · 42-44 carga · 45-66 Rayo Mortal · 67-70 Bola de la Muerte · 71-75 poses)
@@ -279,7 +279,7 @@
     transform: A([49, 50, 51], { set: 'vegito_ssj', dur: [300, 300, 500] })
   };
   const vegitoSSJ = {   // set vegito_ssj: 1-3 quieto · 10-13 andar · 23-44 golpes · 45-48 daño · 49-51 aura · 52-55 disparo · 60-61 cometas · 74/108 haces · 20 estela
-    idle: A([1, 2, 3], { fps: 4, loop: true }), walk: A([11, 12], { fps: 5, loop: true }), dash: hold([16]), jump: hold([36]), fall: hold([39]), jumpAttack: hold([62]), runAttack: hold([44]),
+    idle: A([1, 2, 3], { fps: 4, loop: true }), walk: A([11, 13], { fps: 5, loop: true }), dash: hold([16]), jump: hold([36]), fall: hold([39]), jumpAttack: hold([62]), runAttack: hold([44]),
     attack1: A([23, 24], { dur: [60, 160] }), attack2: A([25, 26], { dur: [60, 170] }), attack3: A([28, 29], { dur: [80, 200] }), attack4: A([33, 34], { dur: [100, 280] }),
     hurt: A([45, 46], { dur: [110, 130] }), down: hold([48]), death: hold([48]), guard: hold([41]),
     charge: A([49, 50, 51], { fps: 9, loop: true }), blast: A([52, 53], { dur: [90, 300] }),
@@ -291,7 +291,7 @@
     idle: A([10, 11, 12], { fps: 4, loop: true }), walk: A([13, 14, 15, 16, 17, 18], { fps: 9, loop: true }), dash: hold([26]), jump: hold([47]), fall: hold([49]), jumpAttack: hold([69]), runAttack: hold([72]),
     attack1: A([33, 34], { dur: [60, 160] }), attack2: A([35, 36], { dur: [60, 170] }), attack3: A([41, 42], { dur: [80, 200] }), attack4: A([64, 65], { dur: [100, 280] }),
     hurt: A([76, 77], { dur: [110, 130] }), down: hold([85]), death: hold([85]), guard: hold([40]),
-    charge: A([89, 90, 91], { fps: 9, loop: true }), blast: A([94, 95], { dur: [90, 300] }),
+    charge: A([89, 90], { fps: 9, loop: true }), blast: A([94, 95], { dur: [90, 300] }),
     kameCharge: A([103, 104, 105], { dur: [250, 250, 9999] }), kameBall: hold([105]), kameFire: hold([106]),
     blinkOut: hold([32]), blinkIn: hold([32]), taunt: hold([10]),
     transform: A([132, 134, 135], { set: 'vegito_blue', dur: [350, 350, 500] })
@@ -312,7 +312,7 @@
     attack1: A([56, 66], { dur: [60, 160] }), attack2: A([56, 67], { dur: [60, 170] }), attack3: A([70, 71], { dur: [80, 200] }), attack4: A([97, 98], { dur: [100, 280] }),
     hurt: A([109, 117], { dur: [110, 130] }), down: hold([119]), death: hold([119]), guard: hold([52]),
     charge: A([132, 134, 135], { fps: 9, loop: true }), blast: A([141, 142], { dur: [90, 300] }),
-    kameCharge: A([158, 159, 160], { dur: [250, 250, 9999] }), kameBall: hold([160]), kameFire: hold([161]),
+    kameCharge: A([159, 160], { dur: [250, 9999] }), kameBall: hold([160]), kameFire: hold([161]),
     blinkOut: hold([50]), blinkIn: hold([50]), taunt: hold([28])
   };
   // ------------------------------------------------------------------ KID BUU
@@ -367,9 +367,9 @@
     idle: A([31, 32], { fps: 3, loop: true }), walk: A([4, 5, 6, 7], { fps: 8, loop: true }), dash: hold([23]), jump: hold([15]), fall: hold([16]), jumpAttack: hold([50]), runAttack: hold([40]),
     attack1: A([33, 34], { dur: [60, 170] }), attack2: A([35, 36], { dur: [60, 180] }), attack3: A([37, 38], { dur: [90, 210] }), attack4: A([41, 40], { dur: [100, 280] }),
     hurt: A([54, 55], { dur: [110, 130] }), down: hold([58]), death: hold([58]), guard: hold([20]),
-    charge: A([63, 64], { fps: 9, loop: true }), blast: A([109, 110], { dur: [100, 300] }),
+    charge: A([63, 64], { fps: 9, loop: true }), blast: A([44, 45], { dur: [100, 300] }),
     scytheWind: hold([75]), scytheSlash: A([76, 77, 78], { dur: [90, 120, 260] }), scytheSpin: A([79, 80, 81], { dur: [90, 100, 240] }),
-    sphereRaise: A([62, 64], { dur: [300, 9999] }), sphereThrow: hold([109]),
+    sphereRaise: A([62, 64], { dur: [300, 9999] }), sphereThrow: hold([45]),
     blinkOut: A([25, 26, 27], { dur: [50, 50, 60] }), blinkIn: A([28, 29], { dur: [60, 80] }), taunt: hold([31]),
     transform: A([1, 2, 3, 4, 5, 6], { set: 'gblack_ssj', dur: [220, 200, 200, 180, 160, 400] })   // Black -> Super Saiyan (set gblack_ssj)
   };

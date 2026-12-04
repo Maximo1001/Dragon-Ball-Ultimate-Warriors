@@ -15,7 +15,8 @@ DB.KiFx_CANON = {
   calamityBlaster: '220,90,170', keflaBeam: '140,255,90', doubleSunday: '190,90,255', riotJavelin: '110,170,255', riotJavelinS: '255,220,90', hellFlash: '255,205,80', hellFlashMax: '255,200,70', a17Wave: '110,230,140', powerBlitz: '255,215,100',
   hakai: '170,80,255', deathBeam: '230,90,255', cellDeath: '230,90,255', kienzan: '255,240,130', a18Disc: '255,240,130', eraserCannon: '110,255,100', eraserCannonL: '110,255,100', godEraser: '255,70,120',
   ggStardust: '240,245,255', roseSphere: '255,90,180', planetBurst: '255,110,190', zamBurst: '255,100,180', spiritCannon: '110,170,255', spiritCannonS: '255,220,90', saturdayCrush: '190,90,255', blueSphere: '80,180,255',
-  gueSphere: '190,80,255', gueDestruction: '190,80,255', rocketPunch: '255,150,60', brolyMeteor: '120,255,110'
+  genkidama: '130,200,255', blueGenki: '90,180,255', bigBang: '130,200,255', bigBangBlue: '120,200,255', ueBigBang: '190,80,255', judgmentSphere: '190,110,255', destructionSphere: '255,120,60', godMeteor: '255,80,140', deathBall: '255,110,60',
+  calamityBall: '200,90,180', moroSphere: '160,90,230', keflaSphere: '150,255,100', uiSphere: '200,230,255', gueSphere: '190,80,255', gueDestruction: '190,80,255', rocketPunch: '255,150,60', brolyMeteor: '120,255,110'
 };
 DB.KiFx_CHAR = { goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
   gogeta: '110,190,255', kefla: '150,255,100', hit: '190,120,255', bfreezer: '220,90,255', moro: '170,100,240', superbuu: '255,120,200', kidbuu: '255,120,200', bills: '190,110,255', cell: '130,230,100', a16: '255,210,90', a17: '120,240,150', a18: '255,220,110', raditz: '190,90,255', turles: '200,90,180' };
@@ -184,6 +185,22 @@ DB.KiFx = {
     const g = ctx.createRadialGradient(x, y, 0, x, y, R * 2.4); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, `rgba(${P.pale},0.95)`); g.addColorStop(0.5, `rgba(${P.sat},0.55)`); g.addColorStop(1, `rgba(${P.sat},0)`);
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2.4, 0, 6.283); ctx.fill();
     if (R > 6) { const sd = Math.floor(t * 20); ctx.strokeStyle = `rgba(${P.pale},0.9)`; ctx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { let a = this.rnd(sd + k) * 6.283, r0 = R * 0.8; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); for (let j = 1; j < 4; j++) { a += (this.rnd(sd * 7 + k * 3 + j) - 0.5) * 0.8; ctx.lineTo(x + Math.cos(a) * (r0 + j * R * 0.5), y + Math.sin(a) * (r0 + j * R * 0.5)); } ctx.stroke(); } }
+    ctx.restore();
+  },
+  /** Esfera gigante (Genkidama, Esfera del Juicio, Bola de la Muerte...): halo, corona de llamas, turbulencia interior, anillos y rayos. */
+  bigSphere(ctx, x, y, R, c, t) {
+    const P = DB.Beam.palette(c); ctx.save(); ctx.translate(x, y);
+    const halo = ctx.createRadialGradient(0, 0, R * 0.5, 0, 0, R * 2.6); halo.addColorStop(0, `rgba(${P.sat},0.45)`); halo.addColorStop(0.5, `rgba(${P.sat},0.12)`); halo.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * 2.6, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${P.light},0.45)`;
+    for (let i = 0; i < 24; i++) { const a = i * 0.2618 + t * 0.8, r1 = R * (1.12 + 0.28 * Math.abs(Math.sin(t * 9 + i * 2.1))); ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.13) * R * 0.92, Math.sin(a - 0.13) * R * 0.92); ctx.quadraticCurveTo(Math.cos(a) * r1 * 0.95, Math.sin(a) * r1 * 0.95, Math.cos(a + 0.06) * r1, Math.sin(a + 0.06) * r1); ctx.lineTo(Math.cos(a + 0.13) * R * 0.92, Math.sin(a + 0.13) * R * 0.92); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    const g = ctx.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.05, 0, 0, R * 1.05); g.addColorStop(0, '#ffffff'); g.addColorStop(0.3, `rgba(${P.pale},1)`); g.addColorStop(0.65, `rgba(${P.light},0.98)`); g.addColorStop(0.9, `rgba(${P.sat},0.95)`); g.addColorStop(1, `rgba(${P.deep},0.6)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 6; i++) { const a = t * (1.2 + i * 0.3) + i, bx = Math.cos(a) * R * 0.5, by = Math.sin(a * 1.4) * R * 0.45, bg = ctx.createRadialGradient(bx, by, 0, bx, by, R * 0.5); bg.addColorStop(0, `rgba(${P.pale},0.35)`); bg.addColorStop(1, `rgba(${P.pale},0)`); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, R * 0.5, 0, 6.283); ctx.fill(); }
+    ctx.restore();
+    for (let i = 0; i < 3; i++) { ctx.save(); ctx.rotate(t * (i % 2 ? -1.4 : 1.1) + i * 1.1); ctx.strokeStyle = `rgba(${P.pale},${0.55 - i * 0.12})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(0, 0, R * (1.15 + i * 0.12), R * (0.28 + i * 0.1), 0, 0.3, 2.9); ctx.stroke(); ctx.restore(); }
+    const sd = Math.floor(t * 18); ctx.strokeStyle = `rgba(${P.pale},0.9)`; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { let a = this.rnd(sd + k) * 6.283; ctx.beginPath(); ctx.moveTo(Math.cos(a) * R, Math.sin(a) * R); for (let j = 1; j < 5; j++) { a += (this.rnd(sd * 3 + k * 5 + j) - 0.5) * 0.5; ctx.lineTo(Math.cos(a) * R * (1 + j * 0.16), Math.sin(a) * R * (1 + j * 0.16)); } ctx.stroke(); }
     ctx.restore();
   }
 };

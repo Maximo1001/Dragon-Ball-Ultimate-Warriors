@@ -9,5 +9,5 @@ DB.Player = class extends DB.Fighter {
     it.attack = I.wasPressed('attack'); it.skill = I.wasPressed('skill'); it.special = I.wasPressed('special'); it.special2 = I.wasPressed('special2'); it.ultimate = I.wasPressed('ultimate');
     it.jump = I.wasPressed('jump'); it.transform = I.wasPressed('transform'); it.grab = I.wasPressed('grab'); it.heavy = I.wasPressed('heavy');
   }
-  update(dt, world) { if (this.alive) this.readInput(); else this.clearIntent(); super.update(dt, world); }
+  update(dt, world) { if (this.alive && !world.inputLock) this.readInput(); else this.clearIntent(); super.update(dt, world); }   // inputLock: fin de ronda (no se puede seguir atacando)
 };

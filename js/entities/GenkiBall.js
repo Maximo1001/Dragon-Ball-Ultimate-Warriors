@@ -15,6 +15,7 @@ DB.GenkiBall = class {
     if (hit || this.travel > this.sk.range) { this.on = false; world.combat.aoe(o, this.x, this.sk); }
   }
   draw(ctx, camX) {
+    if (this.owner && this.owner.world0 && this.owner.world0.arena && DB.KiFx) { const R = Math.min(this.thrown ? 95 : 90, 22 + this.t * 42) * (this.sk.ballSize || 1); DB.KiFx.bigSphere(ctx, this.x - camX, this.y - this.z, R, DB.KiFx.colorFor(this.sk, this.owner), this.t + (this.travel || 0) / 400); return; }   // 1 VS 1: esfera procedural
     let fn = this.frame, k = this.k;
     if (this.stages) { k = this.thrown ? (this.sk.thrownScale || 4) : 3; if (!this.thrown) { fn = null; for (const s of this.stages) if (this.t >= s.from) { fn = s.frame; k = s.scale || 3; } } }
     if (fn == null) return; const f = DB.Assets.frame(this.set, fn); if (!f) return; const ks = k * (f.s ? f.s / DB.Config.SCALE : 1) * (this.sk.ballSize || 1), w = f.w * ks, h = f.h * ks;

@@ -45,20 +45,21 @@
   U.brackets = function (ctx, x, y, w, h, col, k) { k = k || 10; ctx.strokeStyle = col || T.acc; ctx.lineWidth = 2; ctx.beginPath();
     ctx.moveTo(x, y + k); ctx.lineTo(x, y); ctx.lineTo(x + k, y); ctx.moveTo(x + w - k, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + k);
     ctx.moveTo(x + w, y + h - k); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - k, y + h); ctx.moveTo(x + k, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - k); ctx.stroke(); };
-  /** Panel de cristal oscuro: degradado sutil, borde fino y escuadras en las esquinas. */
+  const rrect = (ctx, x, y, w, h, r) => { r = Math.min(r, h / 2, w / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  U.rrect = rrect;
+  /** Panel de cristal: esquinas redondeadas, degradado suave, borde fino y un brillo superior. */
   U.panel = function (ctx, x, y, w, h, alpha) {
-    ctx.save(); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(16,18,26,0.86)'); g.addColorStop(1, 'rgba(8,9,14,0.9)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); U.brackets(ctx, x, y, w, h, 'rgba(63,169,255,0.85)', 9); ctx.restore();
+    ctx.save(); rrect(ctx, x, y, w, h, 16); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(20,26,40,0.86)'); g.addColorStop(1, 'rgba(8,10,18,0.9)'); ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(140,190,255,0.22)'; ctx.lineWidth = 1; ctx.stroke(); ctx.clip(); const hl = ctx.createLinearGradient(0, y, 0, y + 30); hl.addColorStop(0, 'rgba(255,255,255,0.07)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = hl; ctx.fillRect(x, y, w, 30); ctx.restore();
   };
-  /** Botón de menú de consola: sin caja cuando no está elegido (texto tenue); elegido = barra de luz naranja que se desvanece, flecha y línea. */
+  /** Botón: pastilla redondeada. Elegido = degradado azul brillante con halo y flecha; normal = cristal oscuro con texto tenue. */
   U.button = function (ctx, x, y, w, h, label, selected, value, t) {
-    ctx.save(); const fs = Math.max(15, Math.min(24, h * 0.42));
-    if (selected) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(63,169,255,0.92)'); g.addColorStop(0.55, 'rgba(63,169,255,0.35)'); g.addColorStop(1, 'rgba(63,169,255,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 4, h); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(x, y + h - 1, w * 0.7, 1);
-      const pulse = (t || performance.now() / 1000) * 6; ctx.fillStyle = '#ffffff'; ctx.beginPath(); const ax = x + w - 26 + Math.sin(pulse) * 2, ay = y + h / 2; ctx.moveTo(ax, ay - 6); ctx.lineTo(ax + 7, ay); ctx.lineTo(ax, ay + 6); ctx.closePath(); if (value == null) ctx.fill(); }
-    else { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(x, y + h - 1, w, 1); }
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px'; ctx.font = `700 ${fs}px ${U.FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = selected ? '#ffffff' : 'rgba(225,230,240,0.72)';
-    ctx.fillText(label, x + (selected ? 22 : 18), y + h / 2 + fs * 0.36);
+    ctx.save(); const fs = Math.max(15, Math.min(24, h * 0.42)), r = Math.min(14, h / 2);
+    if (selected) { ctx.shadowColor = 'rgba(63,169,255,0.6)'; ctx.shadowBlur = 18; rrect(ctx, x, y, w, h, r); const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(63,169,255,0.95)'); g.addColorStop(1, 'rgba(40,90,200,0.55)'); ctx.fillStyle = g; ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(200,230,255,0.9)'; ctx.lineWidth = 1.5; ctx.stroke(); const pulse = (t || performance.now() / 1000) * 6; ctx.fillStyle = '#ffffff'; ctx.beginPath(); const ax = x + w - 26 + Math.sin(pulse) * 2, ay = y + h / 2; ctx.moveTo(ax, ay - 6); ctx.lineTo(ax + 7, ay); ctx.lineTo(ax, ay + 6); ctx.closePath(); if (value == null) ctx.fill(); }
+    else { rrect(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(14,18,30,0.6)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.stroke(); }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px'; ctx.font = `700 ${fs}px ${U.FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = selected ? '#ffffff' : 'rgba(225,230,240,0.75)';
+    ctx.fillText(label, x + 20, y + h / 2 + fs * 0.36);
     if (value != null) { ctx.font = `700 ${fs * 0.85}px ${U.FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = selected ? '#ffffff' : T.acc2; ctx.fillText(value, x + w - 20, y + h / 2 + fs * 0.32); }
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
   };

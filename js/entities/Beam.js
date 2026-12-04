@@ -20,7 +20,10 @@ DB.Beam = class {
       const by = this.y + this.ky * dd, bz = this.z + this.kz * dd; if (Math.abs(f.y - by) > 46 || Math.abs(f.z + f.stats.hurtH * 0.5 - bz) > f.stats.hurtH * 0.75) continue;
       world.effects.kiBoom(f.x - this.dir * 10, by - bz, P.w * 1.5, P.c); }
   }
-  sync() { this.x0 = this.owner.x + this.dir * this.ox; this.y = this.owner.y; this.z = this.oy + this.owner.z; }
+  sync() {
+    if (this.arena) { const o = this.owner, h = o.handPos(), H = o.stats.hurtH; this.ox = Math.max(28, Math.min(H * 0.6, h.ox)); this.oy = Math.max(H * 0.45, Math.min(H * 0.78, h.oy)); }   // 1 VS 1: el haz sale de las manos del fotograma actual (a la altura del pecho)
+    this.x0 = this.owner.x + this.dir * this.ox; this.y = this.owner.y; this.z = this.oy + this.owner.z;
+  }
   update(dt, world) {
     const o = this.owner, sk = this.sk;
     if (!this.pieces || !o.alive || o.state !== 'cast') { this.on = false; return; }   // si interrumpen al lanzador, el haz se corta

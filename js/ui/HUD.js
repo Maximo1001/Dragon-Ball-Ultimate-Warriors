@@ -13,7 +13,7 @@ DB.HUD = {
     // ---- Jefe: placa del rival a la derecha; si no hay jefe, etapa y puntuación ----
     const bs = world.boss;
     if (bs && bs.alive) DB.HUD.plate(ctx, bs, -1, '_hudBoss', world);
-    else { const sw = 300, sx = C.VIEW_W - 16 - sw; U.cut(ctx, sx, 12, sw, 62, 12); ctx.fillStyle = 'rgba(8,10,16,0.78)'; ctx.fill(); ctx.strokeStyle = th.line || 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = th.acc2 || '#35d6ff'; ctx.fillRect(sx + 14, 12, sw - 14, 2);
+    else { const sw = 300, sx = C.VIEW_W - 16 - sw; { const r = 16; ctx.beginPath(); ctx.moveTo(sx + r, 12); ctx.arcTo(sx + sw, 12, sx + sw, 74, r); ctx.arcTo(sx + sw, 74, sx, 74, r); ctx.arcTo(sx, 74, sx, 12, r); ctx.arcTo(sx, 12, sx + sw, 12, r); ctx.closePath(); } ctx.fillStyle = 'rgba(6,8,14,0.72)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1; ctx.stroke();
       const stageName = world.mode === 'arcade' ? `ETAPA ${world.stageIndex + 1}/${world.list.length} · ${world.stage.data.name}` : world.mode === 'survival' ? `SUPERVIVENCIA · OLEADA ${world.wave}` : 'ENTRENAMIENTO';
       F(12, 600); ctx.textAlign = 'right'; ctx.fillStyle = th.muted || '#9aa3b8'; ctx.fillText(stageName, sx + sw - 14, 32);
       if (world.mode !== 'training') { F(26); ctx.fillStyle = '#ffffff'; ctx.fillText(String(world.score), sx + sw - 14, 62); const foes = world.fighters.filter(f => f.team === 'enemy' && f.alive).length; if (foes) { F(11, 600); ctx.textAlign = 'left'; ctx.fillStyle = '#ff9a8a'; ctx.fillText(`ENEMIGOS ${foes}`, sx + 16, 62); } } }

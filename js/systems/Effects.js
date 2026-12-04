@@ -1,7 +1,7 @@
 /* Efectos visuales: partículas (pool reutilizable, sin crear objetos por fotograma), anillos de impacto, destello de pantalla, aura. */
 DB.Effects = class {
   constructor(max) {
-    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.booms = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
+    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.booms = []; this.sparks = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
   }
   _get() { for (const q of this.p) if (!q.on) return q; return null; }   // si el pool está lleno se descartan partículas (límite de coste)
   emit(x, y, o) {
@@ -32,6 +32,15 @@ DB.Effects = class {
     if (big) { this.shockwave(x, y, r * 4, P.light); this.shockwave(x, y, r * 2.6, '255,255,255'); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
     for (let i = 0; i < (big ? 26 : 14); i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
   }
+  /** Chispa de golpe de juego de lucha: estrella afilada blanca con borde de color, líneas de impacto y un aro que se abre. */
+  hitSpark(x, y, size, c, dir) { if (this.sparks.length > 16) this.sparks.shift(); this.sparks.push({ x, y, s: size, c: c || '255,220,140', d: dir || 1, life: 0.2, max: 0.2, rot: Math.random() * 0.8 - 0.4 }); }
+  drawSparks(ctx, camX) {
+    for (const p of this.sparks) { const k = 1 - p.life / p.max, x = p.x - camX, y = p.y, S = p.s * (0.6 + k * 0.7), a = 1 - k; ctx.save(); ctx.translate(x, y); ctx.rotate(p.rot); ctx.globalAlpha = a;
+      ctx.fillStyle = `rgba(${p.c},0.9)`; ctx.beginPath(); for (let i = 0; i < 16; i++) { const an = i / 16 * 6.283, r = i % 2 ? S * 0.22 : S * (i % 4 ? 0.7 : 1.15); ctx.lineTo(Math.cos(an) * r * (Math.abs(Math.cos(an)) * 0.5 + 0.7), Math.sin(an) * r * 0.8); } ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); for (let i = 0; i < 16; i++) { const an = i / 16 * 6.283, r = i % 2 ? S * 0.13 : S * (i % 4 ? 0.42 : 0.75); ctx.lineTo(Math.cos(an) * r * (Math.abs(Math.cos(an)) * 0.5 + 0.7), Math.sin(an) * r * 0.8); } ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2.5 * a + 0.5; for (let i = 0; i < 7; i++) { const an = (i / 7 - 0.5) * 2.2 + (p.d > 0 ? 0 : Math.PI), r0 = S * (0.6 + k * 0.6), r1 = r0 + S * (0.5 + (i % 3) * 0.25); ctx.beginPath(); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); ctx.stroke(); }
+      ctx.strokeStyle = `rgba(${p.c},${a * 0.8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, S * (0.5 + k * 1.3), S * (0.35 + k * 0.9), 0, 0, 6.283); ctx.stroke(); ctx.restore(); }
+  }
   drawBooms(ctx, camX) {
     for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e);
       if (b.big && k < 0.25) { ctx.fillStyle = `rgba(255,255,255,${(1 - k * 4) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, R * 0.9, 0, 6.283); ctx.fill(); }
@@ -46,6 +55,7 @@ DB.Effects = class {
   }
   update(dt) {
     for (let i = this.booms.length - 1; i >= 0; i--) if ((this.booms[i].life -= dt) <= 0) this.booms.splice(i, 1);
+    for (let i = this.sparks.length - 1; i >= 0; i--) if ((this.sparks[i].life -= dt) <= 0) this.sparks.splice(i, 1);
     this.t += dt; for (let i = this.sprites.length - 1; i >= 0; i--) { const q = this.sprites[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t >= q.life) this.sprites.splice(i, 1); } for (let i = this.streaks.length - 1; i >= 0; i--) { const q = this.streaks[i]; q.life -= dt; q.y += q.vy * dt; if (q.life <= 0) this.streaks.splice(i, 1); }
     for (const q of this.p) if (q.on) { q.life -= dt; if (q.life <= 0) { q.on = false; continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
     for (let i = this.rings.length - 1; i >= 0; i--) { const r = this.rings[i]; r.life -= dt; r.r += (r.max - r.r) * Math.min(1, 10 * dt); if (r.life <= 0) this.rings.splice(i, 1); }
@@ -61,7 +71,7 @@ DB.Effects = class {
       else { ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x - camX), Math.round(q.y), s, s); } }
     ctx.globalAlpha = 1;
     for (const q of this.pops) { ctx.globalAlpha = Math.min(1, q.life * 2.5); DB.UI.text(ctx, q.text, q.x - camX, q.y, q.size, q.color, 'center'); } ctx.globalAlpha = 1;
-    this.drawBursts(ctx, camX); if (this.booms.length) this.drawBooms(ctx, camX);
+    this.drawBursts(ctx, camX); if (this.booms.length) this.drawBooms(ctx, camX); if (this.sparks.length) this.drawSparks(ctx, camX);
     for (const r of this.rings) { ctx.strokeStyle = `rgba(${r.color || '255,255,255'},${Math.max(0, r.life / r.max_life)})`; ctx.lineWidth = r.thick || 3; ctx.beginPath(); ctx.ellipse(r.x - camX, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke(); }
   }
   drawFlash(ctx) { if (this.flashA > 0.01) { ctx.fillStyle = `rgba(${this.flashColor},${Math.min(1, this.flashA)})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, DB.Config.VIEW_H); } }

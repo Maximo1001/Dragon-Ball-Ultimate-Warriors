@@ -3,7 +3,8 @@ DB.Projectile = class {
   constructor() { this.on = false; }
   init(owner, sk) {
     this.hitIds = null; this.arena = !!(owner.world0 && owner.world0.arena);
-    const h = sk.spawn && sk.spawn.tip ? owner.handPos() : sk.spawn;
+    let h = sk.spawn && sk.spawn.tip ? owner.handPos() : sk.spawn;
+    if (this.arena) { const hp = owner.handPos(), H = owner.stats.hurtH; h = { ox: Math.max(30, Math.min(H * 0.6, hp.ox)), oy: Math.max(H * 0.45, Math.min(H * 0.75, hp.oy)) }; }   // 1 VS 1: sale de la mano, a la altura del pecho
     this.on = true; this.team = owner.team; this.dir = owner.facing; this.sk = sk; this.owner = owner; this.travel = 0;
     this.x = owner.x + owner.facing * h.ox; this.y = owner.y; this.z = h.oy + owner.z + ((sk.spawn && sk.spawn.lift) || 0);
     this.damage = sk.damage * owner.stats.strength; this.set = owner.form.spriteSet; const k0 = sk.sprite && (sk.sprite[this.set] ? this.set : Object.keys(sk.sprite)[0]); this.pieces = k0 ? Object.assign({ set: k0 }, sk.sprite[k0]) : null; this.drawSet = this.pieces ? this.pieces.set : this.set;

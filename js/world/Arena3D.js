@@ -87,18 +87,39 @@ DB.Arena3D = class {
     if (e.ringOut) ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
     e.draw(ctx, x0, this.w.effects); ctx.restore();
   }
+  /** Lienzo del cosmos (se genera una sola vez): nebulosas de colores, polvo estelar y estrellas con destello. */
+  buildSky() {
+    const c = document.createElement('canvas'), W = c.width = 1800, H = c.height = 1000, x = c.getContext('2d'); let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    x.globalCompositeOperation = 'lighter';
+    const neb = [['150,60,255', 0.16], ['255,70,170', 0.12], ['60,140,255', 0.14], ['40,220,220', 0.07], ['255,150,80', 0.05]];
+    for (let i = 0; i < 70; i++) { const [col, a] = neb[i % neb.length], cx = r() * W, cy = H * (0.15 + r() * 0.75), R = 80 + r() * 260, g = x.createRadialGradient(cx, cy, 0, cx, cy, R); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.beginPath(); x.ellipse(cx, cy, R * (1.2 + r()), R * (0.5 + r() * 0.4), r() * 3, 0, 6.283); x.fill(); }
+    for (let i = 0; i < 900; i++) { const a = 0.25 + r() * 0.75, s = r() < 0.93 ? 0.8 : 1.6; x.fillStyle = `rgba(${r() < 0.2 ? '200,220,255' : r() < 0.3 ? '255,220,240' : '255,255,255'},${a})`; x.fillRect(r() * W, r() * H, s, s); }
+    for (let i = 0; i < 24; i++) { const sx = r() * W, sy = r() * H, L = 4 + r() * 9; x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(sx - 1, sy - 1, 2, 2); x.fillStyle = 'rgba(200,220,255,0.5)'; x.fillRect(sx - L, sy - 0.5, L * 2, 1); x.fillRect(sx - 0.5, sy - L, 1, L * 2); }
+    return c;
+  }
+  /** Fondo épico del Vacío del Torneo del Poder: espacio con nebulosas en paralaje, un planeta lejano con anillo, cintas de aurora,
+      estrellas que titilan, islas de roca flotando y un resplandor de energía bajo la plataforma. */
   drawSky(ctx) {
-    const C = DB.Config, W = C.VIEW_W, H = C.VIEW_H, hor = this.hor, g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, '#b9c6ee'); g.addColorStop(0.5, '#e6e8fb'); g.addColorStop(1, '#cdbfe8'); ctx.fillStyle = g; ctx.fillRect(0, -900, W, H + 900); ctx.fillStyle = '#b9c6ee'; ctx.fillRect(0, -900, W, 900);   // cielo también por encima (la cámara sube al volar)
-    const im = DB.Stage.img('assets/backgrounds/poder_bg.jpg');
-    if (im) {   // fondo lejano: gradas de los dioses y torres flotantes (solo la parte superior de la imagen), con paralaje según la cámara
-      const farY = this.proj(this.cx, this.cy - this.ry, 0)[1], sh = im.height * 0.56, dh = Math.max(250 + 30 * this.zoom, farY + 40), dy = Math.round(farY + 40 - dh), k = dh / sh, dw = im.width * k, off = ((this.camX - this.cx) * 0.18 * this.zoom) % dw; { const sg = ctx.createLinearGradient(0, dy - 500, 0, dy + 2); sg.addColorStop(0, '#c4cbee'); sg.addColorStop(1, '#eceaf6'); ctx.fillStyle = sg; ctx.fillRect(0, dy - 1400, W, 1402); }   // cielo continuo por encima de la imagen
-      for (let i = -1; i <= Math.ceil(W / dw) + 1; i++) { const x = Math.round(i * dw - off - dw * 0.25); if (i & 1) { ctx.save(); ctx.translate(x + dw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 3, 0, im.width - 6, sh, 0, dy, dw + 1, dh); ctx.restore(); } else ctx.drawImage(im, 3, 0, im.width - 6, sh, x, dy, dw + 1, dh); }
-      const fg = ctx.createLinearGradient(0, dy, 0, dy + 90); fg.addColorStop(0, 'rgba(236,234,246,1)'); fg.addColorStop(1, 'rgba(236,234,246,0)'); ctx.fillStyle = fg; ctx.fillRect(0, dy, W, 90);   // funde el borde superior de la imagen con el cielo
-    }
-    const fy = Math.max(hor, this.proj(this.cx, this.cy - this.ry, 0)[1] - 40), haze = ctx.createLinearGradient(0, fy - 30, 0, H); haze.addColorStop(0, 'rgba(240,236,255,0)'); haze.addColorStop(0.12, 'rgba(240,236,255,0.9)'); haze.addColorStop(1, 'rgba(196,184,232,1)'); ctx.fillStyle = haze; ctx.fillRect(0, fy - 30, W, H - fy + 30);
-    ctx.fillStyle = 'rgba(255,255,255,0.55)';   // nubes del vacío que se mueven
-    for (let i = 0; i < 9; i++) { const x = ((i * 233 + this.t * (8 + i * 3) - (this.camX - this.cx) * 0.4) % (W + 300) + W + 300) % (W + 300) - 150, y = fy + 20 + (i % 4) * 46 * this.zoom; ctx.beginPath(); ctx.ellipse(x, y, 120 + (i % 3) * 40, 14 + (i % 2) * 8, 0, 0, 6.283); ctx.fill(); }
+    const C = DB.Config, W = C.VIEW_W, H = C.VIEW_H, hor = this.hor, t = this.t;
+    const g = ctx.createLinearGradient(0, -900, 0, H); g.addColorStop(0, '#020109'); g.addColorStop(0.5, '#0a0620'); g.addColorStop(0.8, '#1a0b38'); g.addColorStop(1, '#2a1150'); ctx.fillStyle = g; ctx.fillRect(0, -900, W, H + 900);
+    const sky = this.sky || (this.sky = this.buildSky()), sw = sky.width, sh = sky.height, ox = (((this.camX - this.cx) * 0.05 * this.zoom) % sw + sw) % sw, oy = Math.round(hor - sh * 0.7);
+    for (let i = -1; i <= Math.ceil(W / sw) + 1; i++) ctx.drawImage(sky, Math.round(i * sw - ox), oy);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 3; i++) { const yb = hor - 230 - i * 70, gg = ctx.createLinearGradient(0, yb - 60, 0, yb + 60), col = ['120,90,255', '60,200,255', '255,90,200'][i];   // cintas de aurora
+      gg.addColorStop(0, `rgba(${col},0)`); gg.addColorStop(0.5, `rgba(${col},${0.08 + 0.04 * Math.sin(t * 0.7 + i)})`); gg.addColorStop(1, `rgba(${col},0)`); ctx.fillStyle = gg; ctx.beginPath(); ctx.moveTo(0, yb);
+      for (let x = 0; x <= W; x += 40) ctx.lineTo(x, yb + Math.sin(x * 0.006 + t * 0.4 + i * 2) * 30 - 50); for (let x = W; x >= 0; x -= 40) ctx.lineTo(x, yb + Math.sin(x * 0.006 + t * 0.4 + i * 2) * 30 + 50); ctx.closePath(); ctx.fill(); }
+    for (let i = 0; i < 40; i++) { const v = Math.sin((i + 1) * 91.7) * 43758.5, rr = v - Math.floor(v), sx = (rr * 9973 - (this.camX - this.cx) * 0.08) % W, x = (sx + W) % W, y = hor - 60 - ((rr * 7919) % 520), a = 0.3 + 0.7 * Math.abs(Math.sin(t * (1 + rr * 2) + i)); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(x, y, 2, 2); }
+    ctx.restore();
+    { const px = W * 0.78 - (this.camX - this.cx) * 0.03, py = hor - 250, R = 80;   // planeta lejano con anillo
+      const pg = ctx.createRadialGradient(px - R * 0.4, py - R * 0.4, R * 0.1, px, py, R); pg.addColorStop(0, '#9d7bff'); pg.addColorStop(0.6, '#4a2c9a'); pg.addColorStop(1, '#170b36'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, R, 0, 6.283); ctx.fill();
+      const halo = ctx.createRadialGradient(px, py, R, px, py, R * 1.6); halo.addColorStop(0, 'rgba(160,120,255,0.35)'); halo.addColorStop(1, 'rgba(160,120,255,0)'); ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(px, py, R * 1.6, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(210,190,255,0.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(px, py, R * 1.7, R * 0.32, -0.25, 0, 6.283); ctx.stroke(); }
+    { const px = W * 0.16 - (this.camX - this.cx) * 0.02, py = hor - 330, R = 26, pg = ctx.createRadialGradient(px - 8, py - 8, 2, px, py, R); pg.addColorStop(0, '#ffd2a8'); pg.addColorStop(1, '#7a3a2a'); ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(px, py, R, 0, 6.283); ctx.fill(); }
+    for (let i = 0; i < 6; i++) { const v = Math.sin((i + 3) * 51.3) * 9999, rr = v - Math.floor(v), x = ((i * 310 + 120 - (this.camX - this.cx) * (0.12 + rr * 0.08)) % (W + 400) + W + 400) % (W + 400) - 200, y = hor - 40 - rr * 120 + Math.sin(t * 0.5 + i) * 8, s = 18 + rr * 30;   // islas de roca flotando
+      ctx.fillStyle = '#2a1e3e'; ctx.beginPath(); ctx.moveTo(x - s * 1.6, y); ctx.lineTo(x + s * 1.5, y - s * 0.1); ctx.lineTo(x + s * 0.6, y + s * 0.9); ctx.lineTo(x - s * 0.3, y + s * 1.4); ctx.lineTo(x - s * 1.1, y + s * 0.6); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#6b5a8a'; ctx.beginPath(); ctx.ellipse(x, y, s * 1.6, s * 0.28, 0, 0, 6.283); ctx.fill(); }
+    const fy = Math.max(hor, this.proj(this.cx, this.cy - this.ry, 0)[1] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H);   // resplandor de energía del vacío bajo la plataforma
+    glow.addColorStop(0, 'rgba(120,80,255,0)'); glow.addColorStop(0.25, 'rgba(120,80,255,0.25)'); glow.addColorStop(1, 'rgba(60,200,255,0.35)'); ctx.fillStyle = glow; ctx.fillRect(0, fy - 40, W, H - fy + 40);
   }
   ring(t, k, z) { const [x, y] = this.proj(this.cx + Math.cos(t) * this.rx * k, this.cy + Math.sin(t) * this.ry * k, z || 0); return [x, y]; }
   path(ctx, k, z, n) { n = n || 72; ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = this.ring(i / n * 6.2832, k, z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
@@ -185,7 +206,7 @@ DB.Arena3D = class {
     const bp = w.beams.find(b => b.on && b.owner === p), bo = w.beams.find(b => b.on && b.owner === o); if (!bp || !bo || bp.dir === bo.dir) return;
     if ((Math.abs(bp.y - bo.y) > 70 && !(bp.ky || bo.ky)) || bp.dir * (bo.x0 - bp.x0) <= 0) return;   /* rayos apuntados el uno al otro: se encuentran aunque estén a distinta profundidad */
     const tp = bp.x0 + bp.dir * bp.len, to = bo.x0 + bo.dir * bo.len; if (bp.dir * (tp - to) < 0) return;
-    const m = (tp + to) / 2; this.clash = { bp, bo, x: m, x0: m, power: 0, t: 0, cpu: 0, presses: 0 };
+    const m = (tp + to) / 2; this.clash = { bp, bo, x: m, x0: m, power: 0, t: 0, cpu: 0, presses: 0 }; if (DB.ImpactFrame) DB.ImpactFrame.start(this.w, 'clash', { x: m, y: (bp.y + bo.y) / 2, z: bp.z, stats: { hurtH: 0 } });   // CHOQUE DE RAYOS: impact frame
     w.effects.flash(0.5); w.cameraShake(6); DB.Audio.play('bigBoom'); w.v.text = '';
   }
   /** El rayo b alcanza a t mientras t carga su propio rayo: t dispara al instante y empieza el choque. */
@@ -194,7 +215,7 @@ DB.Arena3D = class {
     t.castIdx = fi - 1; t.stateTime = Math.max(t.stateTime, tl[fi].t); t.updateCast(0, this.w);
     const tb = this.w.beams.find(q => q.on && q.owner === t); if (!tb) return false;
     const m = b.x0 + b.dir * Math.max(30, Math.abs(t.x - b.x0) - 70); tb.len = Math.max(10, Math.abs(m - tb.x0)); b.len = Math.max(10, Math.abs(m - b.x0));
-    const [bp, bo] = b.owner === this.w.player ? [b, tb] : [tb, b]; this.clash = { bp, bo, x: m, x0: (bp.x0 + bo.x0) / 2, power: 0, t: 0, cpu: 0, presses: 0 };
+    const [bp, bo] = b.owner === this.w.player ? [b, tb] : [tb, b]; this.clash = { bp, bo, x: m, x0: (bp.x0 + bo.x0) / 2, power: 0, t: 0, cpu: 0, presses: 0 }; if (DB.ImpactFrame) DB.ImpactFrame.start(this.w, 'clash', { x: m, y: (bp.y + bo.y) / 2, z: bp.z, stats: { hurtH: 0 } });
     this.clash.power = Math.max(-0.6, Math.min(0.6, (m - this.clash.x0) / (Math.abs(bo.x0 - bp.x0) / 2 * 0.9) * (bp.dir > 0 ? 1 : -1)));   // empieza donde se encontraron (ventaja para quien disparó antes)
     this.w.effects.flash(0.5); this.w.cameraShake(6); DB.Audio.play('bigBoom'); return true;
   }

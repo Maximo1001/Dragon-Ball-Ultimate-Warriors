@@ -127,3 +127,11 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **HUD de lucha** (VersusHUD): retratos hexagonales, barras de vida largas hasta el cronómetro, Ki en 5 niveles; jugador azul, rival rojo. Botones táctiles de cristal con iconos vectoriales (`Touch.icon`).
 - **Arena**: baldosas en dos tonos, borde de piedra, círculo central de losas azuladas con emblema, canto más grueso con hiladas y luz por profundidad.
 - Sprites corregidos: Piccolo Naranja (carga, salto/vuelo, disparos), Goku Black (Esfera del Juicio sin Zamasu), Black Rosé UI (carga y Kamehameha).
+
+## Impact frames, cosmos y HUD redondeado
+- **`js/graphics/ImpactFrame.js`**: fotogramas de impacto estilo anime (blanco y negro de alto contraste, negativo y líneas de velocidad) sobre el lienzo ya dibujado. Se lanzan en golpes brutales, choques de rayos, definitivas que conectan y el K.O.
+- **Fin de ronda**: `World.inputLock` bloquea al jugador y a la CPU; se cortan rayos y bolas; por tiempo el perdedor queda tocado y el ganador hace su pose.
+- **Fondo del 1 VS 1**: cosmos procedural (`Arena3D.buildSky/drawSky`): nebulosas, estrellas, aurora, planeta con anillo, islas flotantes y resplandor del vacío.
+- **Esferas gigantes procedurales** en el 1 VS 1 (`KiFx.bigSphere`), chispas de golpe (`Effects.hitSpark`), origen de rayos y bolas a la altura del pecho.
+- **HUD** redondeado: retratos circulares, cápsulas de vida y de Ki (Ki numérico con marcas cada 25; las técnicas muestran su coste en Ki).
+- **Fuera del 1 VS 1** los luchadores nuevos usan los sprites de sus zips para bolas y rayos (`tools/beam_split.py` parte un rayo entero en inicio/cuerpo/cabeza).

@@ -7,6 +7,7 @@ DB.Enemy = class extends DB.Fighter {
     if (this.aiName === 'duelist' || this.character.ai === 'duelist') for (const s of ['skill', 'special', 'special2', 'ultimate']) this.loadout[s] = Math.floor(Math.random() * Math.max(1, this.skillOptions(s).length));   // cada jefe elige técnicas distintas
   }
   update(dt, world) {
+    if (world.inputLock) { this.clearIntent(); return DB.Fighter.prototype.update.call(this, dt, world); }   // fin de ronda: la CPU deja de atacar
     const brain = DB.AI[this.aiName || this.character.ai];
     const pm = world.practice && world.opp === this ? world.practice.dummy : null;
     if (pm && pm !== 'cpu') { this.clearIntent(); const it = this.intent, p = world.player;   // MODO PRÁCTICA: muñeco con comportamiento elegido
