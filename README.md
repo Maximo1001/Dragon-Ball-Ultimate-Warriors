@@ -10,8 +10,8 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 - **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
-## Personajes (33 jugables)
-Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Super Saiyan → SSJ Dios → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer, Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu Fusionado, Nappa, Capitán Ginyu, Ten Shin Han y Super Baby 2. Raditz y Turles son jefes.
+## Personajes (32 jugables)
+Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Super Saiyan → SSJ Dios → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer (→ Black Freezer), Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu Fusionado, Nappa, Capitán Ginyu, Ten Shin Han y Super Baby 2. Raditz y Turles son jefes.
 
 ## Controles (teclado)
 | Tecla | Acción |

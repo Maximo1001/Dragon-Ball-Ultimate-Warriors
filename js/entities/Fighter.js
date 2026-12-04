@@ -362,7 +362,7 @@ DB.Fighter = class {
     if (Math.random() < 0.8) world.effects.energy(this.x, this.y, 90, 160, `rgb(${this.auraColor})`);
     if (this.stateTime > 0.2) world.cameraShake(1.2 + 2 * k);
     if (!this.tFlashed && this.anim.frame >= ((this.introing ? seq.introFlash : seq.flashFrame) || 0)) {            // cambio de pelo: destello y onda expansiva
-      this.tFlashed = true; world.effects.flash(0.95); world.effects.shockwave(this.x, this.y, 260, '255,235,140'); world.cameraShake(6); world.hitStop = Math.max(world.hitStop, 0.08); DB.Audio.play('transformBoom');
+      this.tFlashed = true; world.effects.flash(0.95); world.effects.shockwave(this.x, this.y, 260, '255,235,140'); world.cameraShake(6); world.hitStop = Math.max(world.hitStop, 0.08); DB.Audio.play('transformBoom'); if (world.arena && DB.CutIn) DB.CutIn.tf(world, this, this.pendingForm);
     }
     if (this.anim.done) {                                                        // fin de la secuencia: nuevo set de sprites y stats, y aura final de la nueva forma
       this.setForm(this.pendingForm); this.pendingForm = null; this.introing = false; this.invuln = 1; this.auraT = 3; this.auraK = 1;

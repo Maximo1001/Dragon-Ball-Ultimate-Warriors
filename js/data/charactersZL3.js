@@ -66,5 +66,15 @@
       skills: { skill: ['kiBlast'], skillAlt: ['kiBarrage'], special: ['galick'], special2: ['bladeStrike'], special2Alt: ['dashKick'], ultimate: ['bigBang'], ultimateAlt: ['finalFlash'] },
       mods: { strength: 1.35, speed: 1.12, defense: 1.12, kiRegen: 1.6 }, anims: va };
     C.vegeta.forms.base.next = 'ssj'; C.vegeta.forms.god.cost = 30; }
+  // FREEZER → BLACK FREEZER: Black Freezer pasa a ser la transformación de Freezer (el personaje 'bfreezer' sigue existiendo solo como jefe de la campaña)
+  { const B = C.bfreezer, ba = Object.assign({}, B.forms.base.anims), H = (f, d) => ({ frames: f, dur: d, loop: false });
+    ba.attack4 = ba.attack3; ba.blinkOut = ba.blinkOut || H([17, 8], [60, 70]); ba.blinkIn = ba.blinkIn || H([8, 9], [60, 80]);
+    ba.transformIn = H([79, 78, 4, 5, 4, 5, 2, 3, 2, 3, 8], [260, 240, 200, 200, 160, 160, 180, 180, 160, 200, 420]);   // como en la intro: Freezer blanco, el aura morada lo envuelve y sale ya negro
+    C.freezer.forms.base.next = 'black';
+    C.freezer.forms.black = { name: 'BLACK FREEZER', spriteSet: 'bfreezer', next: null, cost: 40, kiDrain: 2.5, aura: { color: '220,120,255' }, sequence: { flashFrame: 3 },
+      skills: { skill: ['bfBlast'], skillAlt: ['freezaBarrage'], special: ['deathBeam'], special2: ['teleport'], ultimate: ['deathBall'] },
+      mods: { strength: 1.34, speed: 1.08, defense: 1.35, kiRegen: 1.0 }, anims: ba };
+    C.freezer.desc = 'El emperador del universo: rayos mortales, el Kienzan Mortal y la Death Ball. Se transforma en BLACK FREEZER.';
+    const i = DB.PLAYABLE.indexOf('bfreezer'); if (i >= 0) DB.PLAYABLE.splice(i, 1); }
   for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();

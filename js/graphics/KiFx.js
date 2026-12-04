@@ -20,7 +20,7 @@ DB.KiFx_CANON = {
 };
 DB.KiFx_CHAR = { goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
   gogeta: '110,190,255', kefla: '150,255,100', hit: '190,120,255', bfreezer: '220,90,255', moro: '170,100,240', superbuu: '255,120,200', kidbuu: '255,120,200', bills: '190,110,255', cell: '130,230,100', a16: '255,210,90', a17: '120,240,150', a18: '255,220,110', raditz: '190,90,255', turles: '200,90,180' };
-DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.ssj3': '255,215,80', 'vegeta.god': '255,90,90', 'vegeta.ssj': '255,220,90', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
+DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.ssj3': '255,215,80', 'vegeta.god': '255,90,90', 'vegeta.ssj': '255,220,90', 'freezer.black': '220,110,255', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
   'gokublack.ssj': '255,220,90', 'gokublack.rose': '255,90,180', 'gokublack.rui': '255,90,180', 'broly.lssj': '120,255,110', 'broly.god': '255,80,130', 'vegito.ssj': '255,220,90', 'vegito.ssj2': '255,220,90', 'vegito.blue': '80,180,255', 'vegito.ue': '190,90,255',
   'gogeta.blue': '80,180,255', 'gohan.beast': '230,230,255', 'piccolo.orange': '255,150,50', 'bardock.ssj': '255,220,90', 'cell.perfect': '130,230,100' };
 DB.KiFx = {

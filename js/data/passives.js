@@ -66,7 +66,7 @@ DB.Passives = {
   },
   a16: { base: { name: 'BLINDAJE', desc: 'Recibe un 20% menos de daño y no se inmuta con golpes flojos.', defMul: 0.8, armor: 12 } },
   jiren: { base: { name: 'FUERZA ABSOLUTA', desc: 'Recibe un 15% menos de daño.', defMul: 0.85 } },
-  freezer: { base: { name: 'EMPERADOR DEL UNIVERSO', desc: 'Sus técnicas de Ki cuestan un 15% menos.', costMul: 0.85 } },
+  freezer: { base: { name: 'EMPERADOR DEL UNIVERSO', desc: 'Sus técnicas de Ki cuestan un 15% menos.', costMul: 0.85 }, black: { name: 'PODER OSCURO', desc: '+15% de daño y sus técnicas cuestan un 15% menos.', dmgMul: 1.15, costMul: 0.85 } },
   trunks: { base: { name: 'ESPADACHÍN', desc: 'Pega un 10% más fuerte.', dmgMul: 1.1 } },
   gohan2: { base: { name: 'IRA OCULTA', desc: 'Con menos del 35% de vida pega un 25% más.', dmgLow: { hp: 0.35, mul: 1.25 } } },
   gohanf: { base: { name: 'ÚLTIMA ESPERANZA', desc: 'Recupera Ki un 25% más rápido.', kiRegenMul: 1.25 } },

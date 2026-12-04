@@ -15,7 +15,22 @@ DB.CutIn = {
     this.image(k); world.cutin = { k, n, t: 0, dur, name: sk.name, who: (f.character.name || '').toUpperCase(), col: (f.form.aura && f.form.aura.color) || f.auraColor || '120,190,255', side: f === world.player ? 1 : -1 };
     world.hitStop = Math.max(world.hitStop || 0, dur); return true;
   },
-  update(world, dtReal) { const c = world.cutin; if (c && (c.t += dtReal) >= c.dur) world.cutin = null; },
+  /** TRANSFORMACIONES: primer plano pequeño en la esquina de su lado, sin parar el combate, solo donde el dibujo muestra esa transformación. */
+  tf(world, f, formId) {
+    if (!world || !world.arena) return; const k = 'tf:' + f.character.id + '.' + formId; if (!DB.CUTINS || !DB.CUTINS[k]) return; this.image(k);
+    const n = DB.CUTINS[k].n; (world.tfcuts = world.tfcuts || []).push({ k, n, t: 0, dur: Math.max(1.1, n / 13), side: f === world.player ? 1 : -1, col: (f.character.forms[formId].aura && f.character.forms[formId].aura.color) || '255,255,255' });
+  },
+  update(world, dtReal) { const c = world.cutin; if (c && (c.t += dtReal) >= c.dur) world.cutin = null; if (world.tfcuts) world.tfcuts = world.tfcuts.filter(q => (q.t += dtReal) < q.dur); },
+  drawTf(ctx, world) {
+    if (!world || !world.tfcuts || !world.tfcuts.length) return; const cv = ctx.canvas, W = cv.width, H = cv.height;
+    for (const q of world.tfcuts) { const im = this.image(q.k); if (!im.complete || !im.naturalWidth) continue;
+      const e = Math.min(1, q.t / 0.15, (q.dur - q.t) / 0.15), w = W * 0.21, h = w * 90 / 160, sk = h * 0.22, x = (q.side > 0 ? W * 0.015 : W * 0.985 - w) - (1 - e) * (w + 40) * q.side, y = H * 0.34;
+      const fi = Math.min(q.n - 1, Math.floor(q.t / q.dur * q.n));
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = Math.max(0, e);
+      const path = () => { ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w - sk, y + h); ctx.lineTo(x, y + h); ctx.closePath(); };
+      path(); ctx.fillStyle = '#05070d'; ctx.fill(); ctx.save(); path(); ctx.clip(); ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fi * 160, 0, 160, 90, x - sk * 0.2, y, w + sk * 0.4, h + sk * 0.4 * 90 / 160); ctx.restore();
+      path(); ctx.strokeStyle = '#05070d'; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = `rgb(${q.col})`; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); }
+  },
   draw(ctx, world) {
     const c = world && world.cutin; if (!c) return; const im = this.image(c.k); const cv = ctx.canvas, W = cv.width, H = cv.height, t = c.t;
     const kin = Math.min(1, t / 0.12), kout = Math.min(1, (c.dur - t) / 0.12), e = Math.min(kin, kout), ease = 1 - Math.pow(1 - e, 3);

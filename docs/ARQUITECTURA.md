@@ -149,3 +149,6 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
   - Explosiones, chispas de Ki y cúpulas en sprite en el 1 VS 1 (set `zfx`, `js/data/zfx.js`, `Effects.zfx`).
   - Nuevos luchadores JIREN, FREEZER, TRUNKS DEL FUTURO, GOHAN SSJ2, GOHAN DEL FUTURO, GOGETA SSJ4, JANEMBA, ZAMASU FUSIONADO, NAPPA, GINYU, TEN SHIN HAN y SUPER BABY 2, y la forma VEGETA SUPER SAIYAN (`tools/zl3_import.py`, `js/data/zl3Anims.js`, `charactersZL3.js`, `skillsZL3.js`).
   - K.O. final con cámara lenta y zoom; HUD con rondas en bolas de dragón, kanji 気 en el Ki, contornos de tinta y estallido de cómic en los rótulos.
+- **Black Freezer** es ahora la transformación de Freezer (Freezer → Black Freezer). El personaje `bfreezer` sigue existiendo solo como jefe de la campaña.
+- **Esferas gigantes de Z Legends 3** en el 1 VS 1 (`DB.GenkiBall_SPH`): Genkidama, Death Ball, Esfera de Destrucción, Esfera Devoradora y Revenge Death Ball.
+- **Primeros planos de transformación** (`CutIn.tf`, claves `tf:` en `cutins.js`): pequeños, en la esquina y sin parar el combate; solo Goku Ultra Instinto, Vegeta Ultra Ego, Goku Black Rosé, Broly Legendario y Gohan Bestia.
