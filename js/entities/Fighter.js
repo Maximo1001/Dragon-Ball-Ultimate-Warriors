@@ -342,6 +342,7 @@ DB.Fighter = class {
     if (this.stateTime > 0.2) world.cameraShake(1.2 + 2 * k);
     if (!this.tFlashed && this.anim.frame >= ((this.introing ? seq.introFlash : seq.flashFrame) || 0)) {            // cambio de pelo: destello y onda expansiva
       this.tFlashed = true; world.effects.flash(0.95); world.effects.shockwave(this.x, this.y, 260, '255,235,140'); world.cameraShake(6); world.hitStop = Math.max(world.hitStop, 0.08); DB.Audio.play('transformBoom');
+      if (!this.introing && world.arena && DB.ImpactFrame) DB.ImpactFrame.transform(world, this, this.pendingForm);   // 1 VS 1: impact frame propio de cada transformación
     }
     if (this.anim.done) {                                                        // fin de la secuencia: nuevo set de sprites y stats, y aura final de la nueva forma
       this.setForm(this.pendingForm); this.pendingForm = null; this.introing = false; this.invuln = 1; this.auraT = 3; this.auraK = 1;

@@ -3,7 +3,7 @@
 (function () {
   const U = DB.UI, W = DB.Config.VIEW_W, H = DB.Config.VIEW_H, ease = k => 1 - Math.pow(1 - Math.min(1, Math.max(0, k)), 3);
   const GOLD = ['#fffbd0', '#3fa9ff'], BG = 'assets/backgrounds/';
-  const rr = (ctx, x, y, w, h, r) => { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+  const rr = (ctx, x, y, w, h, r) => { if (U.slant) return U.slant(ctx, x, y, w, h, Math.min(18, Math.max(7, h * 0.1)), Math.min(5, r)); ctx.beginPath(); ctx.rect(x, y, w, h); };   // tarjetas en ángulo (estilo Tenkaichi)
 
   // ------------------------------------------------------------------ TIPOGRAFÍA (afecta a TODO el juego: HUD, daño, combos, menús)
   /** Texto con doble contorno (negro + azul oscuro), degradado metálico, brillo superior y resplandor en tamaños grandes. */
@@ -82,7 +82,7 @@
       const bar = ctx.createLinearGradient(0, 0, 0, 250); bar.addColorStop(0, 'rgba(0,0,20,0.7)'); bar.addColorStop(1, 'rgba(0,0,20,0)'); ctx.fillStyle = bar; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 250);
       ctx.save(); ctx.translate(W / 2, 140); ctx.scale(0.5 + 0.5 * k, 0.5 + 0.5 * k); ctx.globalAlpha = k; U.logo(ctx, 0, 0, 1.08, t); ctx.restore(); ctx.globalAlpha = 1;
       if (t - this.t0 < 0.5) { ctx.fillStyle = `rgba(255,255,255,${1 - (t - this.t0) / 0.5})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
-      const pulse = 0.65 + 0.35 * Math.sin(t * 4); ctx.globalAlpha = pulse; { const lab = DB.Touch && DB.Touch.active ? 'TOCA PARA EMPEZAR' : 'PULSA ENTER'; ctx.globalAlpha = 1; ctx.fillStyle = 'rgba(7,8,13,0.8)'; ctx.fillRect(W / 2 - 150, 214, 300, 40); ctx.fillStyle = '#3fa9ff'; ctx.fillRect(W / 2 - 150, 214, 4, 40); ctx.globalAlpha = pulse; U.text(ctx, lab, W / 2, 244, 26, '#ffffff', 'center'); } ctx.globalAlpha = 1;
+      const pulse = 0.65 + 0.35 * Math.sin(t * 4); ctx.globalAlpha = pulse; { const lab = DB.Touch && DB.Touch.active ? 'TOCA PARA EMPEZAR' : 'PULSA ENTER'; ctx.globalAlpha = 1; rr(ctx, W / 2 - 150, 214, 300, 40, 4); ctx.fillStyle = 'rgba(7,8,13,0.82)'; ctx.fill(); ctx.strokeStyle = '#3fa9ff'; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = pulse; U.text(ctx, lab, W / 2, 244, 26, '#ffffff', 'center'); } ctx.globalAlpha = 1;
       U.plain(ctx, 'Versión de desarrollo · haz clic en el juego para activar el teclado', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center');
     }
   };

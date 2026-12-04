@@ -97,6 +97,78 @@ DB.Arena3D = class {
     for (let i = 0; i < 24; i++) { const sx = r() * W, sy = r() * H, L = 4 + r() * 9; x.fillStyle = 'rgba(255,255,255,0.9)'; x.fillRect(sx - 1, sy - 1, 2, 2); x.fillStyle = 'rgba(200,220,255,0.5)'; x.fillRect(sx - L, sy - 0.5, L * 2, 1); x.fillRect(sx - 0.5, sy - L, 1, L * 2); }
     return c;
   }
+  /** GRADAS DE LOS DIOSES del Torneo del Poder (se dibujan una sola vez en un lienzo): el palco de los dos Zeno-sama con el Gran Sacerdote
+      en lo alto del centro y, a los lados, los palcos flotantes de cada universo (dios de la destrucción, ángel, Kaioshin y guerreros)
+      con su número, barandilla dorada, estandarte del color del universo y un cristal de energía bajo cada uno. */
+  buildStands() {
+    const c = document.createElement('canvas'), W = c.width = 2600, H = c.height = 560, x = c.getContext('2d'); let seed = 11; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const OL = '#1b1426'; x.lineJoin = 'round'; x.lineCap = 'round'; this.standLights = [];
+    const shape = (pts, fill, ol) => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fillStyle = fill; x.fill(); if (ol !== false) { x.strokeStyle = OL; x.lineWidth = 1.6; x.stroke(); } };
+    const ell = (cx, cy, rx, ry, fill, ol) => { x.beginPath(); x.ellipse(cx, cy, rx, ry, 0, 0, 6.283); x.fillStyle = fill; x.fill(); if (ol !== false) { x.strokeStyle = OL; x.lineWidth = 1.5; x.stroke(); } };
+    /** Figuras (pies en fx,fy; s = escala, 1 ≈ 44 px de alto). */
+    const fig = (fx, fy, type, s, col, skin) => {
+      const h = 44 * s, hw = 10.5 * s, top = fy - h;
+      if (type === 'god') {   // dios de la destrucción: orejas de gato, cuerpo delgado, faja dorada
+        shape([[fx - hw * 1.1, fy], [fx - hw * 0.8, top + h * 0.38], [fx + hw * 0.8, top + h * 0.38], [fx + hw * 1.1, fy]], col);
+        x.fillStyle = '#f0c95a'; x.fillRect(fx - hw * 0.9, top + h * 0.55, hw * 1.8, 3 * s);
+        ell(fx, top + h * 0.24, hw * 0.75, hw * 0.85, skin); shape([[fx - hw * 0.65, top + h * 0.18], [fx - hw * 0.85, top - h * 0.06], [fx - hw * 0.2, top + h * 0.12]], skin); shape([[fx + hw * 0.65, top + h * 0.18], [fx + hw * 0.85, top - h * 0.06], [fx + hw * 0.2, top + h * 0.12]], skin);
+        x.fillStyle = '#fff'; x.fillRect(fx - hw * 0.35, top + h * 0.22, 2 * s, 1.6 * s); x.fillRect(fx + hw * 0.15, top + h * 0.22, 2 * s, 1.6 * s);
+      } else if (type === 'angel') {   // ángel: alto, túnica oscura, pelo blanco vertical y aro azul al cuello
+        shape([[fx - hw, fy], [fx - hw * 0.7, top + h * 0.4], [fx + hw * 0.7, top + h * 0.4], [fx + hw, fy]], col);
+        ell(fx, top + h * 0.3, hw * 0.6, hw * 0.7, skin); shape([[fx - hw * 0.45, top + h * 0.22], [fx - hw * 0.3, top - h * 0.22], [fx + hw * 0.3, top - h * 0.22], [fx + hw * 0.45, top + h * 0.22]], '#eef2ff');
+        x.strokeStyle = '#7fe0ff'; x.lineWidth = 2.5 * s; x.beginPath(); x.ellipse(fx, top + h * 0.44, hw * 1.15, hw * 0.35, 0, 0, 6.283); x.stroke();
+      } else if (type === 'kai') {   // Kaioshin: bajito, cresta blanca
+        const k = 0.78; shape([[fx - hw * k, fy], [fx - hw * 0.6 * k, top + h * (1 - k) + h * 0.4 * k], [fx + hw * 0.6 * k, top + h * (1 - k) + h * 0.4 * k], [fx + hw * k, fy]], col);
+        const ht = top + h * (1 - k); ell(fx, ht + h * 0.25 * k, hw * 0.6, hw * 0.65, skin); shape([[fx - 2 * s, ht + h * 0.1 * k], [fx, ht - h * 0.12], [fx + 2 * s, ht + h * 0.1 * k]], '#f4f4f4');
+      } else {   // guerrero: torso, brazos y pelo en punta
+        shape([[fx - hw * 0.7, fy], [fx - hw * 0.4, top + h * 0.55], [fx + hw * 0.4, top + h * 0.55], [fx + hw * 0.7, fy]], '#2a2a3a');
+        shape([[fx - hw * 1.05, top + h * 0.62], [fx - hw * 0.8, top + h * 0.32], [fx + hw * 0.8, top + h * 0.32], [fx + hw * 1.05, top + h * 0.62], [fx, top + h * 0.7]], col);
+        ell(fx, top + h * 0.22, hw * 0.55, hw * 0.62, skin); const hc = r() < 0.3 ? '#ffd84a' : r() < 0.5 ? '#ffffff' : '#141018';
+        shape([[fx - hw * 0.7, top + h * 0.2], [fx - hw * 0.9, top - h * 0.02], [fx - hw * 0.3, top + h * 0.05], [fx, top - h * 0.1], [fx + hw * 0.3, top + h * 0.05], [fx + hw * 0.9, top - h * 0.02], [fx + hw * 0.7, top + h * 0.2]], hc);
+      }
+      x.fillStyle = 'rgba(0,0,0,0.25)'; x.fillRect(fx + hw * 0.1, top + h * 0.4, hw * 0.8, h * 0.6);   // sombra lateral
+    };
+    /** Palco flotante de un universo. */
+    const balcony = (bx, by, bw, s, n, col, crew) => {
+      const bh = 18 * s, cx = bx + bw / 2;
+      shape([[bx + bw * 0.12, by + bh], [bx + bw * 0.88, by + bh], [cx + bw * 0.08, by + bh + 70 * s], [cx, by + bh + 92 * s], [cx - bw * 0.08, by + bh + 70 * s]], '#6d6478');   // estructura inferior
+      shape([[cx, by + bh], [bx + bw * 0.88, by + bh], [cx + bw * 0.08, by + bh + 70 * s], [cx, by + bh + 92 * s]], '#4b4358', false);
+      const gy = by + bh + 92 * s; if (s >= 1) this.standLights.push([cx, gy, 8 * s, col]); ell(cx, gy, 5 * s, 9 * s, `rgb(${col})`);
+      shape([[bx + bw * 0.16, by - 78 * s], [bx + bw * 0.84, by - 78 * s], [bx + bw * 0.9, by], [bx + bw * 0.1, by]], `rgba(${col},0.5)`);   // estandarte
+      x.fillStyle = 'rgba(255,255,255,0.18)'; x.fillRect(bx + bw * 0.16, by - 78 * s, bw * 0.68, 6 * s); shape([[cx - 16 * s, by - 100 * s], [cx + 16 * s, by - 100 * s], [cx + 12 * s, by - 74 * s], [cx - 12 * s, by - 74 * s]], '#2a2440');
+      x.font = `italic 900 ${Math.round(22 * s)}px "Saira Condensed", Arial`; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = OL; x.strokeText(String(n), cx, by - 79 * s); x.fillStyle = '#fff6d0'; x.fillText(String(n), cx, by - 79 * s);
+      const step = bw * 0.72 / crew.length; crew.forEach((cr, i) => fig(bx + bw * 0.14 + step * (i + 0.5), by + 4 * s, cr[0], s * (cr[0] === 'angel' ? 1.45 : 1.3), cr[1], cr[2]));
+      shape([[bx, by], [bx + bw, by], [bx + bw - 6 * s, by + bh], [bx + 6 * s, by + bh]], '#d9d1c0');   // losa
+      x.fillStyle = '#a99f8c'; x.fillRect(bx + 6 * s, by + bh * 0.55, bw - 12 * s, bh * 0.45); x.fillStyle = '#efc65a'; x.fillRect(bx, by - 1, bw, 3 * s);
+      x.strokeStyle = '#efc65a'; x.lineWidth = 2 * s; x.beginPath(); x.moveTo(bx + 4 * s, by - 12 * s); x.lineTo(bx + bw - 4 * s, by - 12 * s); for (let k = 0; k <= 10; k++) { const px = bx + 4 * s + (bw - 8 * s) * k / 10; x.moveTo(px, by - 12 * s); x.lineTo(px, by); } x.stroke();   // barandilla
+    };
+    const GODS = [['#5a2a8a', '#9b6bd8'], ['#2a5a8a', '#7aa0e0'], ['#8a2a2a', '#d88a6b'], ['#2a7a5a', '#8fd0a0'], ['#7a6a2a', '#e0c070'], ['#3a3a8a', '#a0a0ff']];
+    const col = ['255,90,90', '90,170,255', '255,200,70', '120,230,120', '200,110,255', '90,230,230', '255,130,200', '255,160,80', '160,200,255', '230,230,120', '140,255,200', '255,110,150'];
+    const crew = i => { const g = GODS[i % GODS.length]; return [['god', g[0], g[1]], ['angel', '#24304a', '#7fb0e8'], ['kai', '#d8c060', '#f0c6a0'], ['fighter', `rgb(${col[i]})`, '#f0c6a0'], ['fighter', '#e04a2a', '#f0c6a0']].slice(0, 3 + (i % 3)); };
+    // palcos lejanos (fila alta, pequeños) y cercanos (fila baja, grandes); el centro queda para Zeno-sama
+    const far = [[160, 1], [470, 3], [780, 5], [1740, 8], [2050, 10], [2360, 12]], near = [[20, 2], [380, 4], [740, 6], [1640, 7], [2000, 9], [2340, 11]];
+    for (const [bx, n] of far) balcony(bx, 250, 150, 0.7, n, col[n - 1], crew(n - 1));
+    for (const [bx, n] of near) balcony(bx, 360, 230, 1, n, col[n - 1], crew(n - 1));
+    // PALCO DE ZENO-SAMA
+    { const cx = W / 2, by = 205; shape([[cx - 170, by + 26], [cx + 170, by + 26], [cx + 40, by + 160], [cx, by + 200], [cx - 40, by + 160]], '#6d6478'); shape([[cx, by + 26], [cx + 170, by + 26], [cx + 40, by + 160], [cx, by + 200]], '#4b4358', false);
+      this.standLights.push([cx, by + 200, 16, '255,230,150']); ell(cx, by + 200, 10, 16, '#ffe9a0');
+      shape([[cx - 120, by], [cx - 128, by - 120], [cx - 90, by - 170], [cx, by - 196], [cx + 90, by - 170], [cx + 128, by - 120], [cx + 120, by]], '#2c2a6a');   // respaldo del trono
+      shape([[cx - 100, by], [cx - 106, by - 112], [cx - 76, by - 152], [cx, by - 174], [cx + 76, by - 152], [cx + 106, by - 112], [cx + 100, by]], '#4a3fa0', false);
+      x.strokeStyle = '#efc65a'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx - 120, by); x.lineTo(cx - 128, by - 120); x.lineTo(cx - 90, by - 170); x.lineTo(cx, by - 196); x.lineTo(cx + 90, by - 170); x.lineTo(cx + 128, by - 120); x.lineTo(cx + 120, by); x.stroke();
+      for (let i = 0; i < 7; i++) ell(cx - 90 + i * 30, by - 120 - Math.sin(i / 6 * Math.PI) * 40, 5, 5, '#efc65a');
+      ell(cx, by - 150, 18, 18, '#e8e2ff'); x.fillStyle = '#4a3fa0'; x.beginPath(); x.arc(cx, by - 150, 9, 0, 6.283); x.fill();   // emblema
+      const zeno = zx => { shape([[zx - 13, by], [zx - 10, by - 26], [zx + 10, by - 26], [zx + 13, by]], '#f2d45a'); shape([[zx - 10, by - 14], [zx - 8, by - 26], [zx + 8, by - 26], [zx + 10, by - 14]], '#7d4ab8');
+        ell(zx, by - 44, 20, 22, '#cfe0ff'); shape([[zx - 19, by - 52], [zx - 24, by - 72], [zx - 6, by - 64]], '#9a6ad8'); shape([[zx + 19, by - 52], [zx + 24, by - 72], [zx + 6, by - 64]], '#9a6ad8');   // cabeza grande
+        ell(zx - 7, by - 44, 3.5, 4.5, '#1b1426', false); ell(zx + 7, by - 44, 3.5, 4.5, '#1b1426', false); x.fillStyle = '#fff'; x.fillRect(zx - 8, by - 47, 2, 2); x.fillRect(zx + 6, by - 47, 2, 2); };
+      zeno(cx - 30); zeno(cx + 30);
+      fig(cx - 150, by + 4, 'angel', 1.35, '#24304a', '#7fb0e8');   // Gran Sacerdote
+      fig(cx + 150, by + 4, 'fighter', 1.1, '#2a2a5a', '#f0c6a0');
+      shape([[cx - 175, by], [cx + 175, by], [cx + 168, by + 26], [cx - 168, by + 26]], '#e3dccb'); x.fillStyle = '#b0a691'; x.fillRect(cx - 168, by + 14, 336, 12); x.fillStyle = '#efc65a'; x.fillRect(cx - 175, by - 1, 350, 4);
+      x.strokeStyle = '#efc65a'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(cx - 170, by - 16); x.lineTo(cx + 170, by - 16); for (let k = 0; k <= 16; k++) { const px = cx - 170 + 340 * k / 16; x.moveTo(px, by - 16); x.lineTo(px, by); } x.stroke(); }
+    // bruma de distancia (los palcos lejanos quedan más apagados)
+    x.globalCompositeOperation = 'source-atop'; const hz = x.createLinearGradient(0, 0, 0, H); hz.addColorStop(0, 'rgba(40,20,90,0.35)'); hz.addColorStop(0.55, 'rgba(40,20,90,0.18)'); hz.addColorStop(1, 'rgba(30,20,70,0.1)'); x.fillStyle = hz; x.fillRect(0, 0, W, H);
+    return c;
+  }
   /** Fondo épico del Vacío del Torneo del Poder: espacio con nebulosas en paralaje, un planeta lejano con anillo, cintas de aurora,
       estrellas que titilan, islas de roca flotando y un resplandor de energía bajo la plataforma. */
   drawSky(ctx) {
@@ -118,6 +190,10 @@ DB.Arena3D = class {
     for (let i = 0; i < 6; i++) { const v = Math.sin((i + 3) * 51.3) * 9999, rr = v - Math.floor(v), x = ((i * 310 + 120 - (this.camX - this.cx) * (0.12 + rr * 0.08)) % (W + 400) + W + 400) % (W + 400) - 200, y = hor - 40 - rr * 120 + Math.sin(t * 0.5 + i) * 8, s = 18 + rr * 30;   // islas de roca flotando
       ctx.fillStyle = '#2a1e3e'; ctx.beginPath(); ctx.moveTo(x - s * 1.6, y); ctx.lineTo(x + s * 1.5, y - s * 0.1); ctx.lineTo(x + s * 0.6, y + s * 0.9); ctx.lineTo(x - s * 0.3, y + s * 1.4); ctx.lineTo(x - s * 1.1, y + s * 0.6); ctx.closePath(); ctx.fill();
       ctx.fillStyle = '#6b5a8a'; ctx.beginPath(); ctx.ellipse(x, y, s * 1.6, s * 0.28, 0, 0, 6.283); ctx.fill(); }
+    { const st = this.stands || (this.stands = this.buildStands()), k = Math.max(0.55, Math.min(0.72, 0.4 * this.zoom + 0.22)), sw = st.width * k, sh = st.height * k, x0 = W / 2 - sw / 2 - (this.camX - this.cx) * 0.09, fe = this.proj(this.cx, this.cy - this.ry, 0)[1], y0 = fe - 440 * k;   // gradas de los dioses
+      ctx.drawImage(st, x0, y0, sw, sh);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [lx, ly, lr, lc] of this.standLights || []) { const px = x0 + lx * k, py = y0 + ly * k, R = lr * k * (2.6 + 0.5 * Math.sin(t * 3 + lx)), gl = ctx.createRadialGradient(px, py, 0, px, py, R); gl.addColorStop(0, `rgba(${lc},0.8)`); gl.addColorStop(1, `rgba(${lc},0)`); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, R, 0, 6.283); ctx.fill();
+        ctx.fillStyle = `rgba(${lc},0.12)`; ctx.beginPath(); ctx.moveTo(px - 3, py); ctx.lineTo(px + 3, py); ctx.lineTo(px + 10, py + 160 * k); ctx.lineTo(px - 10, py + 160 * k); ctx.fill(); } ctx.restore(); }
     const fy = Math.max(hor, this.proj(this.cx, this.cy - this.ry, 0)[1] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H);   // resplandor de energía del vacío bajo la plataforma
     glow.addColorStop(0, 'rgba(120,80,255,0)'); glow.addColorStop(0.25, 'rgba(120,80,255,0.25)'); glow.addColorStop(1, 'rgba(60,200,255,0.35)'); ctx.fillStyle = glow; ctx.fillRect(0, fy - 40, W, H - fy + 40);
   }

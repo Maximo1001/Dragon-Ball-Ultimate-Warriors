@@ -6,17 +6,17 @@ DB.HUD = {
     const th = U.THEME || {}, F = (z, w) => { ctx.font = `${w || 700} ${z}px ${U.FONT}`; };
     // ---- Placa del jugador (mismo estilo que el 1 VS 1) + nivel y tiempo de forma ----
     DB.HUD.plate(ctx, p, 1, '_hudHp', world);
-    const PW = C.VIEW_W / 2 - 62 - 16; F(12); ctx.textAlign = 'center'; const lv = `NV ${p.level}`, lw = ctx.measureText(lv).width + 14; ctx.fillStyle = '#3fa9ff'; ctx.fillRect(16 + PW - lw, 70, lw, 15); ctx.fillStyle = '#ffffff'; ctx.fillText(lv, 16 + PW - lw / 2, 82);
+    const PW = C.VIEW_W / 2 - 62 - 16; F(12); ctx.font = `italic 800 12px ${U.FONT}`; ctx.textAlign = 'center'; const lv = `NV ${p.level}`, lw = ctx.measureText(lv).width + 14; U.slant(ctx, 16 + PW - lw - 6, 86, lw + 6, 16, 6, 3); ctx.fillStyle = '#3fa9ff'; ctx.fill(); ctx.fillStyle = '#ffffff'; ctx.fillText(lv, 16 + PW - lw / 2 - 3, 98.5);
     const drain = p.form.kiDrain, pulse = 0.75 + 0.25 * Math.sin(world.time * 8); F(11, 600); ctx.textAlign = 'right';
-    if (drain && p.ki > 0) { ctx.fillStyle = `rgba(255,190,70,${pulse})`; ctx.fillText(`FORMA ${Math.ceil(p.ki / drain)}s`, 16 + PW, 100); }
-    if (p.buff) { ctx.fillStyle = '#ff6a5a'; ctx.fillText(`KAIO-KEN ${Math.ceil(p.buff.t)}s`, 16 + PW, drain ? 114 : 100); }
+    if (drain && p.ki > 0) { ctx.fillStyle = `rgba(255,190,70,${pulse})`; ctx.fillText(`FORMA ${Math.ceil(p.ki / drain)}s`, 16 + PW, 122); }
+    if (p.buff) { ctx.fillStyle = '#ff6a5a'; ctx.fillText(`KAIO-KEN ${Math.ceil(p.buff.t)}s`, 16 + PW, drain ? 136 : 122); }
     // ---- Jefe: placa del rival a la derecha; si no hay jefe, etapa y puntuación ----
     const bs = world.boss;
     if (bs && bs.alive) DB.HUD.plate(ctx, bs, -1, '_hudBoss', world);
-    else { const sw = 300, sx = C.VIEW_W - 16 - sw; { const r = 16; ctx.beginPath(); ctx.moveTo(sx + r, 12); ctx.arcTo(sx + sw, 12, sx + sw, 74, r); ctx.arcTo(sx + sw, 74, sx, 74, r); ctx.arcTo(sx, 74, sx, 12, r); ctx.arcTo(sx, 12, sx + sw, 12, r); ctx.closePath(); } ctx.fillStyle = 'rgba(6,8,14,0.72)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.15)'; ctx.lineWidth = 1; ctx.stroke();
+    else { const sw = 300, sx = C.VIEW_W - 16 - sw; U.slant(ctx, sx, 12, sw, 62, 16, 5); ctx.fillStyle = 'rgba(6,8,14,0.78)'; ctx.fill(); ctx.strokeStyle = 'rgba(140,190,255,0.3)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#ff4d5e'; ctx.beginPath(); ctx.moveTo(sx + sw - 6, 12); ctx.lineTo(sx + sw, 12); ctx.lineTo(sx + sw - 16, 74); ctx.lineTo(sx + sw - 22, 74); ctx.fill();
       const stageName = world.mode === 'arcade' ? `ETAPA ${world.stageIndex + 1}/${world.list.length} · ${world.stage.data.name}` : world.mode === 'survival' ? `SUPERVIVENCIA · OLEADA ${world.wave}` : 'ENTRENAMIENTO';
-      F(12, 600); ctx.textAlign = 'right'; ctx.fillStyle = th.muted || '#9aa3b8'; ctx.fillText(stageName, sx + sw - 14, 32);
-      if (world.mode !== 'training') { F(26); ctx.fillStyle = '#ffffff'; ctx.fillText(String(world.score), sx + sw - 14, 62); const foes = world.fighters.filter(f => f.team === 'enemy' && f.alive).length; if (foes) { F(11, 600); ctx.textAlign = 'left'; ctx.fillStyle = '#ff9a8a'; ctx.fillText(`ENEMIGOS ${foes}`, sx + 16, 62); } } }
+      F(12, 600); ctx.textAlign = 'right'; ctx.fillStyle = th.muted || '#9aa3b8'; ctx.fillText(stageName, sx + sw - 30, 32);
+      if (world.mode !== 'training') { F(26); ctx.fillStyle = '#ffffff'; ctx.fillText(String(world.score), sx + sw - 34, 62); const foes = world.fighters.filter(f => f.team === 'enemy' && f.alive).length; if (foes) { F(11, 600); ctx.textAlign = 'left'; ctx.fillStyle = '#ff9a8a'; ctx.fillText(`ENEMIGOS ${foes}`, sx + 22, 62); } } }
     // ---- Barras de enemigos ----
     for (const f of world.fighters) if (f.team === 'enemy' && f.alive && !f.isBoss && f.hp < f.stats.maxHp) {
       const sx = f.x - world.camera.renderX; if (sx < -50 || sx > C.VIEW_W + 50) continue;

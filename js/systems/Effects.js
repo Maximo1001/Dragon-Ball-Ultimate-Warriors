@@ -41,17 +41,30 @@ DB.Effects = class {
       ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = 2.5 * a + 0.5; for (let i = 0; i < 7; i++) { const an = (i / 7 - 0.5) * 2.2 + (p.d > 0 ? 0 : Math.PI), r0 = S * (0.6 + k * 0.6), r1 = r0 + S * (0.5 + (i % 3) * 0.25); ctx.beginPath(); ctx.moveTo(Math.cos(an) * r0, Math.sin(an) * r0); ctx.lineTo(Math.cos(an) * r1, Math.sin(an) * r1); ctx.stroke(); }
       ctx.strokeStyle = `rgba(${p.c},${a * 0.8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, S * (0.5 + k * 1.3), S * (0.35 + k * 0.9), 0, 0, 6.283); ctx.stroke(); ctx.restore(); }
   }
+  /** Explosión de Ki estilo anime en capas "cel": destello blanco → racimo de burbujas de energía con borde nítido (color → claro → blanco)
+      que se consumen de dentro afuera → humo de dos tonos que sube. Más rayos de luz, anillo y onda plana en el suelo. */
   drawBooms(ctx, camX) {
-    for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e);
-      if (b.big && k < 0.25) { ctx.fillStyle = `rgba(255,255,255,${(1 - k * 4) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, R * 0.9, 0, 6.283); ctx.fill(); }
-      const g = ctx.createRadialGradient(x, y, 0, x, y, R * 1.5); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, `rgba(${P.pale},${a * 0.95})`); g.addColorStop(0.5, `rgba(${P.sat},${a * 0.7})`); g.addColorStop(0.75, `rgba(${P.deep},${a * 0.25})`); g.addColorStop(1, `rgba(${P.deep},0)`);
-      if (k > 0.25) for (let i = 0; i < (b.big ? 7 : 4); i++) { const an = b.rot + i * 1.7, d = b.r * (0.4 + k * 1.1), px = x + Math.cos(an) * d, py = y + Math.sin(an) * d * 0.6 - k * b.r * 0.8, pr = b.r * (0.35 + k * 0.6), sa = Math.min(1, (k - 0.25) * 3) * (1 - k) * 0.55;   // humo
-        const sg = ctx.createRadialGradient(px, py, 0, px, py, pr); sg.addColorStop(0, `rgba(70,64,60,${sa})`); sg.addColorStop(1, 'rgba(70,64,60,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill(); }
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.5, 0, 6.283); ctx.fill();
-      ctx.fillStyle = `rgba(${P.pale},${a * 0.8})`; for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.3 + 0.9 * ((i * 7) % 5) / 5) * (0.6 + e * 0.6), w = 0.06;
+    for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e), n = b.big ? 7 : 5;
+      // humo de dos tonos (detrás)
+      if (k > 0.3) for (let i = 0; i < n + 2; i++) { const an = b.rot + i * 1.7, d = b.r * (0.35 + k * 1.1), px = x + Math.cos(an) * d, py = y + Math.sin(an) * d * 0.55 - (k - 0.3) * b.r * 1.6, pr = b.r * (0.35 + k * 0.55), sa = Math.min(1, (k - 0.3) * 4) * (1 - k) * 0.8;
+        ctx.fillStyle = `rgba(62,56,64,${sa})`; ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill(); ctx.fillStyle = `rgba(120,112,118,${sa})`; ctx.beginPath(); ctx.arc(px - pr * 0.22, py - pr * 0.25, pr * 0.68, 0, 6.283); ctx.fill(); }
+      // resplandor blando
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R * 2); g.addColorStop(0, `rgba(${P.pale},${a * 0.6})`); g.addColorStop(0.5, `rgba(${P.sat},${a * 0.3})`); g.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2, 0, 6.283); ctx.fill();
+      // rayos de luz
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${P.pale},${a * 0.7})`;
+      for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.4 + 1.0 * ((i * 7) % 5) / 5) * (0.6 + e * 0.7), w = 0.05;
         ctx.beginPath(); ctx.moveTo(x + Math.cos(an - w) * R * 0.35, y + Math.sin(an - w) * R * 0.35); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ctx.lineTo(x + Math.cos(an + w) * R * 0.35, y + Math.sin(an + w) * R * 0.35); ctx.closePath(); ctx.fill(); }
-      ctx.strokeStyle = `rgba(${P.light},${a})`; ctx.lineWidth = 2 + 5 * a; ctx.beginPath(); ctx.arc(x, y, b.r * (0.4 + 1.9 * e), 0, 6.283); ctx.stroke();
-      ctx.strokeStyle = `rgba(${P.sat},${a * 0.7})`; ctx.lineWidth = 2 + 3 * a; ctx.beginPath(); ctx.ellipse(x, y, b.r * (0.6 + 2.6 * e), b.r * (0.2 + 0.7 * e), 0, 0, 6.283); ctx.stroke(); }
+      ctx.restore();
+      // racimo de burbujas cel: cada capa interior se consume antes (la explosión "se apaga" de dentro afuera)
+      const bub = []; for (let i = 0; i < n; i++) { const an = b.rot * 3 + i * 6.283 / n, d = i ? R * 0.42 : 0; bub.push([x + Math.cos(an) * d, y + Math.sin(an) * d * 0.75 - (i ? R * 0.05 : 0), R * (i ? 0.5 + 0.12 * Math.sin(i * 3.7 + b.rot) : 0.72)]); }
+      const layers = [[1, P.deep, 0.9], [0.9, P.sat, 1], [0.72, P.light, 1], [0.5, P.pale, 1], [0.3, '255,255,255', 1]];
+      layers.forEach(([s, col, al], li) => { const shrink = Math.max(0, 1 - Math.max(0, k - 0.15 - (4 - li) * 0.1) * 2.2); if (shrink <= 0.02) return; ctx.fillStyle = `rgba(${col},${al * Math.min(1, a * 1.6)})`; ctx.beginPath();
+        for (const [bx, by, br] of bub) { const rr = br * s * shrink, ox = li ? -br * 0.08 * li : 0, oy = li ? -br * 0.1 * li : 0; ctx.moveTo(bx + ox + rr, by + oy); ctx.arc(bx + ox, by + oy, rr, 0, 6.283); } ctx.fill(); });
+      if (k < 0.14) { ctx.fillStyle = `rgba(255,255,255,${1 - k / 0.14})`; ctx.beginPath(); ctx.arc(x, y, R * (b.big ? 1.1 : 0.8), 0, 6.283); ctx.fill(); }   // destello inicial
+      // anillo y onda plana en el suelo
+      ctx.strokeStyle = `rgba(${P.light},${a})`; ctx.lineWidth = 2 + 5 * a; ctx.beginPath(); ctx.arc(x, y, b.r * (0.4 + 2.0 * e), 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + a * 0.8 + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, b.r * (0.35 + 2.0 * e), 0, 6.283); ctx.stroke();
+      ctx.strokeStyle = `rgba(${P.sat},${a * 0.7})`; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.ellipse(x, y, b.r * (0.6 + 2.8 * e), b.r * (0.2 + 0.75 * e), 0, 0, 6.283); ctx.stroke(); }
   }
   update(dt) {
     for (let i = this.booms.length - 1; i >= 0; i--) if ((this.booms[i].life -= dt) <= 0) this.booms.splice(i, 1);
@@ -72,7 +85,14 @@ DB.Effects = class {
     ctx.globalAlpha = 1;
     for (const q of this.pops) { ctx.globalAlpha = Math.min(1, q.life * 2.5); DB.UI.text(ctx, q.text, q.x - camX, q.y, q.size, q.color, 'center'); } ctx.globalAlpha = 1;
     this.drawBursts(ctx, camX); if (this.booms.length) this.drawBooms(ctx, camX); if (this.sparks.length) this.drawSparks(ctx, camX);
-    for (const r of this.rings) { ctx.strokeStyle = `rgba(${r.color || '255,255,255'},${Math.max(0, r.life / r.max_life)})`; ctx.lineWidth = r.thick || 3; ctx.beginPath(); ctx.ellipse(r.x - camX, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke(); }
+    for (const r of this.rings) { const a = Math.max(0, r.life / r.max_life), c = r.color || '255,255,255', x = r.x - camX;
+      if ((r.thick || 3) >= 5) {   // ONDA DE CHOQUE: banda de aire comprimido (relleno translúcido + borde ancho de color + filo blanco)
+        const g = ctx.createRadialGradient(x, r.y, r.r * 0.55, x, r.y, r.r); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.8, `rgba(${c},${0.18 * a})`); g.addColorStop(1, `rgba(255,255,255,${0.32 * a})`);
+        ctx.save(); ctx.translate(x, r.y); ctx.scale(1, 0.55); ctx.translate(-x, -r.y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, r.y, r.r, 0, 6.283); ctx.fill(); ctx.restore();
+        ctx.strokeStyle = `rgba(${c},${0.5 * a})`; ctx.lineWidth = (r.thick || 6) * (1.6 + a); ctx.beginPath(); ctx.ellipse(x, r.y, r.r * 0.97, r.r * 0.53, 0, 0, 6.283); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${0.9 * a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke();
+        ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; for (let i = 0; i < 10; i++) { const an = i * 0.628 + r.max * 0.01, px = x + Math.cos(an) * r.r * 1.03, py = r.y + Math.sin(an) * r.r * 0.57; ctx.beginPath(); ctx.ellipse(px, py, 5 * a + 1, 1.6, an + 1.57, 0, 6.283); ctx.fill(); }   // fragmentos en el filo
+      } else { ctx.strokeStyle = `rgba(${c},${a})`; ctx.lineWidth = r.thick || 3; ctx.beginPath(); ctx.ellipse(x, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke(); } }
   }
   drawFlash(ctx) { if (this.flashA > 0.01) { ctx.fillStyle = `rgba(${this.flashColor},${Math.min(1, this.flashA)})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, DB.Config.VIEW_H); } }
   /** AURA estilo anime. Dos pasadas: back=true detrás del cuerpo (llamas grandes, núcleo, chispas que suben, polvo del suelo)
