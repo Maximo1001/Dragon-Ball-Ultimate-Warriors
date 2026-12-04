@@ -5,7 +5,7 @@
 DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
-    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = []; this.ripples = [];
+    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
     this.pillars = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); if (s > 0.3) continue; this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
@@ -14,6 +14,8 @@ DB.Arena3D = class {
   }
   // ---------- Geometría ----------
   /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
+  /** Marca de quemadura en el suelo (explosiones de Ki). */
+  addScorch(x, y, r, c) { if (!this.inside(x, y, 10)) return; if (this.scorch.length >= 18) this.scorch.shift(); this.scorch.push({ x, y, r, c: c || '60,40,30', t: 0 }); }
   inside(x, y, m) { m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m * 0.36); return a * a + b * b <= 1; }
   edgeK(x, y) { const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return Math.sqrt(a * a + b * b); }
   /** Mantiene al luchador sobre la plataforma; si un golpe fuerte lo estampa contra la barrera, recibe daño. */
@@ -27,7 +29,8 @@ DB.Arena3D = class {
       const w = this.w, dmg = Math.round(f.stats.maxHp * (0.03 + Math.min(0.03, (sp - 260) / 15000)));
       f.hp = Math.max(f.immortal ? 1 : 0, f.hp - dmg); f.kbx = -f.kbx * 0.35; f.wallCd = 0.5; if (f.hp <= 0 && f.alive) { f.alive = false; f.setState('dying'); f.play('death', true); }
       const a = Math.atan2((f.y - this.cy) / this.ry, (f.x - this.cx) / this.rx); this.ripples.push({ a, t: 0, z: f.z });
-      w.effects.impact(f.x, f.y - f.z - 70, 3); w.effects.shockwave(f.x, f.y - f.z - 70, 130, '150,220,255'); w.cameraShake(8); w.hitStop = 0.08; DB.Audio.play('bigBoom');
+      w.effects.impact(f.x, f.y - f.z - 70, 4); w.effects.shockwave(f.x, f.y - f.z - 70, 170, '150,220,255'); w.effects.kiBoom(f.x, f.y - f.z - 60, 40 + Math.min(40, sp / 30), '120,200,255'); w.effects.flash(0.22, '200,235,255'); w.cameraShake(11); w.hitStop = 0.12; this.punch = Math.max(this.punch || 0, 0.12); DB.Audio.play('bigBoom');
+      if (f.blownT > 0) { f.blownT = 0; f.vz = Math.max(f.vz || 0, 260); f.z = Math.max(f.z, 2); f.setState('knockdown'); f.play('down', true); }   // rebota contra la barrera y cae
       w.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 14, `¡CHOQUE! -${dmg}`, '#9fe0ff', 22);
     }
   }
@@ -40,12 +43,16 @@ DB.Arena3D = class {
     const w = this.w, p = w.player, o = w.opp; this.t += dt; if (!p || !o) return;
     const live = [p, o].filter(f => !f.ringOut), mx = live.length ? live.reduce((s, f) => s + f.x, 0) / live.length : this.cx, my = live.length ? live.reduce((s, f) => s + f.y, 0) / live.length : this.cy;
     const ady = Math.abs(p.y - o.y), dx = Math.abs(p.x - o.x) + ady * 1.7 + Math.abs(p.z - o.z) * 1.3, W = DB.Config.VIEW_W;
-    let zt = Math.max(0.62, Math.min(1.3, (W * 0.5) / Math.max(150, dx + 120))); if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v; if (v && v.phase === 'ko' && v.t < 1.6) zt = Math.min(1.6, zt * 1.35);   // zoom dramático en el K.O.
-    const k = Math.min(1, 3.2 * dt); this.zoom += (zt - this.zoom) * k; this.camX += (mx - this.camX) * k; this.camY += (Math.min(this.cy + 90, my + ady * 0.3) - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
+    let zt = Math.max(0.62, Math.min(1.3, (W * 0.5) / Math.max(150, dx + 120))); if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v; if (v && v.phase === 'ko' && v.t < 1.6) zt = Math.min(1.6, zt * 1.35); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
+    const k = Math.min(1, (this.punch > 0.02 ? 9 : 3.2) * dt); this.zoom += (zt - this.zoom) * k; this.camX += (mx - this.camX) * k; this.camY += (Math.min(this.cy + 90, my + ady * 0.3) - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown'; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { this.craters.push({ x: f.x, y: f.y, r: 34 + Math.random() * 16, t: 0 }); w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
     for (const f of [p, o]) if (f.wallCd > 0) f.wallCd -= dt;
+    for (let i = this.scorch.length - 1; i >= 0; i--) if ((this.scorch[i].t += dt) > 14) this.scorch.splice(i, 1);
+    for (const f of [p, o]) if ((f.state === 'charge' || f.state === 'transform' || f.state === 'powerup') && f.z < 10 && this.lifts.length < 40 && Math.random() < dt * 14)   // al cargar Ki se levantan piedrecitas
+      this.lifts.push({ x: f.x + (Math.random() - 0.5) * 150, y: f.y + (Math.random() - 0.5) * 60, z: 0, vz: 40 + Math.random() * 90, s: 3 + Math.random() * 6, r: Math.random() * 6, t: 0, life: 1.2 + Math.random() * 0.8 });
+    for (let i = this.lifts.length - 1; i >= 0; i--) { const L = this.lifts[i]; L.t += dt; L.z += L.vz * dt; L.r += dt * 3; if (L.t > L.life) this.lifts.splice(i, 1); }
     for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; }
     if (w.msgRO && (w.msgRO.t -= dt) <= 0) w.msgRO = null;
   }
@@ -122,12 +129,26 @@ DB.Arena3D = class {
     for (const c of this.craters) { const [x, y, s] = this.proj(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = c.r * s * 0.42 * k;   // cráteres
       ctx.fillStyle = 'rgba(70,58,40,0.45)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(40,32,22,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(240,232,210,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+    for (const c of this.scorch) { const [x, y, s] = this.proj(c.x, c.y, 0), a = Math.min(1, c.t * 6) * Math.max(0, 1 - c.t / 14), rx = c.r * s * 1.5, ry = c.r * s * 0.45;   // quemaduras de Ki
+      const g2 = ctx.createRadialGradient(x, y, 0, x, y, rx); g2.addColorStop(0, `rgba(30,22,16,${0.55 * a})`); g2.addColorStop(0.55, `rgba(60,44,30,${0.3 * a})`); g2.addColorStop(1, 'rgba(60,44,30,0)');
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(x, y, rx, 0, 6.283); ctx.fill(); ctx.restore();
+      if (c.t < 2.5) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${c.c},${(1 - c.t / 2.5) * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.55, ry * 0.55, 0, 0, 6.283); ctx.stroke(); ctx.restore(); } }
+    { ctx.save(); ctx.globalCompositeOperation = 'lighter';   // runas de energía del ring: el emblema central late y emite ondas suaves
+      const pulse = 0.5 + 0.5 * Math.sin(this.t * 2.2); ctx.strokeStyle = `rgba(120,200,255,${0.12 + 0.12 * pulse})`; ctx.lineWidth = 3; this.path(ctx, 0.36, 0, 48); ctx.stroke();
+      for (let i = 0; i < 2; i++) { const k = ((this.t * 0.22 + i * 0.5) % 1); ctx.strokeStyle = `rgba(140,215,255,${(1 - k) * 0.22})`; ctx.lineWidth = 2; this.path(ctx, 0.36 + k * 0.6, 0, 60); ctx.stroke(); }
+      for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + this.t * 0.15, [x, y, s] = this.proj(this.cx + Math.cos(a) * this.rx * 0.82, this.cy + Math.sin(a) * this.ry * 0.82, 0); ctx.fillStyle = `rgba(150,220,255,${0.18 + 0.2 * Math.max(0, Math.sin(this.t * 3 + i))})`; ctx.beginPath(); ctx.ellipse(x, y, 7 * s, 2.4 * s, 0, 0, 6.283); ctx.fill(); }
+      ctx.restore(); }
     // emblema central: anillos concéntricos grabados
     ctx.strokeStyle = 'rgba(120,108,80,0.55)'; for (const [k, lw] of [[0.36, 3], [0.3, 1.5], [0.12, 2]]) { ctx.lineWidth = lw; this.path(ctx, k, 0, 48); ctx.stroke(); }
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, [x1, y1] = this.ring(a, 0.12), [x2, y2] = this.ring(a, 0.3); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
     // borde con brillo y escombros
     ctx.strokeStyle = '#f2ecd6'; ctx.lineWidth = 3; this.path(ctx, 1, 0); ctx.stroke(); ctx.strokeStyle = 'rgba(120,110,86,0.7)'; ctx.lineWidth = 2; this.path(ctx, 0.965, 0); ctx.stroke();
     for (const r of this.rocks) { const [x, y, s] = this.proj(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(x, y + 2, w * 0.9, h * 0.35, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = '#9d9480'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); ctx.fillStyle = '#c4bba3'; ctx.beginPath(); ctx.moveTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.1, y - h * 0.45); ctx.closePath(); ctx.fill(); }
+    for (const L of this.lifts) { const [x, y, s] = this.proj(L.x, L.y, L.z), a = Math.min(1, (L.life - L.t) * 3), w = L.s * s; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(L.r); ctx.fillStyle = '#8d8470'; ctx.fillRect(-w / 2, -w / 2, w, w * 0.8); ctx.fillStyle = '#b8ae96'; ctx.fillRect(-w / 2, -w / 2, w, w * 0.3); ctx.restore(); }
+    { ctx.save(); ctx.globalCompositeOperation = 'lighter';   // motas de energía que flotan sobre la arena
+      for (let i = 0; i < 34; i++) { const sx = DB.KiFx.rnd(i + 1), sy = DB.KiFx.rnd(i + 50), wx = this.cx + (sx * 2 - 1) * this.rx * 0.95, wy = this.cy + (sy * 2 - 1) * this.ry * 0.9, zz = (this.t * (14 + 10 * DB.KiFx.rnd(i + 9)) + DB.KiFx.rnd(i + 3) * 260) % 260;
+        const [x, y, s] = this.proj(wx + Math.sin(this.t * 0.7 + i) * 20, wy, zz), a = Math.sin(Math.PI * zz / 260) * 0.5; ctx.fillStyle = `rgba(${i % 3 ? '170,225,255' : '255,220,160'},${a})`; ctx.beginPath(); ctx.arc(x, y, (1.2 + (i % 3)) * s, 0, 6.283); ctx.fill(); }
+      ctx.restore(); }
     // BARRERA de energía: cortina translúcida en el borde (más visible cerca de los luchadores) y ondas donde alguien choca
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 64; i++) { const a0 = i / 64 * 6.2832, a1 = (i + 1) / 64 * 6.2832, [x0, y0] = this.ring(a0, 1, 0), [x1, y1] = this.ring(a1, 1, 0), [x2, y2] = this.ring(a1, 1, 160), [x3, y3] = this.ring(a0, 1, 160);

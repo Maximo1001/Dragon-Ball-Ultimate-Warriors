@@ -103,7 +103,8 @@ DB.Fighter = class {
       case 'knockdown': if (this.stateTime >= 0.95 && this.z <= 0) { this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break;
       case 'dying': this.updateDying(world); break;
     }
-    if (this.kbx) { this.x += this.kbx * dt; this.kbx *= Math.pow(0.0008, dt); if (Math.abs(this.kbx) < 5) this.kbx = 0; }   // retroceso con rozamiento
+    if (this.blownT > 0) { this.blownT -= dt; this.trailT = (this.trailT || 0) - dt; if (this.trailT <= 0 && Math.abs(this.kbx) > 250) { this.trailT = 0.035; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.2 }); if (this.z < 6 && this.world0) this.world0.effects.dust(this.x, this.y); } }   // 1 VS 1: sale despedido con estela
+    if (this.kbx) { this.x += this.kbx * dt; this.kbx *= Math.pow(this.blownT > 0 ? 0.09 : 0.0008, dt); if (Math.abs(this.kbx) < 5) this.kbx = 0; }   // retroceso con rozamiento
     world.constrain(this);
   }
   /** VUELO (duelo 3D): salto + salto otra vez en el aire. Arriba/abajo cambian la ALTURA; la profundidad se alinea sola con el rival. Salto de nuevo = bajar. */
@@ -124,7 +125,6 @@ DB.Fighter = class {
   locomotion(dt, world) {
     const it = this.intent, ch = this.character;
     if (this.flying && it.jump) { this.land(); return; }
-    if (world.arena && it.dash && this.chaseT > 0 && this.chase(world)) return;
     if (it.transform && this.tryTransform(world)) return;
     if (it.attack) { this.startAttack(0); return; }
     if (it.heavy && this.heavyAttack(world)) return;
@@ -172,7 +172,6 @@ DB.Fighter = class {
   tryCancel(world) {
     const it = this.intent, ch = this.character;
     if (world.arena && (it.jump || this.launchBuf > 0) && !this.flying && this.state === 'attack' && !(this.currentAttack && this.currentAttack.launch)) { this.launchBuf = 0; this.launcher(world); return true; }   // combo + SALTO = LANZADOR
-    if (world.arena && it.dash && this.chaseT > 0 && this.chase(world)) return true;   // tras mandar lejos al rival: ESQUIVA = PERSECUCIÓN
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return true; }
     if (it.jump && ch.jump && !this.flying) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); return true; }
     for (const slot of ['skill', 'special', 'special2', 'ultimate']) if (it[slot] && this.startSkill(slot, world)) return true;
@@ -202,7 +201,7 @@ DB.Fighter = class {
   /** GOLPE FUERTE (tecla H): carga breve y golpe que empuja al rival muy lejos (contra la barrera de la arena le hace daño extra). */
   heavyAttack(world) {
     if ((this.heavyCd || 0) > 0) return false; const atks = this.character.attacks, last = atks[atks.length - 1]; this.heavyCd = 0.9;
-    this.currentAttack = Object.assign({}, last, { damage: last.damage * 1.45, knockback: 720, knockdown: false, stun: 0.75, lunge: 120, hitstop: 0.13, shake: 7, kiGain: 5, heavy: true });
+    this.currentAttack = Object.assign({}, last, { damage: last.damage * 1.6, knockback: 1300, knockdown: true, launch: 240, stun: 0.75, lunge: 150, hitstop: 0.17, shake: 11, kiGain: 6, heavy: true });
     this.comboStep = atks.length - 1; this.setState('attack'); this.play(last.anim, true); this.attackHitDone = false; this.attackQueued = false; this.kbx = this.facing * 120;
     world.effects.shockwave(this.x + this.facing * 30, this.y - this.z - 70, 40, '255,200,120'); DB.Audio.play('swing'); return true;
   }
@@ -272,12 +271,16 @@ DB.Fighter = class {
     world.effects.impact(foe.x, foe.y - foe.z - 60, 1); world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡AGARRE!', '#ffd23c', 22); DB.Audio.play('heavy'); return true;
   }
   updateGrab(dt, world) {
-    this.grabT += dt; const v = this.grabVictim; if (!v || v.grabbedBy !== this) { this.toIdle(); return; }
+    const g0 = this.grabT; this.grabT += dt; const v = this.grabVictim; if (!v || v.grabbedBy !== this) { this.toIdle(); return; }
+    for (const tk of [0.17, 0.34]) if (g0 < tk && this.grabT >= tk) {   // rodillazos mientras lo tiene agarrado
+      const a0 = this.character.attacks[0], dmg = Math.max(1, Math.round(a0.damage * 0.6 * this.stats.strength / (v.stats.defense || 1))), hy = v.y - v.z - v.stats.hurtH * 0.55;
+      v.hp = Math.max(1, v.hp - dmg); v.flash = 0.08; v.comboTaken = (v.comboTaken || 0) + 1; v.comboDmg = (v.comboDmg || 0) + dmg; this.play(this.character.attacks[tk < 0.3 ? 0 : Math.min(1, this.character.attacks.length - 1)].anim, true);
+      world.effects.impact(v.x - this.facing * 8, hy, 2); world.effects.burst(v.x, hy, 40, '255,255,255'); world.effects.popup(v.x, hy - 50, String(dmg), '#ffffff', 22); world.cameraShake(4); world.hitStop = Math.max(world.hitStop, 0.06); DB.Audio.play('hit'); if (world.arena) world.arena.punch = Math.max(world.arena.punch || 0, 0.04); }
     if (this.grabT >= 0.5) {   // ¡LANZAMIENTO!
       const back = this.intent.mx && Math.sign(this.intent.mx) !== this.facing, dir = back ? -this.facing : this.facing, atks = this.character.attacks, last = atks[atks.length - 1];
       v.grabbedBy = null; v.invuln = 0; v.hitstun = 0; v.setState('idle'); if (back) { this.facing = dir; this.play(last.anim, true); } else this.play(last.anim, true);
-      const r = v.takeHit({ damage: last.damage * 2.2 * this.stats.strength * world.combat.dm(this), dir, knockback: 560, knockdown: true, launch: 380, unblockable: true, src: this, nododge: true });
-      if (r) world.combat.onHit(this, v, 7, 0.12, 3, last.damage * 2.2, r); world.effects.shockwave(v.x, v.y - v.z - 50, 120, '255,230,170'); world.effects.popup(v.x, v.y - v.z - v.stats.hurtH - 14, '¡LANZAMIENTO!', '#ffb347', 22);
+      const r = v.takeHit({ damage: last.damage * 2.2 * this.stats.strength * world.combat.dm(this), dir, knockback: 1150, knockdown: true, launch: 330, unblockable: true, heavy: true, src: this, nododge: true });
+      if (r) world.combat.onHit(this, v, 10, 0.15, 4, last.damage * 2.2, r); world.effects.shockwave(v.x, v.y - v.z - 50, 160, '255,230,170'); world.effects.kiBoom(v.x, v.y - v.z - 60, 40, this.auraColor || '255,220,150'); world.slowT = 0.22; if (world.arena) world.arena.punch = 0.16; world.effects.popup(v.x, v.y - v.z - v.stats.hurtH - 14, '¡LANZAMIENTO!', '#ffb347', 22);
       this.setState('attack'); this.currentAttack = Object.assign({}, last, { damage: 0 }); this.attackHitDone = true; this.attackQueued = false; return;
     }
   }
@@ -369,7 +372,8 @@ DB.Fighter = class {
     if (this.immortal && this.hp <= 0) this.hp = 1;   // modo práctica: el muñeco no muere
     if (A && !h.launch && !this.flying && this.z > 10 && !h.knockdown) { this.vz = Math.max(this.vz, 330); }   // malabar: los golpes en el aire lo mantienen arriba
     this.flash = 0.1; this.facing = -h.dir; this.kbx = h.dir * h.knockback; this.hpShown = 2.5;
-    if (h.launch) { this.vz = h.launch; this.z = Math.max(this.z, 1); }          // golpe que lanza al aire
+    if (h.launch) { this.vz = h.launch; this.z = Math.max(this.z, 1); }
+    if (h.heavy && A) this.blownT = 0.8;          // golpe que lanza al aire
     if (this.hp <= 0) { this.alive = false; this.setState('dying'); this.play('death', true); this.kbx = h.dir * Math.max(h.knockback, 260); return true; }
     const arm = (PS.armor || 0) + (PS.dmgLow && PS.dmgLow.armor && this.hp / this.stats.maxHp < PS.dmgLow.hp ? PS.dmgLow.armor : 0);
     if (arm && !h.knockdown && !h.launch && h.damage < arm && this.state !== 'hurt') { this.kbx = h.dir * h.knockback * 0.25; this.facing = this.facing; return true; }   // PASIVA: superarmadura (recibe el daño pero no se inmuta)
@@ -390,7 +394,7 @@ DB.Fighter = class {
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, true, this.auraBolts);
     let alpha = 1; if (this.invuln > 0 && this.invuln < 5 && this.state !== 'transform' && this.state !== 'powerup' && this.state !== 'cast') alpha = (Math.floor(this.invuln * 20) % 2) ? 0.5 : 1;
     if (this.state === 'cast' && this.currentSkill && this.currentSkill.type === 'blink') { const t = this.stateTime; alpha = t < 0.12 ? 1 - t / 0.12 : t < 0.22 ? 0 : Math.min(1, (t - 0.22) / 0.16); }   // teletransporte: el propio luchador se desvanece y reaparece (sin sprites ajenos)
-    for (const g of this.ghosts) DB.drawFrame(ctx, g.set, g.n, g.x - camX, g.y - this.z, g.f, { alpha: Math.max(0, g.t / 0.22) * 0.38 });   // imágenes residuales de la esquiva
+    for (const g of this.ghosts) DB.drawFrame(ctx, g.set, g.n, g.x - camX, g.y - (g.z != null ? g.z : this.z), g.f, { alpha: Math.max(0, g.t / 0.22) * 0.38 });   // imágenes residuales de la esquiva
     const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : 0;    // rebote suave: un solo sprite fijo por estado
     this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha });
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, false, this.auraBolts);

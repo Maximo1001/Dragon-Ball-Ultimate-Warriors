@@ -189,6 +189,7 @@ DB.World = class {
   after(t, fn) { this.timers.push({ t, fn }); }
   runTimers(dt) { for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } } }
   update(dt) {
+    if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }   // cámara lenta tras golpes brutales
     this.runTimers(dt);
     if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); return; }     // congelación breve al impactar (peso del golpe)
     if (this.mode === 'versus') { this.updateVersus(dt); return; }

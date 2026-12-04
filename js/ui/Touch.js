@@ -75,9 +75,7 @@ DB.Touch = {
       if (b.id === 'transform') ok = !!p.form.next || p.canRevert;
       const down = this.pressed.has(b.code), col = { attack: ['#ff9a4a', '#c0281a'], jump: ['#7ac0ff', '#1a4ad0'], guard: ['#8fe89a', '#1a7a3a'], heavy: ['#ff8a8a', '#a01830'], grab: ['#ffd88a', '#9a5a10'], dash: ['#8fefff', '#1a7aa0'], ultimate: ['#ffe680', '#e07a10'], charge: ['#d2b0ff', '#5a2ab0'], transform: ['#ffb0dc', '#b02a7a'], pause: ['#cfd6ff', '#30386a'] }[b.id] || ['#a8bcff', '#2a3a9a'], r = b.r * (down ? 0.92 : 1);
       ctx.globalAlpha = ok ? (down ? 0.95 : 0.62) : 0.28;
-      const g = ctx.createRadialGradient(b.x - r * 0.3, b.y - r * 0.4, r * 0.1, b.x, b.y, r); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill(); ring(b.x, b.y, r, down ? 2.5 : 1.5, 'rgba(255,255,255,0.85)');
-      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.beginPath(); ctx.ellipse(b.x, b.y - r * 0.48, r * 0.58, r * 0.24, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = down ? col[1] : 'rgba(10,12,18,0.62)'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill(); ring(b.x, b.y, r - 1, down ? 3 : 2.2, col[0]);   // estilo del tema: disco oscuro con anillo de color
       if (cost) { const k = Math.min(1, p.ki / cost); ctx.strokeStyle = k >= 1 ? 'rgba(110,220,255,0.95)' : 'rgba(110,220,255,0.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(b.x, b.y, r + 4, -Math.PI / 2, -Math.PI / 2 + k * 6.283); ctx.stroke(); }
       if (b.id === 'ultimate' && ok) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ring(b.x, b.y, r + 7 + Math.sin(performance.now() / 160) * 1.5, 2, 'rgba(255,230,120,0.7)'); ctx.restore(); }
       const lab = b.id === 'jump' && world.arena && (p.flying || p.state === 'jump') ? (p.flying ? '▼' : '✈') : b.label;

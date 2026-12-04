@@ -103,3 +103,12 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **Ki y rayos procedurales en la arena**: `Projectile.orb` y `Beam.pieces.proc` usan el color del sprite original (`DB.Beam.tint`) pero se dibujan por código.
 - **Nuevo tema de menús** (`js/ui/Theme.js`): estilo "scouter" oscuro con acento naranja/cian, Saira Condensed, paneles planos con esquina cortada.
 - **Táctil**: dos anillos alrededor del ataque (interior: H, G, esquiva, bloqueo, salto; exterior: 4 técnicas), separación mínima ≥ 8 px.
+
+## Revisión 1 VS 1 · efectos y sensación de golpe
+- **`js/graphics/KiFx.js`** (solo 1 VS 1): estilos de rayo por técnica (kame, galick, flash, spiral, twin, javelin) y de bola (orb, small, comet, sphere, disc, needle, hakai), con 3 niveles de potencia. El cuerpo del rayo es un degradado transversal (blanco en el centro, difuminado arriba y abajo). Los rayos llegan hasta la barrera (×1,9 de alcance) y las bolas un 60% más lejos. El resto de modos usa los sprites de siempre.
+- **Impactos**: `Effects.kiBoom(x, y, r, color, big)` con escombros, ondas y destello; quemaduras en el suelo (`Arena3D.addScorch`).
+- **Golpe fuerte (H / J J + H)**: cámara lenta (`World.slowT`), golpe de zoom (`Arena3D.punch`), el rival sale despedido con estela (`Fighter.blownT`, rozamiento bajo) y rebota en la barrera.
+- **Agarre**: dos rodillazos y lanzamiento con el mismo vuelo que el golpe fuerte.
+- Eliminada la **persecución** con la esquiva.
+- **Arena**: runas del ring que laten, ondas de energía, motas flotantes y piedras que se levantan al cargar Ki.
+- **HUD** del 1 VS 1 rehecho con el tema (placas oscuras, barras finas, rombos de ronda, banda de ROUND/K.O., barra de técnicas compacta). Botones táctiles con el mismo estilo.

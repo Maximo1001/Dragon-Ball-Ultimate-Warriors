@@ -28,7 +28,7 @@ Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego
 | U / I / O / Espacio | Técnicas (abajo + tecla = técnica alternativa) |
 | ESC | Pausa · M sonido · F3 hitboxes |
 
-Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · tras derribar, `Shift` = persecución · `K + Shift` = acometida (vuela hasta el rival, sin teletransporte) · `J J + U/I` cancela en técnica. Las técnicas apuntan a donde está el rival al lanzarlas; en el 1 VS 1 las bolas de Ki y los rayos se dibujan por código (dirección, choques y longitud exactos).
+Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · `J J + H` = remate brutal que lo manda volando · `K + Shift` = acometida (vuela hasta el rival, sin teletransporte) · `J J + U/I` cancela en técnica. Las técnicas apuntan a donde está el rival al lanzarlas; en el 1 VS 1 las bolas de Ki y los rayos se dibujan por código (dirección, choques y longitud exactos).
 
 En móvil aparecen controles táctiles automáticamente (juega en horizontal).
 

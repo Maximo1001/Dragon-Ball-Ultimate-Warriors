@@ -1,0 +1,147 @@
+/* EFECTOS DE KI PROCEDURALES — SOLO MODO 1 VS 1 (y su práctica). El resto de modos sigue usando los sprites de siempre.
+   Cada técnica recibe un ESTILO según su nombre y su potencia:
+     rayos  → kame (cabeza esférica), galick (eléctrico), flash (anchísimo y cegador), spiral (Makankosappo), twin (Double Sunday), javelin (pulsante)
+     bolas  → orb, small (ráfagas), comet (teledirigidas), sphere (esferas gigantes), disc (Kienzan), needle (rayo mortal / puño), hakai
+   tier 0 = rápido, 1 = normal, 2 = SUPER (el doble de grande y espectacular: destellos, temblor, polvo, ondas en la cabeza).
+   El cuerpo del rayo es un degradado transversal suave: blanco ardiente en el centro que se difumina hacia arriba y hacia abajo (sin líneas internas). */
+DB.KiFx = {
+  beamStyle(sk) {
+    const n = (sk.name || '').toUpperCase(), cost = sk.cost || 40, tier = cost >= 60 ? 2 : cost <= 30 ? 0 : 1;
+    let kind = 'kame';
+    if (/GALICK|CALAMITY|DEVASTADOR|ARCANA|JUICIO/.test(n)) kind = 'galick';
+    else if (/FINAL FLASH/.test(n)) kind = 'flash';
+    else if (/MAKANKO/.test(n)) kind = 'spiral';
+    else if (/DOUBLE SUNDAY/.test(n)) kind = 'twin';
+    else if (/JAVELIN/.test(n)) kind = 'javelin';
+    const sc = Math.max(1, Math.min(1.35, (sk.scale || 2) / 2));
+    let w = [20, 27, 40][tier] * sc; if (kind === 'flash') w *= 1.1; if (kind === 'spiral') w *= 0.55; if (kind === 'twin') w *= 0.8;
+    return { kind, tier, w, glow: tier === 2 ? 1.5 : 1, head: kind === 'javelin' ? 1.5 : kind === 'spiral' ? 0.9 : 1 };
+  },
+  orbStyle(sk) {
+    const n = (sk.name || '').toUpperCase(), big = (sk.radius || 26) >= 50;
+    let kind = 'orb';
+    if (/HAKAI/.test(n)) kind = 'hakai';
+    else if (/KIENZAN/.test(n)) kind = 'disc';
+    else if (/RAYO MORTAL|PUÑO/.test(n)) kind = 'needle';
+    else if (big || /ESFERA|CAÑÓN|BOLA DE|STARDUST|SATURDAY|ERASER|ESPÍRITU/.test(n)) kind = 'sphere';
+    else if (/RÁFAGA|LLUVIA/.test(n) || sk.spread) kind = 'small';
+    else if (/COMETA|TELEDIRIGIDO/.test(n) || sk.homing) kind = 'comet';
+    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'small' ? 13 : kind === 'needle' ? 14 : kind === 'disc' ? 26 : kind === 'comet' ? 26 : 23;
+    return { kind, r, tier: kind === 'sphere' || kind === 'hakai' ? 2 : kind === 'small' ? 0 : 1 };
+  },
+  /** Rejilla de paradas de un degradado transversal: blanco en el centro → pálido → claro → saturado → borde oscuro transparente. */
+  bodyGrad(ctx, H, P, k) {
+    k = k || 1; const g = ctx.createLinearGradient(0, -H, 0, H);
+    const S = [[0, P.deep, 0], [0.07, P.deep, 0.18 * k], [0.16, P.sat, 0.55 * k], [0.26, P.sat, 0.92], [0.35, P.light, 1], [0.43, P.pale, 1], [0.5, '255,255,255', 1]];
+    for (const [o, c, a] of S) g.addColorStop(o, `rgba(${c},${a})`); for (let i = S.length - 2; i >= 0; i--) { const [o, c, a] = S[i]; g.addColorStop(1 - o, `rgba(${c},${a})`); }
+    return g;
+  },
+  /** Silueta del haz con bordes que hierven: nace estrecho en la mano y se ensancha; yo(x) desplaza el eje (rayos gemelos). */
+  band(ctx, L, H, t, wob, ph, yo, taper) {
+    ctx.beginPath(); const tp = taper || H * 1.4, step = 9; const top = [], bot = [];
+    for (let x = 0; x <= L; x += step) { const k = Math.min(1, 0.45 + 0.55 * x / tp), y0 = yo ? yo(x) : 0, wv = Math.sin(x * 0.055 - t * 31 + ph) * wob + Math.sin(x * 0.13 + t * 19 + ph * 2) * wob * 0.5;
+      top.push([x, y0 - H * k - wv]); bot.push([x, y0 + H * k + wv * 0.8]); }
+    ctx.moveTo(top[0][0], top[0][1]); for (const p of top) ctx.lineTo(p[0], p[1]);
+    const ye = yo ? yo(L) : 0; ctx.arc(L, ye, H, -Math.PI / 2, Math.PI / 2);
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]); ctx.closePath();
+  },
+  rnd(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); },
+
+  /** ---------------------------------- RAYOS ---------------------------------- */
+  drawBeam(ctx, b, camX) {
+    const st = b.style || (b.style = this.beamStyle(b.sk)), P = DB.Beam.palette(b.pieces.proc.c), t = b.t, L = Math.max(8, b.len), T2 = st.tier === 2;
+    const grow = Math.min(1, 0.3 + t * 3), fl = 1 + 0.06 * Math.sin(t * 47) + 0.035 * Math.sin(t * 113), W = st.w * grow * fl * (st.kind === 'galick' ? 1 + 0.08 * Math.sin(t * 90) : 1);
+    ctx.save(); ctx.translate(Math.round(b.x0 - camX), Math.round(b.y - b.z)); ctx.scale(b.dir, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // luz sobre el suelo (solo rayos horizontales a cierta altura)
+    if (!b.ky && !b.kz && b.z > 4) { const gz = b.z, R = L / 2 + W * 3, gg = ctx.createRadialGradient(L / 2, gz, 0, L / 2, gz, R); gg.addColorStop(0, `rgba(${P.sat},${T2 ? 0.45 : 0.3})`); gg.addColorStop(1, `rgba(${P.sat},0)`);
+      ctx.save(); ctx.translate(L / 2, gz); ctx.scale(1, 0.11); ctx.translate(-L / 2, -gz); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(L / 2, gz, R, 0, 6.283); ctx.fill(); ctx.restore(); }
+    // resplandor exterior muy difuso
+    const gl = st.glow * (st.kind === 'flash' ? 1.4 : 1);
+    for (const [k, a] of [[7, 0.035], [5.2, 0.06], [3.8, 0.09], [2.8, 0.14]]) { ctx.strokeStyle = `rgba(${P.sat},${a * (T2 ? 1.3 : 1)})`; ctx.lineWidth = W * k * gl; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
+    // cuerpo(s)
+    const bodies = st.kind === 'twin' ? [x => Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160), x => -Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160)] : [null];
+    if (bodies.length > 1) for (let i = 0; i < 2; i++) {   // Double Sunday: dos haces trenzados (trazos apilados: centro blanco, bordes difuminados)
+      const yo = bodies[i]; ctx.beginPath(); for (let x = 0; x <= L; x += 6) { const y = yo(x); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      for (const [k, col, a] of [[2.2, P.deep, 0.15], [1.6, P.sat, 0.5], [1.15, P.sat, 0.9], [0.8, P.light, 1], [0.48, P.pale, 1], [0.22, '255,255,255', 1]]) { ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = W * k; ctx.stroke(); }
+    }
+    else for (let i = 0; i < bodies.length; i++) {
+      const H = W * (bodies.length > 1 ? 0.95 : 1.35); ctx.fillStyle = this.bodyGrad(ctx, H, P); this.band(ctx, L, H, t, W * 0.09, i * 2.1, bodies[i]); ctx.fill();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const pg = ctx.createLinearGradient(0, 0, L, 0), n = Math.max(4, Math.round(L / 70));   // pulsos de energía suaves que avanzan
+      for (let k = 0; k <= n; k++) pg.addColorStop(k / n, `rgba(${P.light},${Math.max(0, 0.16 * Math.sin(k * 1.9 - t * 24)) * (st.kind === 'javelin' ? 2 : 1)})`);
+      ctx.fillStyle = pg; this.band(ctx, L, H * 0.7, t, W * 0.05, i * 2.1 + 1, bodies[i]); ctx.fill(); ctx.restore();
+    }
+    // detalles según el estilo (siempre por FUERA del cuerpo)
+    if (st.kind === 'galick' || T2) {   // relámpagos alrededor del haz
+      const sd = Math.floor(t * 26), n = st.kind === 'galick' ? (T2 ? 6 : 4) : 3; for (let k = 0; k < n && L > 80; k++) {
+        let x = this.rnd(sd + k) * (L - 60), sgn = this.rnd(sd * 3 + k) < 0.5 ? -1 : 1, y = sgn * W * (1.35 + this.rnd(sd + k * 7) * 0.7); const ex = x + 50 + this.rnd(sd + k * 5) * 110;
+        ctx.beginPath(); ctx.moveTo(x, y); while (x < ex) { x += 7 + this.rnd(x + k) * 12; ctx.lineTo(x, y + (this.rnd(x * 1.7 + sd) - 0.5) * W * 0.9); }
+        ctx.strokeStyle = `rgba(${P.sat},0.45)`; ctx.lineWidth = 5; ctx.stroke(); ctx.strokeStyle = `rgba(${P.pale},0.95)`; ctx.lineWidth = 1.8; ctx.stroke(); } }
+    if (st.kind === 'spiral') {   // Makankosappo: espiral que se enrosca alrededor del rayo central
+      for (let s = 0; s < 2; s++) { ctx.beginPath(); for (let x = 0; x <= L; x += 5) { const a = x * 0.021 - t * 22 + s * Math.PI, y = Math.sin(a) * W * 2.4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.strokeStyle = `rgba(${P.sat},0.4)`; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = `rgba(${P.pale},0.95)`; ctx.lineWidth = 3; ctx.stroke(); } }
+    // CABEZA
+    const HR = W * (1.9 + 0.18 * Math.sin(t * 38)) * st.head * (T2 ? 1.2 : 1), hx = L, hy = bodies[0] ? 0 : 0;
+    const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, HR * 2); hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.2, `rgba(${P.pale},1)`); hg.addColorStop(0.4, `rgba(${P.light},0.85)`); hg.addColorStop(0.62, `rgba(${P.sat},0.45)`); hg.addColorStop(1, `rgba(${P.sat},0)`);
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, HR * 2, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${P.pale},0.45)`; const ns = T2 ? 16 : 10;   // destellos giratorios
+    for (let i = 0; i < ns; i++) { const a = i * 6.283 / ns + t * 2.6 * (i % 2 ? 1 : -1), r1 = HR * (1.4 + 0.9 * Math.abs(Math.sin(t * 11 + i * 1.7))), wA = 0.06;
+      ctx.beginPath(); ctx.moveTo(hx + Math.cos(a - wA) * HR * 0.5, hy + Math.sin(a - wA) * HR * 0.5); ctx.lineTo(hx + Math.cos(a) * r1, hy + Math.sin(a) * r1); ctx.lineTo(hx + Math.cos(a + wA) * HR * 0.5, hy + Math.sin(a + wA) * HR * 0.5); ctx.closePath(); ctx.fill(); }
+    ctx.restore();
+    if (T2) for (let i = 0; i < 3; i++) { const ph = (t * 2.2 + i / 3) % 1; ctx.strokeStyle = `rgba(${P.light},${(1 - ph) * 0.8})`; ctx.lineWidth = 4 * (1 - ph) + 1; ctx.beginPath(); ctx.ellipse(hx - ph * W, hy, HR * (0.5 + ph * 0.9), HR * (1 + ph * 2.2), 0, 0, 6.283); ctx.stroke(); }   // ondas de choque en la cabeza
+    for (let i = 0; i < (T2 ? 26 : 14); i++) { const ph = (i * 0.618 + t * 1.9) % 1, sd = i % 2 ? 1 : -1, x = hx - ph * W * 6 + W, y = hy + sd * (W * 1.1 + ph * W * 2.8 + Math.sin(i * 3.1) * W * 0.5);   // chispas
+      ctx.fillStyle = `rgba(${i % 3 ? P.sat : P.light},${(1 - ph) * 0.95})`; ctx.beginPath(); ctx.arc(x, y, (1 - ph) * (T2 ? 4 : 3) + 1, 0, 6.283); ctx.fill(); }
+    // ORIGEN: bola en las manos + destello de lente
+    const FR = W * (1.4 + 0.14 * Math.sin(t * 52)) * (T2 ? 1.25 : 1), fg = ctx.createRadialGradient(0, 0, 0, 0, 0, FR * 1.7);
+    fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(0.3, `rgba(${P.pale},0.95)`); fg.addColorStop(0.6, `rgba(${P.sat},0.55)`); fg.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, FR * 1.7, 0, 6.283); ctx.fill();
+    const fx = (st.kind === 'flash' ? 4 : T2 ? 3 : 2.2) * (1 + Math.max(0, 0.6 - t) * 2);
+    ctx.fillStyle = `rgba(${P.light},0.6)`; ctx.beginPath(); ctx.ellipse(0, 0, FR * fx, FR * 0.11, 0, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, FR * 0.1, FR * 1.2, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  },
+
+  /** ---------------------------------- BOLAS DE KI ---------------------------------- */
+  drawOrb(ctx, q, sx, sy) {
+    const st = q.style || (q.style = this.orbStyle(q.sk)), P = DB.Beam.palette(q.orb.c), t = q.age || 0, d = q.dir;
+    const R = st.r * (1 + 0.07 * Math.sin(t * 38) + 0.04 * Math.sin(t * 91)) * Math.min(1, 0.4 + t * 6), tl = Math.min(q.travel, (st.kind === 'comet' ? 2.2 : st.kind === 'small' ? 0.7 : 1) * (q.sk.trail || st.r * 8));
+    ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(d, 1); ctx.lineCap = 'round';
+    const halo = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * (st.tier === 2 ? 3.6 : 3)); halo.addColorStop(0, `rgba(${P.sat},0.5)`); halo.addColorStop(0.4, `rgba(${P.sat},0.16)`); halo.addColorStop(1, `rgba(${P.sat},0)`);
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * 3.6, 0, 6.283); ctx.fill();
+    if (st.kind === 'needle') { this.needle(ctx, R, tl, t, P); ctx.restore(); return; }
+    if (st.kind === 'disc') { this.disc(ctx, R, tl, t, P); ctx.restore(); return; }
+    // estela
+    const tail = (len, w, col, a) => { if (len < 4) return; const g = ctx.createLinearGradient(0, 0, -len, 0); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.55, `rgba(${col},${a * 0.4})`); g.addColorStop(1, `rgba(${col},0)`);
+      const wob = Math.sin(t * 25) * w * 0.15; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(R * 0.1, -w); ctx.bezierCurveTo(-len * 0.3, -w * 0.95 + wob, -len * 0.7, -w * 0.4 + wob, -len, wob * 0.6); ctx.bezierCurveTo(-len * 0.7, w * 0.4 + wob, -len * 0.3, w * 0.95 + wob, R * 0.1, w); ctx.closePath(); ctx.fill(); };
+    const tc = st.kind === 'hakai' ? P.deep : P.sat;
+    tail(tl * 1.05, R * 1.2, tc, 0.6); tail(tl * 0.75, R * 0.75, P.light, 0.7); tail(tl * 0.45, R * 0.38, '255,255,255', st.kind === 'hakai' ? 0.3 : 0.85);
+    for (let i = 0; i < (st.tier === 2 ? 14 : 8); i++) { const ph = (i * 0.37 + t * 3) % 1, x = -ph * tl, y = Math.sin(i * 2.7 + t * 6) * R * (0.4 + ph); ctx.fillStyle = `rgba(${i % 2 ? P.sat : P.light},${(1 - ph) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, (1 - ph) * R * 0.14 + 0.8, 0, 6.283); ctx.fill(); }
+    if (st.kind === 'sphere' || st.kind === 'hakai') {   // corona de llamas de energía
+      ctx.save(); ctx.globalCompositeOperation = st.kind === 'hakai' ? 'source-over' : 'lighter'; ctx.fillStyle = `rgba(${st.kind === 'hakai' ? P.sat : P.light},0.5)`;
+      for (let i = 0; i < 18; i++) { const a = i * 0.349 + t * 1.5, r1 = R * (1.15 + 0.4 * Math.abs(Math.sin(t * 14 + i * 2.3))); ctx.beginPath(); ctx.moveTo(Math.cos(a - 0.17) * R * 0.9, Math.sin(a - 0.17) * R * 0.9); ctx.quadraticCurveTo(Math.cos(a) * r1 * 0.9, Math.sin(a) * r1 * 0.9, Math.cos(a + 0.08) * r1, Math.sin(a + 0.08) * r1); ctx.lineTo(Math.cos(a + 0.17) * R * 0.9, Math.sin(a + 0.17) * R * 0.9); ctx.closePath(); ctx.fill(); }
+      ctx.restore(); }
+    // cuerpo con borde difuminado
+    const g = ctx.createRadialGradient(R * 0.2, -R * 0.08, 0, 0, 0, R * 1.35);
+    if (st.kind === 'hakai') { g.addColorStop(0, 'rgba(20,0,30,1)'); g.addColorStop(0.5, `rgba(${P.deep},1)`); g.addColorStop(0.72, `rgba(${P.sat},1)`); g.addColorStop(0.85, `rgba(${P.pale},0.9)`); g.addColorStop(1, `rgba(${P.sat},0)`); }
+    else { g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, `rgba(${P.pale},1)`); g.addColorStop(0.55, `rgba(${P.light},0.97)`); g.addColorStop(0.75, `rgba(${P.sat},0.95)`); g.addColorStop(0.88, `rgba(${P.deep},0.5)`); g.addColorStop(1, `rgba(${P.deep},0)`); }
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.35, 0, 6.283); ctx.fill();
+    if (st.kind === 'sphere') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { const a = t * (3 + i) + i * 1.6, bx = Math.cos(a) * R * 0.45, by = Math.sin(a * 1.3) * R * 0.4, bg = ctx.createRadialGradient(bx, by, 0, bx, by, R * 0.55);   // turbulencia interior
+      bg.addColorStop(0, `rgba(${P.pale},0.35)`); bg.addColorStop(1, `rgba(${P.pale},0)`); ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, R * 0.55, 0, 6.283); ctx.fill(); } ctx.restore(); }
+    { const pk = (t * 3.2) % 1; ctx.strokeStyle = `rgba(${P.light},${(1 - pk) * 0.7})`; ctx.lineWidth = 2.5 * (1 - pk) + 0.5; ctx.beginPath(); ctx.arc(0, 0, R * (1.1 + pk * 1.3), 0, 6.283); ctx.stroke(); }   // pulso
+    for (let i = 0; i < 2; i++) { ctx.save(); ctx.rotate(t * (i ? -7 : 9) + i); ctx.strokeStyle = `rgba(${i ? P.light : P.sat},${0.8 - i * 0.15})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, R * 1.1, R * (0.35 + 0.15 * i), 0, 0.2, 2.6); ctx.stroke(); ctx.restore(); }
+    if (st.kind !== 'hakai') { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(R * 0.2, -R * 0.06, R * 0.3, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = `rgba(${P.light},0.6)`; ctx.beginPath(); ctx.ellipse(R * 0.1, 0, R * 2.4, R * 0.08, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  },
+  needle(ctx, R, tl, t, P) {   // rayo mortal / puño: aguja de luz alargada
+    const len = R * 5 + Math.min(tl, R * 6), g = ctx.createLinearGradient(0, 0, -len, 0); g.addColorStop(0, `rgba(${P.pale},1)`); g.addColorStop(0.3, `rgba(${P.sat},0.8)`); g.addColorStop(1, `rgba(${P.sat},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(R * 1.2, 0); ctx.quadraticCurveTo(0, -R * 0.55, -len, 0); ctx.quadraticCurveTo(0, R * 0.55, R * 1.2, 0); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.beginPath(); ctx.ellipse(R * 0.2, 0, R * 1.3, R * 0.22, 0, 0, 6.283); ctx.fill();
+    const hg = ctx.createRadialGradient(R, 0, 0, R, 0, R * 1.6); hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.4, `rgba(${P.light},0.6)`); hg.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(R, 0, R * 1.6, 0, 6.283); ctx.fill();
+  },
+  disc(ctx, R, tl, t, P) {   // Kienzan: disco giratorio afilado
+    ctx.fillStyle = `rgba(${P.sat},0.25)`; for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.ellipse(-i * R * 0.7, 0, R * 1.7, R * 0.4, 0, 0, 6.283); ctx.fill(); }
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, `rgba(${P.pale},1)`); g.addColorStop(0.85, `rgba(${P.sat},0.95)`); g.addColorStop(1, `rgba(${P.sat},0)`);
+    ctx.save(); ctx.scale(1, 0.26); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.8, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, R * 1.65, 0, 6.283); ctx.stroke();
+    ctx.strokeStyle = `rgba(${P.sat},0.9)`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = t * 30 + i * 2.09; ctx.beginPath(); ctx.arc(0, 0, R * 1.1, a, a + 1.2); ctx.stroke(); }
+    ctx.restore();
+  }
+};

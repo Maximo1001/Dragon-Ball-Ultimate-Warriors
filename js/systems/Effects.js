@@ -27,12 +27,14 @@ DB.Effects = class {
   /** Efecto animado con sprites de la hoja: frames en orden, cada uno 'fd' s; se puede mover (vx, vy) y escalar. */
   spriteFx(set, frames, x, y, o) { o = o || {}; this.sprites.push({ set, frames, x, y, t: 0, fd: o.fd || 0.07, vx: o.vx || 0, vy: o.vy || 0, scale: o.scale, face: o.face || 1, add: !!o.add, life: o.life || frames.length * (o.fd || 0.07) }); }
   /** SOLO 1 VS 1 — explosión de Ki procedural: esfera que se expande con borde difuso, onda, rayos de luz y chispas del color de la técnica. */
-  kiBoom(x, y, r, c) {
-    if (this.booms.length >= 14) return; const P = DB.Beam.palette(c || '120,200,255'); this.booms.push({ x, y, r, P, life: 0.45, max: 0.45, rot: Math.random() * 6.283 });
-    for (let i = 0; i < 14; i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
+  kiBoom(x, y, r, c, big) {
+    if (this.booms.length >= 14) return; const P = DB.Beam.palette(c || '120,200,255'), life = big ? 0.75 : 0.45; this.booms.push({ x, y, r, P, life, max: life, rot: Math.random() * 6.283, big });
+    if (big) { this.shockwave(x, y, r * 4, P.light); this.shockwave(x, y, r * 2.6, '255,255,255'); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
+    for (let i = 0; i < (big ? 26 : 14); i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
   }
   drawBooms(ctx, camX) {
     for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e);
+      if (b.big && k < 0.25) { ctx.fillStyle = `rgba(255,255,255,${(1 - k * 4) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, R * 0.9, 0, 6.283); ctx.fill(); }
       const g = ctx.createRadialGradient(x, y, 0, x, y, R * 1.5); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, `rgba(${P.pale},${a * 0.95})`); g.addColorStop(0.5, `rgba(${P.sat},${a * 0.7})`); g.addColorStop(0.75, `rgba(${P.deep},${a * 0.25})`); g.addColorStop(1, `rgba(${P.deep},0)`);
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.5, 0, 6.283); ctx.fill();
       ctx.fillStyle = `rgba(${P.pale},${a * 0.8})`; for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.3 + 0.9 * ((i * 7) % 5) / 5) * (0.6 + e * 0.6), w = 0.06;

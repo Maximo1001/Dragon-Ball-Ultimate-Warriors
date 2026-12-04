@@ -7,7 +7,8 @@ DB.Beam = class {
     if (sk.proc) { this.pieces = { proc: sk.proc }; this.set = null; }   // haz dibujado por código (estilo anime) cuando la hoja no trae un rayo limpio
     else { const k0 = sk.sprite[owner.form.spriteSet] ? owner.form.spriteSet : Object.keys(sk.sprite)[0]; this.pieces = Object.assign({ set: k0 }, sk.sprite[k0]); this.set = this.pieces.set; }
     if (owner.world0 && owner.world0.arena && !sk.proc) {   // 1 VS 1: rayo dibujado por código (grosor = su zona de impacto, color de la técnica): nunca se corta y los choques se ven exactos
-      const f = this.pieces && DB.Assets.frame(this.set, this.pieces.tile); this.pieces = { proc: { c: f ? DB.Beam.tint(f) : (owner.auraColor || '120,200,255'), w: Math.max(20, Math.min(58, 26 * (sk.scale || 3) / 3)) } }; this.set = null; }
+      const f = this.pieces && DB.Assets.frame(this.set, this.pieces.tile); this.pieces = { proc: { c: f ? DB.Beam.tint(f) : (owner.auraColor || '120,200,255'), w: 0 } }; this.set = null; }
+    if (this.arena && this.pieces.proc) { this.style = DB.KiFx.beamStyle(sk); this.pieces.proc.w = this.style.w * 1.6; }
     const h = owner.handPos(); this.ox = h.ox + ((sk.spawn && sk.spawn.inset) || 0); this.oy = h.oy + ((sk.spawn && sk.spawn.lift) || 0);   // el haz nace en la punta real de la mano
     this.damage = sk.damage * owner.stats.strength; this.tickT = 0; this.ky = 0; this.kz = 0; this.sync();
     const A = owner.aim; if (A && owner.world0 && owner.world0.arena) { const dx = Math.max(80, Math.abs(A.x - this.x0)); this.ky = Math.max(-1, Math.min(1, (A.y - this.y) / dx)); this.kz = Math.max(-1, Math.min(1, (A.z - this.z) / dx)); }   // 1 VS 1: el rayo sale inclinado hacia donde estaba el rival
@@ -23,7 +24,16 @@ DB.Beam = class {
   update(dt, world) {
     const o = this.owner, sk = this.sk;
     if (!this.pieces || !o.alive || o.state !== 'cast') { this.on = false; return; }   // si interrumpen al lanzador, el haz se corta
-    this.t += dt; this.sync(); this.len = Math.min(sk.maxLen, this.len + sk.growSpeed * dt);
+    this.t += dt; this.sync();
+    if (this.arena) {   // 1 VS 1: llega mucho más lejos (hasta la barrera) y crece más rápido
+      const A = world.arena, maxL = sk.maxLen * 1.9; let cap = maxL; if (A) { let lo = 0, hi = maxL; for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (A.edgeK(this.x0 + this.dir * m, this.y + this.ky * m) <= 1.02) lo = m; else hi = m; } cap = Math.max(60, lo); }
+      this.len = Math.min(cap, this.len + sk.growSpeed * 1.7 * dt); this.fxT = (this.fxT || 0) - dt;
+      const st = this.style || (this.style = DB.KiFx.beamStyle(sk)), P = this.pieces.proc;
+      if (this.fxT <= 0) { this.fxT = st.tier === 2 ? 0.07 : 0.14; const L = this.len, ex = this.x0 + this.dir * L, ey = this.y + this.ky * L - (this.z + this.kz * L);
+        if (st.tier === 2) { world.cameraShake(2.5); for (let i = 0; i < 2; i++) { const xx = this.x0 + this.dir * Math.random() * L; world.effects.dust(xx, this.y + this.ky * Math.abs(xx - this.x0)); } }
+        if (L >= cap - 2 && cap < maxL - 1 && A) { world.effects.kiBoom(ex, ey, P.w * (st.tier === 2 ? 1.6 : 1.1), P.c); if (this.z + this.kz * L < 120) A.addScorch(ex - this.dir * 20, this.y + this.ky * L, P.w * 1.2, DB.Beam.palette(P.c).sat); const a = Math.atan2((this.y + this.ky * L - A.cy) / A.ry, (ex - A.cx) / A.rx); if (A.ripples.length < 10) A.ripples.push({ a, t: 0, z: this.z }); } }   // el haz choca contra la barrera
+      if (this.ticks === 0 && st.tier === 2) { world.effects.flash(0.35, DB.Beam.palette(P.c).pale); if (A) A.punch = Math.max(A.punch || 0, 0.1); }
+    } else this.len = Math.min(sk.maxLen, this.len + sk.growSpeed * dt);
     this.tickT -= dt;
     if (this.tickT <= 0) { this.tickT = sk.tick; this.ticks++; world.combat.beamHit(this, this.t + sk.tick >= sk.life); if (this.arena) this.arenaHitFx(world); }
     if (this.t >= sk.life) { this.on = false; if (this.arena && this.pieces.proc) { const L = this.len; world.effects.kiBoom(this.x0 + this.dir * L, this.y + this.ky * L - (this.z + this.kz * L), this.pieces.proc.w * 2.2, this.pieces.proc.c); } }
@@ -71,57 +81,8 @@ DB.Beam = class {
     ctx.restore();
   }
 
-  /** SOLO 1 VS 1 — haz procedural por capas: resplandor difuso enorme, cuerpo con degradado transversal (bordes que se desvanecen),
-      núcleo blanco ardiente, corrientes de energía que fluyen hacia delante, espiral envolvente, cabeza esférica con destellos y chispas,
-      y bola de carga en la mano con destello de lente. proc = { c: 'r,g,b', w: grosor base en píxeles }. */
-  drawArena(ctx, camX) {
-    const P = this.pieces.proc, c = P.c, t = this.t, grow = Math.min(1, 0.35 + t * 2.6), W = (P.w || 34) * 1.3 * grow * (1 + 0.05 * Math.sin(t * 47) + 0.03 * Math.sin(t * 113)), L = Math.max(8, this.len), cy = Math.round(this.y - this.z);
-    const { sat, deep, light, pale } = DB.Beam.palette(c);
-    ctx.save(); ctx.translate(Math.round(this.x0 - camX), cy); ctx.scale(this.dir, 1); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    if (!this.ky && !this.kz && this.z > 4) { const gz = this.z, gg = ctx.createRadialGradient(L / 2, gz, 0, L / 2, gz, L / 2 + W * 2); gg.addColorStop(0, `rgba(${sat},0.35)`); gg.addColorStop(1, `rgba(${sat},0)`);   // luz del haz sobre el suelo
-      ctx.save(); ctx.translate(L / 2, gz); ctx.scale(1, 0.12); ctx.translate(-L / 2, -gz); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(L / 2, gz, L / 2 + W * 2, 0, 6.283); ctx.fill(); ctx.restore(); }
-    // 1) resplandor difuso: trazos redondos muy anchos y muy transparentes (bordes suaves sin filtros costosos)
-    for (const [k, a] of [[5.0, 0.05], [3.8, 0.08], [2.8, 0.12], [2.0, 0.18]]) { ctx.strokeStyle = `rgba(${sat},${a})`; ctx.lineWidth = W * k; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
-    // 2) cuerpo con bordes ondulantes y degradado transversal: transparente → color → claro → blanco → claro → color → transparente
-    const band = (hw, fill, wob, ph) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.moveTo(0, -hw * 0.5);
-      for (let x = 0; x <= L; x += 10) { const k = Math.min(1, x / (W * 1.6)); ctx.lineTo(x, -hw * (0.5 + 0.5 * k) + Math.sin(x * 0.07 - t * 34 + ph) * wob * k); }
-      ctx.arc(L, 0, hw, -Math.PI / 2, Math.PI / 2);
-      for (let x = L; x >= 0; x -= 10) { const k = Math.min(1, x / (W * 1.6)); ctx.lineTo(x, hw * (0.5 + 0.5 * k) + Math.sin(x * 0.07 + t * 34 + 1.3 + ph) * wob * k); }
-      ctx.closePath(); ctx.fill(); };
-    const vg = (hw, stops) => { const g = ctx.createLinearGradient(0, -hw, 0, hw); for (const [o, col] of stops) g.addColorStop(o, col); return g; };
-    const H1 = W * 1.25; band(H1, vg(H1, [[0, `rgba(${deep},0)`], [0.1, `rgba(${deep},0.55)`], [0.24, `rgba(${sat},0.95)`], [0.4, `rgba(${light},1)`], [0.5, `rgba(${pale},1)`], [0.6, `rgba(${light},1)`], [0.76, `rgba(${sat},0.95)`], [0.9, `rgba(${deep},0.55)`], [1, `rgba(${deep},0)`]]), W * 0.12, 0);
-    ctx.globalCompositeOperation = 'source-over'; const H2 = W * 0.62; band(H2, vg(H2, [[0, `rgba(${pale},0)`], [0.3, `rgba(${pale},0.85)`], [0.5, 'rgba(255,255,255,1)'], [0.7, `rgba(${pale},0.85)`], [1, `rgba(${pale},0)`]]), W * 0.06, 2);
-    ctx.globalCompositeOperation = 'lighter';
-    // 3) corrientes de energía que avanzan por dentro del haz
-    for (let i = 0; i < 12; i++) { const span = Math.max(120, L), x = (i * 173 + t * 1500 * (0.8 + (i % 3) * 0.2)) % span, len = 40 + (i % 4) * 22, y = Math.sin(i * 2.3) * W * 0.75, a = 0.25 + 0.35 * Math.abs(Math.sin(t * 9 + i));
-      if (x > L) continue; ctx.strokeStyle = `rgba(${i % 3 ? light : sat},${a})`; ctx.lineWidth = 1.5 + (i % 3); ctx.beginPath(); ctx.moveTo(Math.max(0, x - len), y * 0.92); ctx.lineTo(x, y); ctx.stroke(); }
-    // 4) espiral de energía envolviendo el haz
-    for (let sIdx = 0; sIdx < 2; sIdx++) { ctx.strokeStyle = `rgba(${sIdx ? light : sat},${0.55 + 0.2 * sIdx})`; ctx.lineWidth = 3 - sIdx; ctx.beginPath();
-      for (let x = W * 0.8; x <= L - W * 0.6; x += 6) { const y = Math.sin(x * 0.03 - t * 22 + sIdx * Math.PI) * W * 1.08; x <= W * 0.8 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
-    // 4b) anillos de energía que viajan por el haz (tubo de energía)
-    for (let i = 0; i < 4; i++) { const x = (t * 820 + i * Math.max(60, L) / 4) % Math.max(60, L); if (x < W || x > L - W) continue; const a = 0.55 * Math.sin(Math.PI * x / L);
-      ctx.strokeStyle = `rgba(${pale},${a})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, 0, W * 0.28, W * 1.22, 0, 0, 6.283); ctx.stroke(); }
-    // 4c) relámpagos que chisporrotean por los bordes (se regeneran 24 veces por segundo)
-    { const sd = Math.floor(t * 24), rnd = n => { const v = Math.sin(sd * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
-      ctx.lineWidth = 1.8; for (let b = 0; b < 3; b++) { if (L < 80) break; let x = rnd(b) * (L - 60), y = (rnd(b + 9) < 0.5 ? -1 : 1) * W * (0.95 + rnd(b + 3) * 0.4), ex = x + 40 + rnd(b + 5) * 90;
-        ctx.strokeStyle = `rgba(${b % 2 ? pale : '255,255,255'},0.95)`; ctx.beginPath(); ctx.moveTo(x, y); while (x < ex) { x += 8 + rnd(x) * 12; ctx.lineTo(x, y + (rnd(x + b) - 0.5) * W * 0.6); } ctx.stroke();
-        ctx.strokeStyle = `rgba(${sat},0.5)`; ctx.lineWidth = 4; ctx.stroke(); ctx.lineWidth = 1.8; } }
-    // 5) cabeza: esfera brillante más ancha que el cuerpo, con destellos giratorios
-    ctx.globalCompositeOperation = 'source-over'; const HR = W * (1.75 + 0.15 * Math.sin(t * 38)), hx = L;
-    const hg = ctx.createRadialGradient(hx, 0, 0, hx, 0, HR * 1.9); hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.22, `rgba(${pale},0.95)`); hg.addColorStop(0.42, `rgba(${light},0.85)`); hg.addColorStop(0.62, `rgba(${sat},0.5)`); hg.addColorStop(1, `rgba(${sat},0)`);
-    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, 0, HR * 1.9, 0, 6.283); ctx.fill();
-    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${pale},0.5)`; for (let i = 0; i < 10; i++) { const a = i * 0.628 + t * 3.2 * (i % 2 ? 1 : -1), r1 = HR * (1.3 + 0.7 * Math.abs(Math.sin(t * 13 + i * 1.7))), wA = 0.07;
-      ctx.beginPath(); ctx.moveTo(hx + Math.cos(a - wA) * HR * 0.5, Math.sin(a - wA) * HR * 0.5); ctx.lineTo(hx + Math.cos(a) * r1, Math.sin(a) * r1); ctx.lineTo(hx + Math.cos(a + wA) * HR * 0.5, Math.sin(a + wA) * HR * 0.5); ctx.closePath(); ctx.fill(); }
-    // 6) chispas que se desprenden de la cabeza
-    for (let i = 0; i < 16; i++) { const ph = (i * 0.618 + t * 1.9) % 1, sd = i % 2 ? 1 : -1, x = hx - ph * W * 5 + W * 0.6, y = sd * (W * 0.9 + ph * W * 2.2 + Math.sin(i * 3.1) * W * 0.4);
-      ctx.fillStyle = `rgba(${i % 3 ? sat : light},${(1 - ph) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, (1 - ph) * 3 + 1, 0, 6.283); ctx.fill(); }
-    // 7) bola de carga en la mano + destello de lente
-    ctx.globalCompositeOperation = 'source-over'; const FR = W * (1.3 + 0.12 * Math.sin(t * 52)), fg = ctx.createRadialGradient(0, 0, 0, 0, 0, FR * 1.6);
-    fg.addColorStop(0, 'rgba(255,255,255,1)'); fg.addColorStop(0.3, `rgba(${pale},0.9)`); fg.addColorStop(0.6, `rgba(${sat},0.6)`); fg.addColorStop(1, `rgba(${sat},0)`); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, FR * 1.6, 0, 6.283); ctx.fill();
-    ctx.fillStyle = `rgba(${light},0.7)`; ctx.beginPath(); ctx.ellipse(0, 0, FR * 0.12, FR * 1.25, 0, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, FR * 2.2, FR * 0.12, 0, 0, 6.283); ctx.fill();
-    ctx.restore();
-  }
-
+  /** SOLO 1 VS 1: el haz lo dibuja DB.KiFx (estilos por técnica). */
+  drawArena(ctx, camX) { DB.KiFx.drawBeam(ctx, this, camX); }
 };
 /** Paleta de un color de energía: sat (más saturado), deep (borde oscuro), light y pale (hacia el blanco). Se calcula una vez por color. */
 DB.Beam.palette = function (c) {
