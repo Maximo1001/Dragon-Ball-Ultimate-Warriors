@@ -139,5 +139,44 @@
     { maxHp: 215, maxKi: 140, speed: 245, strength: 1.08, defense: 1.0, kiRegen: 2.2, hurtW: 42, hurtH: 140 },
     { skill: ['a18Blast'], special: ['a18Disc'], special2: ['teleport'], special2Alt: ['a18Rush'], ultimate: ['powerBlitz'] }, 'a18', a18, '255,210,120');
 
+
+  // ------------------------------------------------------------ GOKU SUPER SAIYAN 3 (entre el Super Saiyan y el SSJ Dios)
+  const gokuSSJ3 = {   // set goku_ssj3: 1-3 quieto · 4/48 andar · 13-35 golpes · 41/19 daño · 44 caído · 45-47 aura · 61/55 disparo · 69-72 Kamehameha · 62/64 rayo · 67 dragón
+    idle: A([1, 2], { fps: 3, loop: true }), walk: A([4, 48], { fps: 6, loop: true }), dash: hold([7]), jump: hold([9]), fall: hold([12]), jumpAttack: hold([35]), runAttack: hold([27]),
+    attack1: A([13, 15], { dur: [60, 170] }), attack2: A([28, 30], { dur: [60, 180] }), attack3: A([17, 32], { dur: [90, 220] }), attack4: A([33, 34], { dur: [100, 280] }),
+    hurt: A([41, 19], { dur: [110, 130] }), down: hold([44]), death: hold([44]), guard: hold([16]),
+    charge: A([45, 46, 47, 46], { fps: 10, loop: true }), blast: A([61, 55], { dur: [90, 320] }),
+    kameCharge: A([69, 71], { fps: 6, loop: true }), kameBall: hold([71]), kameFire: hold([72]),
+    dragonCharge: A([45, 46, 47], { fps: 12, loop: true }), dragonFire: A([33, 34], { dur: [90, 9999] }),
+    blinkOut: A([5, 6, 7, 8], { set: 'goku_base', dur: [55] }), blinkIn: A([8, 7, 6, 5], { set: 'goku_base', dur: [55] }), taunt: A([3, 1], { fps: 2, loop: true }),
+    // SSJ -> SSJ3: grito, el aura dorada estalla y el pelo crece (set goku_ssj3)
+    transformIn: A([1, 45, 46, 47, 46, 47, 45, 46, 47, 3], { dur: [220, 150, 150, 150, 130, 130, 120, 120, 200, 420] }),
+    // SSJ3 -> SSJ DIOS (misma secuencia que tenía el Super Saiyan)
+    transform: C.goku.forms.ssj1.anims.transform
+  };
+  C.goku.forms.ssj1.next = 'ssj3';
+  C.goku.forms.ssj3 = { name: 'GOKU SUPER SAIYAN 3', spriteSet: 'goku_ssj3', next: 'god', cost: 35, kiDrain: 3.2, aura: { color: '255,215,60' }, sequence: { flashFrame: 3 },
+    skills: { skill: ['ssj3Blast'], skillAlt: ['ssj3Barrage'], special: ['ssj3Kame'], special2: ['teleport'], special2Alt: ['dashKick'], ultimate: ['dragonFist'], ultimateAlt: ['ssj3SuperKame'] },
+    mods: { strength: 1.85, speed: 1.2, defense: 1.3, kiRegen: 1.6 }, anims: gokuSSJ3 };
+
+  // ------------------------------------------------------------ VEGETA SUPER SAIYAN DIOS (primera transformación, antes del Blue)
+  const vegetaGod = {   // set vegeta_god: 1-2 quieto · 3/5 andar · 10-20 golpes · 28-29 daño · 33 caído · 7-9 aura de llamas · 42-43 estallido · 45-46 disparo · 35-41 rayos · 50-51 Big Bang
+    idle: A([1, 2], { fps: 3, loop: true }), walk: A([5, 3], { fps: 6, loop: true }), dash: hold([6]), jump: hold([12]), fall: hold([21]), jumpAttack: hold([18]), runAttack: hold([25]),
+    attack1: A([10, 11], { dur: [60, 170] }), attack2: A([13, 17], { dur: [60, 180] }), attack3: A([16, 19], { dur: [90, 210] }), attack4: A([18, 20], { dur: [100, 280] }),
+    hurt: A([28, 29], { dur: [110, 130] }), down: hold([33]), death: hold([33]), guard: hold([31]),
+    charge: A([7, 8, 9, 8], { fps: 10, loop: true }), blast: A([45, 46], { dur: [90, 320] }),
+    galickCharge: hold([39]), galickFire: hold([36]), ffCharge: A([42, 43], { fps: 10, loop: true }), ffFire: hold([41]),
+    bangCharge: hold([50]), bangFire: hold([51]), bladeWind: hold([16]), bladeStrike: hold([19]),
+    blinkOut: A([6, 1], { dur: [60, 70] }), blinkIn: A([1, 2], { dur: [60, 80] }), taunt: hold([1]),
+    // Base -> SSJ DIOS: llamas rojas que crecen alrededor de Vegeta
+    transformIn: A([1, 7, 8, 9, 8, 9, 42, 43, 1], { dur: [200, 160, 160, 160, 140, 160, 140, 160, 420] }),
+    // SSJ Dios -> Blue (la secuencia que tenía la forma base)
+    transform: C.vegeta.forms.base.anims.transform
+  };
+  C.vegeta.forms.base.next = 'god';
+  C.vegeta.forms.god = { name: 'VEGETA SSJ DIOS', spriteSet: 'vegeta_god', next: 'blue', cost: 25, kiDrain: 2.6, aura: { color: '255,80,90' }, sequence: { flashFrame: 3 },
+    skills: { skill: ['vgodBlast'], skillAlt: ['kiBarrage'], special: ['vgodGalick'], special2: ['bladeStrike'], special2Alt: ['dashKick'], ultimate: ['vgodBigBang'], ultimateAlt: ['vgodFlash'] },
+    mods: { strength: 1.6, speed: 1.2, defense: 1.25, kiRegen: 2.0 }, anims: vegetaGod };
+  C.vegeta.forms.blue.cost = 35;
   for (const id of ['cell', 'a16', 'a17', 'a18']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();

@@ -9,7 +9,7 @@ DB.KiFx_CANON = {
   kamehameha: '70,160,255', kameQuick: '70,160,255', instantKame: '70,160,255', superKame: '60,150,255', blueKame: '70,170,255', blueSuper: '60,160,255', godKame: '80,170,255', godSuperKame: '80,160,255',
   uiKame: '170,215,255', beastKame: '120,190,255', beastFinal: '150,210,255', kaiokenKame: '90,150,255', vegitoWave: '70,160,255', vegitoFinal: '70,160,255', vegitoWaveS: '70,160,255', vegitoFinalS: '70,160,255',
   vegitoWave2: '70,160,255', vegitoFinal2: '70,160,255', vegitoWaveB: '70,170,255', vegitoFinalB: '70,170,255', cellKame: '70,160,255', perfectKame: '70,160,255', solarKame: '80,170,255', ggBigBang: '90,180,255', ggWave: '90,180,255',
-  gueKame: '190,80,255', vueKame: '180,90,255', vueEgoKame: '190,80,255', ruiKame: '230,50,140',
+  gueKame: '190,80,255', vueKame: '180,90,255', vueEgoKame: '190,80,255', ruiKame: '230,50,140', ssj3Kame: '70,160,255', ssj3SuperKame: '60,150,255', vgodGalick: '170,80,255', vgodFlash: '255,225,70', vgodBigBang: '120,190,255', dragonFist: '255,205,60',
   galick: '160,80,255', galickMax: '160,80,255', galickBlue: '150,90,255', ueGalick: '200,70,255', finalFlash: '255,225,70', ueFlash: '255,210,90',
   makankosappo: '255,230,110', orangeCannon: '255,200,90', piccoloWave: '240,230,120', orangeWave: '255,150,50', buuBeam: '255,110,190', zamBeam: '255,100,180', moroWave: '160,90,230',
   calamityBlaster: '220,90,170', keflaBeam: '140,255,90', doubleSunday: '190,90,255', riotJavelin: '110,170,255', riotJavelinS: '255,220,90', hellFlash: '255,205,80', hellFlashMax: '255,200,70', a17Wave: '110,230,140', powerBlitz: '255,215,100',
@@ -20,7 +20,7 @@ DB.KiFx_CANON = {
 };
 DB.KiFx_CHAR = { goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
   gogeta: '110,190,255', kefla: '150,255,100', hit: '190,120,255', bfreezer: '220,90,255', moro: '170,100,240', superbuu: '255,120,200', kidbuu: '255,120,200', bills: '190,110,255', cell: '130,230,100', a16: '255,210,90', a17: '120,240,150', a18: '255,220,110', raditz: '190,90,255', turles: '200,90,180' };
-DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
+DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.ssj3': '255,215,80', 'vegeta.god': '255,90,90', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
   'gokublack.ssj': '255,220,90', 'gokublack.rose': '255,90,180', 'gokublack.rui': '255,90,180', 'broly.lssj': '120,255,110', 'broly.god': '255,80,130', 'vegito.ssj': '255,220,90', 'vegito.ssj2': '255,220,90', 'vegito.blue': '80,180,255', 'vegito.ue': '190,90,255',
   'gogeta.blue': '80,180,255', 'gohan.beast': '230,230,255', 'piccolo.orange': '255,150,50', 'bardock.ssj': '255,220,90', 'cell.perfect': '130,230,100' };
 DB.KiFx = {
@@ -42,14 +42,15 @@ DB.KiFx = {
   orbStyle(sk) {
     const n = (sk.name || '').toUpperCase(), big = (sk.radius || 26) >= 50;
     let kind = 'orb';
-    if (/HAKAI/.test(n)) kind = 'hakai';
+    if (/DRAGÓN/.test(n)) kind = 'dragon';
+    else if (/HAKAI/.test(n)) kind = 'hakai';
     else if (/KIENZAN/.test(n)) kind = 'disc';
     else if (/RAYO MORTAL|PUÑO/.test(n)) kind = 'needle';
     else if (big || /ESFERA|CAÑÓN|BOLA DE|STARDUST|SATURDAY|ERASER|ESPÍRITU/.test(n)) kind = 'sphere';
     else if (/RÁFAGA|LLUVIA/.test(n) || sk.spread) kind = 'small';
     else if (/COMETA|TELEDIRIGIDO/.test(n) || sk.homing) kind = 'comet';
-    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'small' ? 15 : kind === 'needle' ? 14 : kind === 'disc' ? 26 : kind === 'comet' ? 28 : 25;
-    return { kind, r, tier: kind === 'sphere' || kind === 'hakai' ? 2 : kind === 'small' ? 0 : 1 };
+    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'dragon' ? 44 : kind === 'small' ? 15 : kind === 'needle' ? 14 : kind === 'disc' ? 26 : kind === 'comet' ? 28 : 25;
+    return { kind, r, tier: kind === 'sphere' || kind === 'hakai' || kind === 'dragon' ? 2 : kind === 'small' ? 0 : 1 };
   },
   /** Rejilla de paradas de un degradado transversal: blanco en el centro → pálido → claro → saturado → borde oscuro transparente. */
   bodyGrad(ctx, H, P, k) {
@@ -127,6 +128,7 @@ DB.KiFx = {
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(d, 1); ctx.lineCap = 'round';
     const halo = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * (st.tier === 2 ? 3.6 : 3)); halo.addColorStop(0, `rgba(${P.sat},0.5)`); halo.addColorStop(0.4, `rgba(${P.sat},0.16)`); halo.addColorStop(1, `rgba(${P.sat},0)`);
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * 3.6, 0, 6.283); ctx.fill();
+    if (st.kind === 'dragon') { this.dragon(ctx, R, Math.max(tl, Math.min(q.travel + 60, 140)), t, P); ctx.restore(); return; }
     if (st.kind === 'needle') { this.needle(ctx, R, tl, t, P); ctx.restore(); return; }
     if (st.kind === 'disc') { this.disc(ctx, R, tl, t, P); ctx.restore(); return; }
     // estela
@@ -151,6 +153,33 @@ DB.KiFx = {
     for (let i = 0; i < 2; i++) { ctx.save(); ctx.rotate(t * (i ? -7 : 9) + i); ctx.strokeStyle = `rgba(${i ? P.light : P.sat},${0.8 - i * 0.15})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(0, 0, R * 1.1, R * (0.35 + 0.15 * i), 0, 0.2, 2.6); ctx.stroke(); ctx.restore(); }
     if (st.kind !== 'hakai') { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(R * 0.2, -R * 0.06, R * 0.3, 0, 6.283); ctx.fill(); }
     ctx.fillStyle = `rgba(${P.light},0.6)`; ctx.beginPath(); ctx.ellipse(R * 0.1, 0, R * 2.4, R * 0.08, 0, 0, 6.283); ctx.fill();
+    ctx.restore();
+  },
+  /** PUÑO DEL DRAGÓN: un dragón dorado de energía que serpentea; la cabeza va delante (x > 0) y el cuerpo se ondula detrás. */
+  dragon(ctx, R, tl, t, P) {
+    const L = Math.min(560, tl + 40), n = 30, pts = [];
+    for (let i = 0; i <= n; i++) { const k = i / n, x = -k * L, env = Math.min(1, k * 4) * (1 - k * 0.3); pts.push([x, Math.sin(k * 7.5 - t * 14) * R * 0.75 * env, R * (0.62 - 0.5 * k)]); }
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = n; i >= 0; i--) { const [x, y, r] = pts[i], g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.6); g.addColorStop(0, `rgba(${P.sat},0.35)`); g.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 2.6, 0, 6.283); ctx.fill(); }
+    ctx.globalCompositeOperation = 'source-over';
+    const stroke = (w, col) => { ctx.strokeStyle = col; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; for (let i = 0; i < n; i++) { const a = pts[i], b = pts[i + 1]; ctx.lineWidth = (a[2] + b[2]) * w; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); } };
+    stroke(1.15, `rgba(${P.deep || P.sat},0.95)`); stroke(0.95, `rgba(${P.sat},1)`); stroke(0.55, `rgba(${P.light},1)`); stroke(0.18, 'rgba(255,255,255,0.95)');
+    // escamas / aletas dorsales
+    ctx.fillStyle = `rgba(${P.light},0.95)`;
+    for (let i = 2; i < n - 2; i += 2) { const [x, y, r] = pts[i], [x2, y2] = pts[i + 1], a = Math.atan2(y2 - y, x2 - x) + Math.PI / 2; ctx.beginPath(); ctx.moveTo(x - Math.cos(a) * r * 0.9, y - Math.sin(a) * r * 0.9); ctx.lineTo(x + (x2 - x) * 0.5 - Math.cos(a) * r * 1.7, y + (y2 - y) * 0.5 - Math.sin(a) * r * 1.7); ctx.lineTo(x2 - Math.cos(a) * r * 0.9, y2 - Math.sin(a) * r * 0.9); ctx.fill(); }
+    // cabeza
+    const hy = pts[0][1], H = R * 1.05, jaw = 0.25 + 0.12 * Math.sin(t * 20);
+    ctx.save(); ctx.translate(R * 0.15, hy);
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, H * 2.6); glow.addColorStop(0, 'rgba(255,255,255,0.7)'); glow.addColorStop(0.35, `rgba(${P.light},0.45)`); glow.addColorStop(1, `rgba(${P.sat},0)`);
+    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, H * 2.6, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = `rgba(${P.light},0.9)`; ctx.lineWidth = 3;   // bigotes
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(H * 0.9, s * H * 0.12); ctx.bezierCurveTo(H * 0.2, s * H * 0.9, -H * 1.2, s * H * (0.5 + 0.3 * Math.sin(t * 9 + s)), -H * 2.4, s * H * (0.9 + 0.3 * Math.sin(t * 7))); ctx.stroke(); }
+    ctx.fillStyle = `rgba(${P.sat},1)`;   // cuernos
+    for (const s of [-1, 1]) { ctx.beginPath(); ctx.moveTo(-H * 0.2, s * H * 0.35); ctx.lineTo(-H * 1.5, s * H * 0.95); ctx.lineTo(-H * 0.55, s * H * 0.2); ctx.fill(); }
+    const body = (c, k) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(-H * 0.6 * k, -H * 0.5 * k); ctx.quadraticCurveTo(H * 0.6, -H * 0.62 * k, H * 1.45 * k, -H * 0.1 * k); ctx.lineTo(H * 1.1 * k, H * (0.05 + jaw) * k * 0.4); ctx.lineTo(H * 0.2, H * 0.08); ctx.lineTo(H * 1.15 * k, H * (0.3 + jaw) * k); ctx.quadraticCurveTo(H * 0.3, H * 0.62 * k, -H * 0.6 * k, H * 0.45 * k); ctx.closePath(); ctx.fill(); };
+    body(`rgba(${P.deep || P.sat},1)`, 1.08); body(`rgba(${P.sat},1)`, 1); body(`rgba(${P.light},1)`, 0.78); body('rgba(255,255,255,0.9)', 0.45);
+    ctx.fillStyle = 'rgba(255,60,40,1)'; ctx.beginPath(); ctx.ellipse(H * 0.35, -H * 0.28, H * 0.16, H * 0.08, -0.3, 0, 6.283); ctx.fill();   // ojo
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(H * 0.38, -H * 0.29, H * 0.04, 0, 6.283); ctx.fill();
     ctx.restore();
   },
   needle(ctx, R, tl, t, P) {   // rayo mortal / puño: aguja de luz alargada

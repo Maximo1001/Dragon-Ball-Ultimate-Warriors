@@ -11,6 +11,7 @@ DB.Passives = {
     base: { name: 'CORAZÓN SAIYAN', desc: '+25% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.25 } },
     kaioken: { name: 'KAIO-KEN', desc: 'Más rápido (+15%) y +10% de daño.', speedMul: 1.15, dmgMul: 1.1 },
     ssj1: { name: 'FURIA DORADA', desc: '+12% de daño.', dmgMul: 1.12 },
+    ssj3: { name: 'PODER DESATADO', desc: '+15% de daño, pero el Ki se recupera un 20% más lento.', dmgMul: 1.15, kiRegenMul: 0.8 },
     god: { name: 'KI DIVINO', desc: 'Regenera el Ki un 60% más rápido.', kiRegenMul: 1.6 },
     blue: { name: 'CONTROL PERFECTO', desc: 'Las técnicas cuestan un 25% menos de Ki.', costMul: 0.75 },
     ui: { name: 'ULTRA INSTINTO', desc: 'Esquiva TODAS las bolas de Ki y rayos, y el 35% de los golpes.', kiDodge: 1, meleeDodge: 0.35, counter: true },
@@ -18,6 +19,7 @@ DB.Passives = {
   },
   vegeta: {
     base: { name: 'ORGULLO SAIYAN', desc: '+25% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.25 } },
+    god: { name: 'ORGULLO DIVINO', desc: '+10% de daño y Ki un 30% más rápido.', dmgMul: 1.1, kiRegenMul: 1.3 },
     blue: { name: 'BLUE EVOLUCIÓN', desc: 'Las técnicas cuestan un 25% menos y +8% de daño.', costMul: 0.75, dmgMul: 1.08 },
     ue: { name: 'ULTRA EGO', desc: 'No se inmuta con golpes flojos y su daño crece con cada golpe recibido.', armor: 14, rage: true }
   },

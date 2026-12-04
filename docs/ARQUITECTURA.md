@@ -135,3 +135,6 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **Esferas gigantes procedurales** en el 1 VS 1 (`KiFx.bigSphere`), chispas de golpe (`Effects.hitSpark`), origen de rayos y bolas a la altura del pecho.
 - **HUD** redondeado: retratos circulares, cápsulas de vida y de Ki (Ki numérico con marcas cada 25; las técnicas muestran su coste en Ki).
 - **Fuera del 1 VS 1** los luchadores nuevos usan los sprites de sus zips para bolas y rayos (`tools/beam_split.py` parte un rayo entero en inicio/cuerpo/cabeza).
+- **Goku Super Saiyan 3** (set `goku_ssj3`, entre el SSJ y el SSJ Dios): Ki SSJ3, Ráfaga, Kamehameha SSJ3, Super Kamehameha SSJ3 y el **Puño del Dragón** (en el 1 VS 1 un dragón dorado procedural, `KiFx.dragon`; en el resto de modos el sprite del zip). La secuencia SSJ3 → Dios es la que antes tenía el SSJ.
+- **Vegeta Super Saiyan Dios** (set `vegeta_god`, primera transformación antes del Blue): Ki divino, Galick Gun divino, Big Bang divino y Final Flash divino con los rayos del zip partidos con `tools/beam_split.py`.
+- **Impact frames reforzados** (`js/graphics/ImpactFrame.js`): 4 fases (B/N quemado con zoom, negativo con grietas, duotono del color del ataque con aberración, destello y onda), temblor, franjas de cine y más duración.

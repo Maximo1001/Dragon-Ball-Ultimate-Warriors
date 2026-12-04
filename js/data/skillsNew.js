@@ -41,6 +41,20 @@
   K.a18Disc = Object.assign({}, K.kienzan, { name: 'KIENZAN DE 18', damage: 46, desc: 'Un disco de energía que corta y atraviesa.' });
   K.a18Rush = Object.assign({}, K.dashKick, { name: 'PATADA ANDROIDE', desc: 'Se lanza contra el rival con una ráfaga de patadas.' });
   K.powerBlitz = beamOf('kamehameha', 'POWER BLITZ', '255,110,190', 36, { cost: 70, damage: 20, life: 1.3, maxLen: 800, scale: 2.2, requireAnim: 'beamCharge', timeline: BIG_TL, desc: 'Una ráfaga de energía rosa.' });
+  // ---------------- GOKU SUPER SAIYAN 3
+  K.ssj3Blast = Object.assign({}, K.kiBlast, { name: 'KI SUPER SAIYAN 3', damage: 22, speed: 640, sprite: { goku_ssj3: { head: 51 } }, desc: 'Un disparo de Ki dorado.' });
+  K.ssj3Barrage = Object.assign({}, K.kiBarrage, { name: 'RÁFAGA SUPER SAIYAN 3', cost: 26, damage: 8, sprite: { goku_ssj3: { head: 52 } }, desc: 'Una lluvia de disparos dorados.' });
+  K.ssj3Kame = Object.assign({}, K.kamehameha, { name: 'KAMEHAMEHA SSJ3', cost: 45, sprite: { goku_ssj3: { start: 62, tile: 902, head: 64 } }, desc: 'Un Kamehameha con la fuerza del Super Saiyan 3.' });
+  K.ssj3SuperKame = Object.assign({}, K.superKame, { name: 'SUPER KAMEHAMEHA SSJ3', cost: 75, life: 1.6, maxLen: 860, sprite: { goku_ssj3: { start: 62, tile: 902, head: 64 } }, desc: 'Un Super Kamehameha enorme.' });
+  K.dragonFist = { type: 'projectile', name: 'PUÑO DEL DRAGÓN', cost: 70, requireAnim: 'dragonCharge', desc: 'Lanza un puñetazo que se convierte en un gigantesco dragón dorado.',
+    timeline: [{ t: 0, anim: 'dragonCharge', sfx: 'kameCharge' }, { t: 0.9, anim: 'dragonFire', fire: true }, { t: 1.6, end: true }],
+    damage: 70, speed: 820, range: 820, radius: 66, knockback: 560, stun: 0.9, hitstop: 0.14, shake: 9, trail: 420, spawn: { tip: true },
+    aoe: { damage: 77, radius: 220, depth: 130, knockback: 480, stun: 0.8, hitstop: 0.12, shake: 9 }, sprite: { goku_ssj3: { head: 67 } } };
+  // ---------------- VEGETA SSJ DIOS
+  K.vgodBlast = Object.assign({}, K.kiBlast, { name: 'KI DIVINO DE VEGETA', damage: 21, sprite: { vegeta_god: { head: 52 } }, desc: 'Un disparo de Ki divino.' });
+  K.vgodGalick = Object.assign({}, K.galick, { name: 'GALICK GUN DIVINO', cost: 40, sprite: { vegeta_god: { start: 901, tile: 902, head: 903 } }, desc: 'El Galick Gun con el poder de un dios.' });
+  K.vgodBigBang = Object.assign({}, K.bigBang, { name: 'BIG BANG DIVINO', cost: 65, glow: '#7fb4ff', particle: '#d8e6ff', sprite: { vegeta_god: { frame: 54 } }, desc: 'Una esfera divina que explota en área.' });
+  K.vgodFlash = Object.assign({}, K.finalFlash, { name: 'FINAL FLASH DIVINO', cost: 75, sprite: { vegeta_god: { start: 904, tile: 905, head: 906 } }, desc: 'El Final Flash del Super Saiyan Dios.' });
 })();
 
 /* SPRITES DE LOS ZIPS para el resto de modos (en el 1 VS 1 se dibujan por código igualmente). Rayos partidos con tools/beam_split.py. */
