@@ -36,6 +36,8 @@ DB.Effects = class {
     for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e);
       if (b.big && k < 0.25) { ctx.fillStyle = `rgba(255,255,255,${(1 - k * 4) * 0.9})`; ctx.beginPath(); ctx.arc(x, y, R * 0.9, 0, 6.283); ctx.fill(); }
       const g = ctx.createRadialGradient(x, y, 0, x, y, R * 1.5); g.addColorStop(0, `rgba(255,255,255,${a})`); g.addColorStop(0.25, `rgba(${P.pale},${a * 0.95})`); g.addColorStop(0.5, `rgba(${P.sat},${a * 0.7})`); g.addColorStop(0.75, `rgba(${P.deep},${a * 0.25})`); g.addColorStop(1, `rgba(${P.deep},0)`);
+      if (k > 0.25) for (let i = 0; i < (b.big ? 7 : 4); i++) { const an = b.rot + i * 1.7, d = b.r * (0.4 + k * 1.1), px = x + Math.cos(an) * d, py = y + Math.sin(an) * d * 0.6 - k * b.r * 0.8, pr = b.r * (0.35 + k * 0.6), sa = Math.min(1, (k - 0.25) * 3) * (1 - k) * 0.55;   // humo
+        const sg = ctx.createRadialGradient(px, py, 0, px, py, pr); sg.addColorStop(0, `rgba(70,64,60,${sa})`); sg.addColorStop(1, 'rgba(70,64,60,0)'); ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill(); }
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 1.5, 0, 6.283); ctx.fill();
       ctx.fillStyle = `rgba(${P.pale},${a * 0.8})`; for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.3 + 0.9 * ((i * 7) % 5) / 5) * (0.6 + e * 0.6), w = 0.06;
         ctx.beginPath(); ctx.moveTo(x + Math.cos(an - w) * R * 0.35, y + Math.sin(an - w) * R * 0.35); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ctx.lineTo(x + Math.cos(an + w) * R * 0.35, y + Math.sin(an + w) * R * 0.35); ctx.closePath(); ctx.fill(); }

@@ -8,6 +8,22 @@
       ch('kame', 'EL HERMANO PERDIDO', 'Una nave cae cerca de Kame House. De ella sale un guerrero con cola.', [{ x: 620, enemies: [S, S, S] }, { x: 1500, enemies: [S, K, C, C] }, { x: 2500, enemies: [S, K, R('raditz', 2.0)] }]),
       ch('wasteland', 'LA SOMBRA DE TURLES', 'Un guerrero idéntico a Goku acecha en las montañas.', [{ x: 620, enemies: [S, S, K] }, { x: 1700, enemies: [S, K, C, C] }, { x: 3000, enemies: [C, K, R('turles', 2.2)] }]),
       ch('tournament', 'EL RIVAL ETERNO', 'Vegeta lo espera en el torneo para una revancha.', [{ x: 620, enemies: [K, K, C] }, { x: 1800, enemies: [S, S, K, K, C] }, { x: 3000, enemies: [R('vegeta', 2.6)] }])] },
+    cell: { title: 'EL ANDROIDE PERFECTO', intro: 'Cell despierta en el laboratorio del Dr. Gero con un único objetivo: la perfección.', chapters: [
+      ch('wasteland', 'LA CAZA', 'Cell Imperfecto busca a los androides para absorberlos.', [{ x: 620, enemies: [S, S, K] }, { x: 1700, enemies: [S, K, C, C] }, { x: 2600, enemies: [R('a17', 2.0)] }]),
+      ch('kame', 'SEMIPERFECTO', 'Solo le falta la Número 18.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('a18', 2.2), R('a16', 1.6)] }]),
+      ch('tournament', 'LOS JUEGOS DE CELL', 'Perfecto al fin, reta a los guerreros Z en su propio torneo.', [{ x: 700, enemies: [K, C, C] }, { x: 2400, enemies: [R('gohan', 2.8)] }])] },
+    a16: { title: 'EL GIGANTE PACÍFICO', intro: 'El Androide 16 solo quiere proteger la naturaleza... y cumplir su misión.', chapters: [
+      ch('wasteland', 'EL BOSQUE', 'Los Saibamans arrasan las montañas.', [{ x: 620, enemies: [S, S, S] }, { x: 1700, enemies: [S, K, C, C] }]),
+      ch('kame', 'LA AMENAZA', 'Cell se acerca a sus compañeros.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('cell', 2.4, 'semi')] }]),
+      ch('tournament', 'EL OBJETIVO', 'Por fin, frente a Goku.', [{ x: 700, enemies: [K, C, C] }, { x: 2400, enemies: [R('goku', 2.6)] }])] },
+    a17: { title: 'EL GUARDABOSQUES', intro: 'El Androide 17 defiende su isla de los cazadores furtivos... y de algo peor.', chapters: [
+      ch('kame', 'INTRUSOS', 'Saibamans en la reserva.', [{ x: 620, enemies: [S, S, K] }, { x: 1700, enemies: [S, K, C, C] }]),
+      ch('wasteland', 'LA ABSORCIÓN', 'Cell quiere absorberlo.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('cell', 2.4)] }]),
+      ch('poder', 'EL TORNEO DEL PODER', 'Solo uno puede quedar en pie.', [{ x: 700, enemies: [K, C, C] }, { x: 2400, enemies: [R('broly', 2.6, 'lssj')] }])] },
+    a18: { title: 'LA ANDROIDE IMPLACABLE', intro: 'La Androide 18 no piensa dejar que nadie la controle.', chapters: [
+      ch('kame', 'DE COMPRAS', 'Los Saibamans arruinan su día libre.', [{ x: 620, enemies: [S, S, S] }, { x: 1700, enemies: [S, K, C, C] }]),
+      ch('wasteland', 'EL PRÍNCIPE', 'Vegeta quiere medirse con ella.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('vegeta', 2.4)] }]),
+      ch('tournament', 'CELL PERFECTO', 'Cell la quiere absorber. No lo permitirá.', [{ x: 700, enemies: [K, C, C] }, { x: 2400, enemies: [R('cell', 2.8, 'perfect')] }])] },
     hit: { title: 'EL SICARIO', intro: 'Hit acepta un nuevo contrato: derrotar a los más fuertes.', chapters: [
       ch('tournament', 'PRIMER CONTRATO', 'Su objetivo es el guerrero de la Tierra.', [{ x: 700, enemies: [S, K, C] }, { x: 2200, enemies: [R('goku', 2.4)] }]),
       ch('wasteland', 'SEGUNDO CONTRATO', 'Un príncipe orgulloso bloquea el camino.', [{ x: 700, enemies: [K, K, C] }, { x: 2400, enemies: [R('vegeta', 2.4)] }]),

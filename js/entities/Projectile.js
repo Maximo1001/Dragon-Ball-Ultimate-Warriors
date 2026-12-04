@@ -30,7 +30,7 @@ DB.Projectile = class {
     const head = A.frame(set, this.pieces.head); if (!head) return;
     if (this.pieces.tile && this.sk.trail) {                                   // estela: piezas repetidas detrás de la cabeza (sin estirar)
       const tile = A.frame(set, this.pieces.tile); if (tile) { const len = Math.min(this.travel, this.sk.trail), tw = tile.w * S; ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(this.dir, 1);
-        for (let x = head.w * S * 0.45; x < len + head.w * S * 0.45; x += tw) ctx.drawImage(tile.img, -Math.round(x + tw), -Math.round(tile.h * S / 2), tw, tile.h * S); ctx.restore(); }
+        for (let x = head.w * S * 0.45; x < len + head.w * S * 0.45; x += tw) A.draw(ctx, tile, -Math.round(x + tw), -Math.round(tile.h * S / 2), tw, tile.h * S); ctx.restore(); }
     }
     DB.drawFrame(ctx, set, this.pieces.head, sx, sy, this.dir, this.sk.scale ? { scale: this.sk.scale } : undefined);
   }

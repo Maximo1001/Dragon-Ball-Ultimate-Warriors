@@ -10,8 +10,8 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 - **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
-## Personajes (17 jugables)
-Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé), Gohan Bestia, Piccolo, Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu y Bills. Raditz y Turles son jefes.
+## Personajes (21 jugables)
+Goku (Base → Kaioken → SSJ → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Blue → Ultra Ego), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Black Freezer, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18. Raditz y Turles son jefes.
 
 ## Controles (teclado)
 | Tecla | Acción |
@@ -33,7 +33,7 @@ Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · `J J + H` = rema
 En móvil aparecen controles táctiles automáticamente (juega en horizontal).
 
 ## Publicación
-GitHub Pages publica automáticamente (`.github/workflows/pages.yml`) la versión de un solo archivo generada con `tools/build_single.py`, para que el navegador haga una sola descarga.
+GitHub Pages publica automáticamente (`.github/workflows/pages.yml`) la versión generada con `tools/build_single.py --atlas-dir`: todos los sprites van empaquetados en ~50 hojas (atlas) en lugar de miles de imágenes sueltas, así la página carga rápido y sin errores. Para el artefacto se genera la misma versión con las hojas incrustadas en un solo archivo.
 
 ## Ejecutar en local
 Abre `index.html` con doble clic, o sirve la carpeta: `python3 -m http.server` y entra en `http://localhost:8000`.

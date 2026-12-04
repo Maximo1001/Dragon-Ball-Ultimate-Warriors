@@ -24,10 +24,12 @@ DB.Passives = {
   gokublack: {
     base: { name: 'CUERPO ROBADO', desc: 'Al golpear roba Ki al rival.', kiSteal: 0.5 },
     ssj: { name: 'IRA DIVINA', desc: '+12% de daño y roba Ki al golpear.', dmgMul: 1.12, kiSteal: 0.5 },
-    rose: { name: 'INMORTALIDAD', desc: 'Regenera vida poco a poco (1,2% por segundo).', regen: 0.012, dmgMul: 1.08 }
+    rose: { name: 'INMORTALIDAD', desc: 'Regenera vida poco a poco (1,2% por segundo).', regen: 0.012, dmgMul: 1.08 },
+    rui: { name: 'INSTINTO DIVINO', desc: 'Esquiva el 50% de las bolas de Ki y el 25% de los golpes, regenera vida y contraataca.', kiDodge: 0.5, meleeDodge: 0.25, counter: true, regen: 0.01 }
   },
   gohan: { beast: { name: 'IRA DE BESTIA', desc: '+35% de daño con menos del 50% de vida y no se inmuta entonces.', dmgLow: { hp: 0.5, mul: 1.35, armor: 18 } } },
-  piccolo: { base: { name: 'REGENERACIÓN NAMEKIANA', desc: 'Regenera vida (1,5% por segundo).', regen: 0.015 } },
+  piccolo: { base: { name: 'REGENERACIÓN NAMEKIANA', desc: 'Regenera vida (1,5% por segundo).', regen: 0.015 },
+    orange: { name: 'BESTIA NAMEKIANA', desc: 'Regenera vida (2% por segundo) y no se inmuta con golpes flojos.', regen: 0.02, armor: 14 } },
   krillin: { base: { name: 'TÉCNICO', desc: 'Técnicas un 30% más baratas y Ki un 40% más rápido.', costMul: 0.7, kiRegenMul: 1.4 } },
   bardock: {
     base: { name: 'VISIÓN DEL FUTURO', desc: 'Esquiva el 25% de los golpes cuerpo a cuerpo.', meleeDodge: 0.25 },
@@ -35,7 +37,8 @@ DB.Passives = {
   },
   broly: {
     base: { name: 'SAIYAN SALVAJE', desc: 'No se inmuta con golpes flojos.', armor: 10 },
-    lssj: { name: 'SUPER SAIYAN LEGENDARIO', desc: 'Superarmadura y su furia crece con cada golpe recibido.', armor: 16, rage: true }
+    lssj: { name: 'SUPER SAIYAN LEGENDARIO', desc: 'Superarmadura y su furia crece con cada golpe recibido.', armor: 16, rage: true },
+    god: { name: 'KI DIVINO SALVAJE', desc: 'Superarmadura, furia creciente y −15% de daño recibido.', armor: 18, rage: true, defMul: 0.85 }
   },
   vegito: {
     base: { name: 'FUSIÓN POTARA', desc: '+10% de daño y −10% de daño recibido.', dmgMul: 1.1, defMul: 0.9 },
@@ -53,5 +56,13 @@ DB.Passives = {
   kidbuu: { base: { name: 'REGENERACIÓN INFINITA', desc: 'Regenera vida muy rápido (2,5% por segundo).', regen: 0.025 } },
   bills: { base: { name: 'DIOS DE LA DESTRUCCIÓN', desc: '+30% de daño a rivales con menos del 30% de vida.', execute: { hp: 0.3, mul: 1.3 } } },
   raditz: { base: { name: 'GUERRERO SAIYAN', desc: '+15% de daño con menos del 30% de vida.', dmgLow: { hp: 0.3, mul: 1.15 } } },
+  cell: {
+    imperfect: { name: 'ABSORCIÓN', desc: 'Al golpear se cura un 15% del daño.', lifeSteal: 0.15 },
+    semi: { name: 'CÉLULAS DE SAIYAN', desc: '+25% de daño con menos del 30% de vida y se cura al golpear.', dmgLow: { hp: 0.3, mul: 1.25 }, lifeSteal: 0.12 },
+    perfect: { name: 'REGENERACIÓN PERFECTA', desc: 'Regenera vida (1,5%/s) y +10% de daño.', regen: 0.015, dmgMul: 1.1 }
+  },
+  a16: { base: { name: 'BLINDAJE', desc: 'Recibe un 20% menos de daño y no se inmuta con golpes flojos.', defMul: 0.8, armor: 12 } },
+  a17: { base: { name: 'KI INFINITO', desc: 'Su Ki se regenera el doble de rápido.', kiRegenMul: 2 } },
+  a18: { base: { name: 'KI INFINITO', desc: 'Ki el doble de rápido y técnicas un 15% más baratas.', kiRegenMul: 2, costMul: 0.85 } },
   turles: { base: { name: 'FRUTO DEL ÁRBOL SAGRADO', desc: 'Regenera vida (1% por segundo).', regen: 0.01 } }
 };

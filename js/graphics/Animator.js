@@ -32,7 +32,7 @@ DB.drawFrame = function (ctx, set, num, x, y, facing, opts) {
   const S = (opts && opts.scale) ? opts.scale * (f.s ? f.s / DB.Config.SCALE : 1) : (f.s || DB.Config.SCALE); ctx.save(); ctx.translate(Math.round(x), Math.round(y));
   if (facing < 0) ctx.scale(-1, 1);
   if (opts && opts.alpha != null) ctx.globalAlpha = opts.alpha;
-  ctx.drawImage(f.img, -Math.round(f.ax * S), -Math.round(f.ay * S), f.w * S, f.h * S);
+  DB.Assets.draw(ctx, f, -Math.round(f.ax * S), -Math.round(f.ay * S), f.w * S, f.h * S);
   if (opts && opts.flash > 0) {
     const s = DB.Assets.silhouette(set, num);
     if (s) { ctx.globalAlpha = Math.min(1, opts.flash) * 0.85; ctx.drawImage(s, -Math.round(f.ax * S), -Math.round(f.ay * S), f.w * S, f.h * S); }

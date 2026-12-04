@@ -143,5 +143,25 @@ DB.KiFx = {
     ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, R * 1.65, 0, 6.283); ctx.stroke();
     ctx.strokeStyle = `rgba(${P.sat},0.9)`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = t * 30 + i * 2.09; ctx.beginPath(); ctx.arc(0, 0, R * 1.1, a, a + 1.2); ctx.stroke(); }
     ctx.restore();
+  },
+  /** Color de una técnica (rayo procedural, orbe o tinte de su sprite). */
+  skillColor(sk, f) {
+    if (sk._kc) return sk._kc; if (sk.proc) return (sk._kc = sk.proc.c); if (sk.orb) return (sk._kc = sk.orb.c);
+    const map = sk.sprite || {}, k0 = map[f.form.spriteSet] ? f.form.spriteSet : Object.keys(map)[0], P = k0 && map[k0], fr = P && DB.Assets.frame(P.set || k0, P.tile || P.head);
+    return fr ? (sk._kc = DB.Beam.tint(fr)) : (f.auraColor || '150,210,255');
+  },
+  /** 1 VS 1: mientras carga un rayo (o una esfera grande) aparece una bola de energía en las manos que crece, con partículas que convergen y rayitos. */
+  drawCharge(ctx, f, sx, sy) {
+    const sk = f.currentSkill, w = f.world0; if (w.beams.some(b => b.on && b.owner === f)) return; if (sk.type === 'projectile' && (sk.cost || 0) < 30) return;
+    if (w.projectiles.some(q => q.on && q.owner === f && q.age < 0.2 && f.stateTime > 0.25)) return;
+    const P = DB.Beam.palette(this.skillColor(sk, f)), t = f.stateTime, big = (sk.cost || 0) >= 60, h = f.handPos(), x = sx + f.facing * h.ox, y = sy - f.z - h.oy;
+    const R = Math.min(1, t / (big ? 1.0 : 0.7)) * (big ? 30 : 20) * (1 + 0.08 * Math.sin(t * 40));
+    ctx.save(); ctx.lineCap = 'round';
+    for (let i = 0; i < (big ? 16 : 10); i++) { const ph = (t * 1.8 + this.rnd(i + 3)) % 1, a = this.rnd(i + 7) * 6.283 + t * 0.6, d = (1 - ph) * R * 5 + R;   // partículas que convergen
+      ctx.strokeStyle = `rgba(${i % 2 ? P.sat : P.light},${ph * 0.85})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d); ctx.lineTo(x + Math.cos(a) * (d + 12 + 10 * (1 - ph)), y + Math.sin(a) * (d + 12 + 10 * (1 - ph))); ctx.stroke(); }
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R * 2.4); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, `rgba(${P.pale},0.95)`); g.addColorStop(0.5, `rgba(${P.sat},0.55)`); g.addColorStop(1, `rgba(${P.sat},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2.4, 0, 6.283); ctx.fill();
+    if (R > 6) { const sd = Math.floor(t * 20); ctx.strokeStyle = `rgba(${P.pale},0.9)`; ctx.lineWidth = 1.5; for (let k = 0; k < 3; k++) { let a = this.rnd(sd + k) * 6.283, r0 = R * 0.8; ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); for (let j = 1; j < 4; j++) { a += (this.rnd(sd * 7 + k * 3 + j) - 0.5) * 0.8; ctx.lineTo(x + Math.cos(a) * (r0 + j * R * 0.5), y + Math.sin(a) * (r0 + j * R * 0.5)); } ctx.stroke(); } }
+    ctx.restore();
   }
 };

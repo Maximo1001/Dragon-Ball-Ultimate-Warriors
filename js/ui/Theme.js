@@ -15,40 +15,52 @@
     if ('letterSpacing' in ctx) ctx.letterSpacing = size >= 28 ? '1px' : '0px';
     ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillText(s, x + 1, y + Math.max(2, size / 14));
     ctx.strokeStyle = stroke && stroke !== '#10246e' && stroke !== '#1a0d00' ? stroke : 'rgba(5,6,12,0.9)'; ctx.lineWidth = lw ? Math.min(lw, 4) : Math.max(2, size / 11); ctx.strokeText(s, x, y);
-    let f = fill || T.text; if (Array.isArray(fill)) { f = ctx.createLinearGradient(0, y - size * 0.8, 0, y); f.addColorStop(0, fill[0]); f.addColorStop(1, fill[1]); }
+    let f = fill || T.text; if (Array.isArray(fill) && size >= 28 && !/ff3a|ff5a|ff4a|a81010|ff3b/i.test(fill[1])) fill = ['#ffffff', '#dde3ee']; if (Array.isArray(fill)) { f = ctx.createLinearGradient(0, y - size * 0.8, 0, y); f.addColorStop(0, fill[0]); f.addColorStop(1, fill[1]); }
     ctx.fillStyle = f; ctx.fillText(s, x, y); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
   };
   /** Texto corrido: tamaño mínimo legible. */
   U.plain = function (ctx, s, x, y, size, color, align, bold) { ctx.font = `${bold ? '700 ' : ''}${Math.max(13, Math.round(size * 1.12))}px ${U.BODY}`; ctx.textAlign = align || 'left'; ctx.fillStyle = color || T.text; ctx.fillText(s, x, y); };
 
-  /** Fondo: mapa apagado y desaturado + rejilla + franja diagonal de acento + línea de escaneo + viñeta. */
+  /** Fondo cinematográfico: escenario desenfocado y muy oscurecido, degradado lateral, rayos de luz suaves y brasas flotando. */
+  const blurCache = {};
+  const blurred = im => { const k = im.src; if (blurCache[k]) return blurCache[k]; const c = document.createElement('canvas'), w = c.width = Math.round(im.width / 8), h = c.height = Math.round(im.height / 8), x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.drawImage(im, 0, 0, w, h); return (blurCache[k] = c); };
   U.background = function (ctx, t, bg) {
     ctx.save(); ctx.translate(-DB.Config.OX, 0); const W = DB.Config.VIEW_W;
-    ctx.fillStyle = T.ink; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, W, H);
     if (bg) this.bgName = bg; const im = DB.Stage.img(BG + (this.bgName || 'montanas_bg') + '.jpg');
-    if (im) { ctx.save(); if ('filter' in ctx) ctx.filter = 'grayscale(0.55) brightness(0.42) contrast(1.1)'; else ctx.globalAlpha = 0.35;
-      const sc = Math.max(H / im.height, W / im.width) * 1.08, w = im.width * sc, off = (Math.sin(t * 0.05) * 0.5 + 0.5) * (w - W); ctx.drawImage(im, off / sc, 0, W / sc, im.height, 0, 0, W, H * 1.08); ctx.restore(); }
-    ctx.strokeStyle = 'rgba(255,255,255,0.035)'; ctx.lineWidth = 1; ctx.beginPath(); for (let x = 0; x < W; x += 40) { ctx.moveTo(x + 0.5, 0); ctx.lineTo(x + 0.5, H); } for (let y = 0; y < H; y += 40) { ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); } ctx.stroke();
-    ctx.fillStyle = 'rgba(255,107,26,0.10)'; ctx.beginPath(); ctx.moveTo(W * 0.62, 0); ctx.lineTo(W * 0.8, 0); ctx.lineTo(W * 0.58, H); ctx.lineTo(W * 0.4, H); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,107,26,0.18)'; ctx.beginPath(); ctx.moveTo(W * 0.81, 0); ctx.lineTo(W * 0.83, 0); ctx.lineTo(W * 0.61, H); ctx.lineTo(W * 0.59, H); ctx.closePath(); ctx.fill();
-    const sy = (t * 60) % (H + 80) - 40; const sg = ctx.createLinearGradient(0, sy - 40, 0, sy + 40); sg.addColorStop(0, 'rgba(53,214,255,0)'); sg.addColorStop(0.5, 'rgba(53,214,255,0.05)'); sg.addColorStop(1, 'rgba(53,214,255,0)'); ctx.fillStyle = sg; ctx.fillRect(0, sy - 40, W, 80);
-    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.65)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = T.acc; ctx.fillRect(0, 0, W, 3); ctx.restore();
-  };
-  /** Panel plano con esquina cortada, borde fino y barra de acento a la izquierda. */
-  U.panel = function (ctx, x, y, w, h, alpha) {
-    ctx.save(); cut(ctx, x, y, w, h, 12); ctx.fillStyle = alpha != null && alpha < 0.75 ? `rgba(13,15,23,${Math.max(0.7, alpha)})` : T.panel; ctx.fill();
-    ctx.strokeStyle = T.line; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = T.acc; ctx.fillRect(x, y + 10, 3, Math.max(8, h - 20)); ctx.restore();
-  };
-  /** Botón plano: seleccionado = relleno naranja con texto oscuro; normal = oscuro con texto claro. */
-  U.button = function (ctx, x, y, w, h, label, selected, value, t) {
-    ctx.save(); cut(ctx, x, y, w, h, Math.min(14, h / 3));
-    ctx.fillStyle = selected ? T.acc : 'rgba(16,18,28,0.92)'; ctx.fill(); ctx.strokeStyle = selected ? '#ffd2b8' : T.line; ctx.lineWidth = selected ? 2 : 1; ctx.stroke();
-    if (!selected) { ctx.fillStyle = 'rgba(255,107,26,0.8)'; ctx.fillRect(x, y + 6, 3, h - 12); }
-    const fs = Math.max(15, Math.min(26, h * 0.44)); ctx.font = `700 ${fs}px ${U.FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = selected ? '#0b0b10' : T.text;
-    ctx.fillText((selected ? '› ' : '') + label, x + 22, y + h / 2 + fs * 0.36);
-    if (value != null) { ctx.font = `700 ${fs * 0.9}px ${U.FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = selected ? '#1a0a00' : T.acc2; ctx.fillText(value, x + w - 22, y + h / 2 + fs * 0.33); }
+    if (im && im.complete && im.width) { const b = blurred(im); ctx.save(); ctx.imageSmoothingEnabled = true; ctx.globalAlpha = 0.5; if ('filter' in ctx) ctx.filter = 'saturate(0.6) brightness(0.55)';
+      const sc = Math.max(H / im.height, W / im.width) * 1.12, w = im.width * sc, off = (Math.sin(t * 0.04) * 0.5 + 0.5) * (w - W); ctx.drawImage(b, (off / w) * b.width, 0, b.width * W / w, b.height, 0, 0, W, H * 1.05); ctx.restore(); }
+    const lg = ctx.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, 'rgba(5,6,10,0.92)'); lg.addColorStop(0.45, 'rgba(5,6,10,0.55)'); lg.addColorStop(1, 'rgba(5,6,10,0.25)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';   // rayos de luz desde arriba a la derecha
+    for (let i = 0; i < 4; i++) { const x0 = W * (0.62 + i * 0.09) + Math.sin(t * 0.3 + i) * 30, g = ctx.createLinearGradient(x0, 0, x0 - 260, H); g.addColorStop(0, `rgba(255,140,60,${0.07 - i * 0.012})`); g.addColorStop(1, 'rgba(255,140,60,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0 + 40 + i * 10, 0); ctx.lineTo(x0 - 200, H); ctx.lineTo(x0 - 300, H); ctx.closePath(); ctx.fill(); }
+    for (let i = 0; i < 26; i++) { const r = n => { const v = Math.sin((i + 1) * n * 12.9898) * 43758.5453; return v - Math.floor(v); }, y = H - ((t * (12 + r(3) * 22) + r(5) * H) % (H + 40)), x = r(7) * W + Math.sin(t * 0.8 + i) * 18, a = 0.25 + 0.35 * r(9);   // brasas
+      ctx.fillStyle = `rgba(255,${120 + Math.round(r(11) * 80)},60,${a})`; ctx.beginPath(); ctx.arc(x, y, 1 + r(13) * 1.8, 0, 6.283); ctx.fill(); }
     ctx.restore();
+    const v = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 1.05); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.7)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+    const bt = ctx.createLinearGradient(0, H - 70, 0, H); bt.addColorStop(0, 'rgba(0,0,0,0)'); bt.addColorStop(1, 'rgba(0,0,0,0.6)'); ctx.fillStyle = bt; ctx.fillRect(0, H - 70, W, 70);
+    ctx.restore();
+  };
+  /** Esquinas de visor (HUD): cuatro escuadras finas del color de acento. */
+  U.brackets = function (ctx, x, y, w, h, col, k) { k = k || 10; ctx.strokeStyle = col || T.acc; ctx.lineWidth = 2; ctx.beginPath();
+    ctx.moveTo(x, y + k); ctx.lineTo(x, y); ctx.lineTo(x + k, y); ctx.moveTo(x + w - k, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + k);
+    ctx.moveTo(x + w, y + h - k); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - k, y + h); ctx.moveTo(x + k, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - k); ctx.stroke(); };
+  /** Panel de cristal oscuro: degradado sutil, borde fino y escuadras en las esquinas. */
+  U.panel = function (ctx, x, y, w, h, alpha) {
+    ctx.save(); const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, 'rgba(16,18,26,0.86)'); g.addColorStop(1, 'rgba(8,9,14,0.9)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); U.brackets(ctx, x, y, w, h, 'rgba(255,107,26,0.85)', 9); ctx.restore();
+  };
+  /** Botón de menú de consola: sin caja cuando no está elegido (texto tenue); elegido = barra de luz naranja que se desvanece, flecha y línea. */
+  U.button = function (ctx, x, y, w, h, label, selected, value, t) {
+    ctx.save(); const fs = Math.max(15, Math.min(24, h * 0.42));
+    if (selected) { const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, 'rgba(255,107,26,0.92)'); g.addColorStop(0.55, 'rgba(255,107,26,0.35)'); g.addColorStop(1, 'rgba(255,107,26,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, 4, h); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(x, y + h - 1, w * 0.7, 1);
+      const pulse = (t || performance.now() / 1000) * 6; ctx.fillStyle = '#ffffff'; ctx.beginPath(); const ax = x + w - 26 + Math.sin(pulse) * 2, ay = y + h / 2; ctx.moveTo(ax, ay - 6); ctx.lineTo(ax + 7, ay); ctx.lineTo(ax, ay + 6); ctx.closePath(); if (value == null) ctx.fill(); }
+    else { ctx.fillStyle = 'rgba(255,255,255,0.03)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = 'rgba(255,255,255,0.10)'; ctx.fillRect(x, y + h - 1, w, 1); }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px'; ctx.font = `700 ${fs}px ${U.FONT}`; ctx.textAlign = 'left'; ctx.fillStyle = selected ? '#ffffff' : 'rgba(225,230,240,0.72)';
+    ctx.fillText(label, x + (selected ? 22 : 18), y + h / 2 + fs * 0.36);
+    if (value != null) { ctx.font = `700 ${fs * 0.85}px ${U.FONT}`; ctx.textAlign = 'right'; ctx.fillStyle = selected ? '#ffffff' : T.acc2; ctx.fillText(value, x + w - 20, y + h / 2 + fs * 0.32); }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();
   };
   U.bar = function (ctx, x, y, w, h, k, c1, c2, back) {
     ctx.fillStyle = back || '#1a1d28'; ctx.fillRect(x, y, w, h); const kw = Math.round(w * Math.max(0, Math.min(1, k)));

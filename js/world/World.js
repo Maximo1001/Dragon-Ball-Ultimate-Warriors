@@ -11,7 +11,7 @@ DB.World = class {
     this.effects = new DB.Effects(); this.combat = new DB.Combat(this);
     this.fighters = []; this.projectiles = Array.from({ length: 24 }, () => new DB.Projectile());
     this.beams = Array.from({ length: 4 }, () => new DB.Beam()); this.genki = new DB.GenkiBall(); this.score = 0; this.kills = 0; this.xp = 0;
-    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.fighters.push(this.player); this.timeTotal = 0;
+    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.player.hpMul = 1.3; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.fighters.push(this.player); this.timeTotal = 0;   // un poco más de aguante en los modos de campaña
     if (opts.carry) {                                                  // paso de etapa: se conservan nivel, puntos y estado
       const c = opts.carry, p = this.player; this.score = c.score; this.kills = c.kills; this.xp = c.xp; this.timeTotal = c.timeTotal + c.time; this.combat.comboMax = c.combat.comboMax;
       p.level = c.player.level; p.recalc(); p.hp = Math.min(p.stats.maxHp, c.player.hp + p.stats.maxHp * 0.4); p.ki = Math.min(p.stats.maxKi, c.player.ki + 20);
@@ -34,9 +34,9 @@ DB.World = class {
     this.fighters = []; for (const q of this.projectiles) q.on = false; for (const b of this.beams) b.on = false; this.genki.on = false; this.effects.flash(0.4);
     this.player = new DB.Player(this.charId, A.cx - 230, lane + 30, this.loadout); this.fighters.push(this.player);
     const ci = DB.Characters[this.charId].intro; if (ci) this.player.setForm(ci.to);
-    this.opp = this.spawnEnemy(this.oppId, A.cx + 230, lane - 30, null, { ai: 'duelist', boss: false, hpMul: [1.25, 1.6, 1.9][d], dmgMul: [0.6, 0.8, 1.0][d] });
+    this.opp = this.spawnEnemy(this.oppId, A.cx + 230, lane - 30, null, { ai: 'duelist', boss: false, hpMul: [1.6, 2.05, 2.4][d], dmgMul: [0.6, 0.8, 1.0][d] });
     const oi = DB.Characters[this.oppId].intro; if (oi) this.opp.setForm(oi.to);
-    this.player.hpMul = 1.6; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
+    this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
     this.v.timer = 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
     if (this.practice) { this.v.phase = 'fight'; this.v.t = 2; this.opp.immortal = true; this.player.immortal = true; this.player.ki = this.player.stats.maxKi; }

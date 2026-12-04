@@ -112,3 +112,10 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - Eliminada la **persecución** con la esquiva.
 - **Arena**: runas del ring que laten, ondas de energía, motas flotantes y piedras que se levantan al cargar Ki.
 - **HUD** del 1 VS 1 rehecho con el tema (placas oscuras, barras finas, rombos de ronda, banda de ROUND/K.O., barra de técnicas compacta). Botones táctiles con el mismo estilo.
+
+## Nuevos luchadores, atlas y estilo de consola
+- **Atlas de sprites** (`tools/build_single.py`): cada set se empaqueta en hojas de hasta 2048×2048 con paleta de 256 colores. `DB.Assets.load` usa `DB.ATLAS` (cada fotograma guarda su recorte `ox/oy`) y reintenta cada descarga 2 veces. Todo el dibujo pasa por `DB.Assets.draw / drawPart`.
+- **Nuevos sets** (importados con `tools/import_slices.py` y escalados en `tools/normalize_sets.py`): `piccolo_orange`, `broly_god`, `gblack_rui`, `cell1/2/3`, `a16`, `a17`, `a18`. Datos en `js/data/charactersNew.js` y técnicas en `js/data/skillsNew.js`; historias en `campaigns.js` y pasivas en `passives.js`.
+- **Vida**: en el 1 VS 1 el jugador tiene ×2,1 y la CPU ×1,6–2,4 según dificultad; en los modos de campaña el jugador tiene ×1,3.
+- **Efectos**: bola de energía que se carga en las manos antes de cada rayo (1 VS 1), humo en las explosiones, estelas al esquivar/embestir, respiración y paso en los sprites.
+- **Menús**: tema de consola (fondo desenfocado con rayos de luz y brasas, botones de barra de luz, paneles de cristal con escuadras). El HUD de campaña usa la misma placa que el 1 VS 1 (`DB.HUD.plate`).

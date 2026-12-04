@@ -1,5 +1,5 @@
 global.window=global; global.DB={}; const fs=require('fs'); const root=process.argv[2]||'.';
-for (const f of ['js/core/Config.js','js/data/characters.js','js/data/skills.js','js/data/skillsExtra.js','js/data/spriteManifest.js']) (0,eval)(fs.readFileSync(root+'/'+f,'utf8'));
+for (const f of ['js/core/Config.js','js/data/characters.js','js/data/skills.js','js/data/skillsExtra.js','js/data/skillsNew.js','js/data/charactersNew.js','js/data/spriteManifest.js']) (0,eval)(fs.readFileSync(root+'/'+f,'utf8'));
 const need=['idle','walk','dash','jump','fall','jumpAttack','runAttack','hurt','down','death','guard','charge','blast','blinkOut','blinkIn'];
 let bad=0; const M=DB.SPRITE_MANIFEST;
 for (const id of DB.PLAYABLE){const c=DB.Characters[id]; const n=c.attacks.length;

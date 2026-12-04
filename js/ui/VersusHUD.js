@@ -88,6 +88,8 @@
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
     if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 600); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(230,235,245,0.75)'; ctx.fillText('J J + K  lanzador  ·  G  agarre  ·  H  golpe fuerte  ·  J J + H  remate brutal  ·  L + Q  estallido', W / 2, DB.Config.VIEW_H - 50); }
   };
+  DB.HUD.plate = (ctx, f, dir, key, world) => { W = DB.Config.VIEW_W; side(ctx, f, dir, key, world); };   // también la usan los modos de campaña
+  DB.HUD.skillBar = (ctx, p) => { W = DB.Config.VIEW_W; skills(ctx, p); };
   DB.HUD.drawIn = function (ctx, world) {
     if (world.mode !== 'versus') return old.call(this, ctx, world); W = DB.Config.VIEW_W;
     const v = world.v, p = world.player, o = world.opp;

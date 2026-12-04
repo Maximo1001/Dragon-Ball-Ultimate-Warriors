@@ -103,6 +103,7 @@ DB.Fighter = class {
       case 'knockdown': if (this.stateTime >= 0.95 && this.z <= 0) { this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break;
       case 'dying': this.updateDying(world); break;
     }
+    if (this.world0 && this.world0.arena && (this.state === 'dash' || this.state === 'rush' || this.state === 'runAttack')) { this.dashTrailT = (this.dashTrailT || 0) - dt; if (this.dashTrailT <= 0) { this.dashTrailT = 0.03; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.16 }); } }   // estela al esquivar / embestir
     if (this.blownT > 0) { this.blownT -= dt; this.trailT = (this.trailT || 0) - dt; if (this.trailT <= 0 && Math.abs(this.kbx) > 250) { this.trailT = 0.035; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.2 }); if (this.z < 6 && this.world0) this.world0.effects.dust(this.x, this.y); } }   // 1 VS 1: sale despedido con estela
     if (this.kbx) { this.x += this.kbx * dt; this.kbx *= Math.pow(this.blownT > 0 ? 0.09 : 0.0008, dt); if (Math.abs(this.kbx) < 5) this.kbx = 0; }   // retroceso con rozamiento
     world.constrain(this);
@@ -395,9 +396,10 @@ DB.Fighter = class {
     let alpha = 1; if (this.invuln > 0 && this.invuln < 5 && this.state !== 'transform' && this.state !== 'powerup' && this.state !== 'cast') alpha = (Math.floor(this.invuln * 20) % 2) ? 0.5 : 1;
     if (this.state === 'cast' && this.currentSkill && this.currentSkill.type === 'blink') { const t = this.stateTime; alpha = t < 0.12 ? 1 - t / 0.12 : t < 0.22 ? 0 : Math.min(1, (t - 0.22) / 0.16); }   // teletransporte: el propio luchador se desvanece y reaparece (sin sprites ajenos)
     for (const g of this.ghosts) DB.drawFrame(ctx, g.set, g.n, g.x - camX, g.y - (g.z != null ? g.z : this.z), g.f, { alpha: Math.max(0, g.t / 0.22) * 0.38 });   // imágenes residuales de la esquiva
-    const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : 0;    // rebote suave: un solo sprite fijo por estado
+    const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : this.state === 'idle' ? Math.sin(this.stateTime * 3.2 + this.x * 0.01) * 1.6 : this.state === 'walk' ? -Math.abs(Math.sin(this.stateTime * 9)) * 2.5 : this.flying ? Math.sin(this.stateTime * 2.4) * 4 : 0;   // respiración, paso y flotación    // rebote suave: un solo sprite fijo por estado
     this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha });
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, false, this.auraBolts);
+    if (this.world0 && this.world0.arena && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos
   }
   /** Relámpagos en el aura: formas tipo SSJ2 / Legendario / Ego / Bestia (o form.aura.bolts). */
   get auraBolts() { const a = this.form.aura; if (a && a.bolts != null) return a.bolts; return /SSJ ?2|SUPER SAIYAN 2|LEGENDARIO|EGO|BESTIA|ULTRA|KEFLA|ROS[EÉ]/i.test(this.form.name || '') ? true : false; }

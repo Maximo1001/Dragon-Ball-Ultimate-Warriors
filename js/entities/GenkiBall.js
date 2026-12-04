@@ -20,6 +20,6 @@ DB.GenkiBall = class {
     if (fn == null) return; const f = DB.Assets.frame(this.set, fn); if (!f) return; const ks = k * (f.s ? f.s / DB.Config.SCALE : 1) * (this.sk.ballSize || 1), w = f.w * ks, h = f.h * ks;
     const sx = this.x - camX, sy = this.y - this.z; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35;
     ctx.fillStyle = this.sk.glow || '#7fbfff'; ctx.beginPath(); ctx.arc(sx, sy, w * 0.62, 0, 6.283); ctx.fill(); ctx.restore();
-    ctx.drawImage(f.img, Math.round(sx - w / 2), Math.round(sy - h / 2), w, h);
+    DB.Assets.draw(ctx, f, Math.round(sx - w / 2), Math.round(sy - h / 2), w, h);
   }
 };

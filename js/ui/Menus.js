@@ -162,8 +162,8 @@
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(0,0,20,0.1)'); sh.addColorStop(0.55, 'rgba(0,0,20,0.55)'); sh.addColorStop(1, 'rgba(0,0,20,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } if (m.locked) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
         ctx.restore();
-        ctx.strokeStyle = on ? '#fff' : '#ff6b1a'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.stroke();
-        { let fs = 25; ctx.font = `italic 900 ${fs}px ${U.FONT}`; while (fs > 12 && ctx.measureText(m.name).width > r.w - 24) { fs--; ctx.font = `italic 900 ${fs}px ${U.FONT}`; } U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 70, fs, on ? GOLD : '#fff', 'center'); }
+        ctx.strokeStyle = on ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = on ? 2 : 1; rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.stroke(); if (on) { ctx.fillStyle = '#ff6b1a'; ctx.fillRect(r.x + 14, r.y - up + r.h - 6, r.w - 28, 3); U.brackets(ctx, r.x - 6, r.y - up - 6, r.w + 12, r.h + 12, '#ff6b1a', 14); }
+        { let fs = 25; ctx.font = `italic 900 ${fs}px ${U.FONT}`; while (fs > 12 && ctx.measureText(m.name).width > r.w - 24) { fs--; ctx.font = `italic 900 ${fs}px ${U.FONT}`; } U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 70, fs, on ? '#ffffff' : 'rgba(230,235,245,0.8)', 'center'); }
         U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 44, 13, m.locked ? '#ff9a8a' : '#7fd0ff', 'center', true);
         if (m.locked) U.text(ctx, '🔒', r.x + r.w / 2, r.y - up + 110, 56, '#fff', 'center');
       });
@@ -226,7 +226,7 @@
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.clip(); const bg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); bg.addColorStop(0, c ? 'rgba(38,42,58,0.96)' : 'rgba(20,22,30,0.7)'); bg.addColorStop(1, c ? 'rgba(14,16,24,0.98)' : 'rgba(12,13,18,0.7)'); ctx.fillStyle = bg; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (c) { glow(ctx, r.x + r.w / 2, r.y + 36, on ? 62 : 38, c.color + (on ? 'cc' : '66')); const f = frameOf(c, t + i * 0.3), fr = DB.Assets.frame(f.set, f.n), s2 = Math.min(2.4, 62 / DB.Assets.uh(fr)); DB.drawFrame(ctx, f.set, f.n, r.x + r.w / 2, r.y + r.h - 5 - up, 1, { scale: s2 }); }
         else { U.text(ctx, '?', r.x + r.w / 2, r.y + 52, 38, 'rgba(255,255,255,0.14)', 'center', 'rgba(0,0,0,0.3)'); }
-        ctx.restore(); ctx.strokeStyle = on ? '#fff' : (c ? '#ff6b1a' : 'rgba(255,255,255,0.15)'); ctx.lineWidth = on ? 3.5 : 1.5; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke();
+        ctx.restore(); ctx.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = on ? 2.5 : 1; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke(); if (on) { ctx.fillStyle = '#ff6b1a'; ctx.fillRect(r.x + 8, r.y - up + r.h - 4, r.w - 16, 3); }
         if (c && Object.keys(c.forms).length > 1) { ctx.fillStyle = '#ff8a3d'; ctx.font = `bold 11px ${DB.UI.BODY}`; ctx.textAlign = 'right'; ctx.fillText('★' + (Object.keys(c.forms).length - 1), r.x + r.w - 5, r.y + 14 - up); }
       }
       const totalRows = Math.ceil(this.slots / COLS); if (totalRows > ROWS) { const bh = 5 * (TILE + GAP) - GAP, th = bh * ROWS / totalRows; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY, 5, bh); ctx.fillStyle = '#ff6b1a'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY + (bh - th) * this.scroll / (totalRows - ROWS), 5, th); }

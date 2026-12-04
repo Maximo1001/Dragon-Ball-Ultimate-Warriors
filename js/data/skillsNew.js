@@ -1,0 +1,43 @@
+/* Técnicas de los luchadores y formas nuevas: Piccolo Naranja, Broly SSJ Dios, Goku Black Rosé Ultra Instinto, Cell (3 formas)
+   y los Androides 16, 17 y 18. Fuera del 1 VS 1 sus rayos y bolas son procedurales (proc / orb); en el 1 VS 1 los dibuja DB.KiFx. */
+(function () {
+  const K = DB.Skills;
+  const orbOf = (base, name, orb, o) => Object.assign({}, K[base], { name, orb, sprite: null }, o || {});
+  const beamOf = (base, name, c, w, o) => Object.assign({}, K[base], { name, sprite: null, proc: { c, w } }, o || {});
+  const BEAM_TL = [{ t: 0, anim: 'beamCharge', sfx: 'kameCharge' }, { t: 0.7, anim: 'beamFire', fire: true }, { t: 1.9, end: true }];
+  const BIG_TL = [{ t: 0, anim: 'beamCharge', sfx: 'kameCharge' }, { t: 1.0, anim: 'beamFire', fire: true }, { t: 2.4, end: true }];
+  // ---------------- PICCOLO NARANJA
+  K.orangeBlast = orbOf('kiBlast', 'KI NARANJA', { c: '255,150,40', core: '255,240,210', r: 16 }, { damage: 22, desc: 'Un disparo de Ki naranja.' });
+  K.orangeWave = beamOf('kamehameha', 'ONDA NARANJA', '255,140,30', 28, { damage: 15, requireAnim: 'beamCharge', timeline: BEAM_TL, desc: 'Una onda de energía naranja.' });
+  K.orangeCannon = Object.assign({}, K.makankosappo, { name: 'MAKANKOSAPPO GIGANTE', cost: 75, damage: 42, proc: { c: '255,170,60', w: 22 }, sprite: null, desc: 'El Cañón Especial con el poder de Piccolo Naranja.' });
+  // ---------------- BROLY SSJ DIOS
+  K.godBrolyBlast = orbOf('kiBlast', 'KI DIVINO SALVAJE', { c: '255,70,110', core: '255,225,235', r: 18 }, { damage: 27, desc: 'Una bola de Ki divina.' });
+  K.godEraser = Object.assign({}, K.eraserCannon, { name: 'ERASER DIVINO', damage: 50, sprite: null, orb: { c: '255,60,100', core: '255,230,240', r: 30 }, scale: null, desc: 'Una esfera divina que estalla al impactar.' });
+  K.godRoar = Object.assign({}, K.gigaRoar, { name: 'FURIA DIVINA', cost: 80, flash: '255,120,160', aoe: Object.assign({}, K.gigaRoar.aoe, { damage: 150 }), desc: 'Estalla en una esfera de energía divina.' });
+  // ---------------- GOKU BLACK ROSÉ ULTRA INSTINTO
+  K.ruiBolt = orbOf('kiBlast', 'KI ROSA INSTINTIVO', { c: '255,80,170', core: '255,235,250', r: 16 }, { damage: 26, speed: 900, desc: 'Un disparo de Ki rosa velocísimo.' });
+  K.ruiKame = beamOf('kamehameha', 'KAMEHAMEHA NEGRO ROSÉ', '255,70,160', 30, { damage: 18, cost: 45, requireAnim: 'beamCharge', timeline: BEAM_TL, desc: 'Un Kamehameha negro y rosa.' });
+  // ---------------- CELL
+  K.cellBlast = orbOf('kiBlast', 'KI DE CELL', { c: '120,230,90', core: '240,255,230', r: 15 }, { damage: 18, desc: 'Un disparo de Ki verde.' });
+  K.cellKame = beamOf('kamehameha', 'KAMEHAMEHA', '90,170,255', 26, { damage: 13, desc: 'El Kamehameha aprendido de las células de Goku.' });
+  K.cellBarrier = Object.assign({}, K.brolyBarrier, { name: 'BARRERA DE CELL', flash: '200,160,255', desc: 'Una barrera de energía que aparta y daña.' });
+  K.cellDeath = Object.assign({}, K.deathBeam, { name: 'RAYO MORTAL', sprite: null, orb: { c: '200,120,255', core: '255,240,255', r: 10 }, damage: 30, desc: 'Un rayo fino que atraviesa al rival.' });
+  K.perfectKame = beamOf('kamehameha', 'KAMEHAMEHA PERFECTO', '90,170,255', 30, { damage: 16, desc: 'Un Kamehameha perfecto.' });
+  K.solarKame = beamOf('kamehameha', 'KAMEHAMEHA SOLAR', '120,190,255', 36, { cost: 75, damage: 22, life: 1.4, maxLen: 820, scale: 2.4, desc: 'Un Kamehameha capaz de destruir el sistema solar.' });
+  K.cellNova = Object.assign({}, K.gigaRoar, { name: 'AUTODESTRUCCIÓN', cost: 80, requireAnim: 'barrier', flash: '255,240,180', timeline: [{ t: 0, anim: 'barrier', sfx: 'genkiCharge' }, { t: 1.2, fire: true }, { t: 1.6, end: true }], desc: 'Se hincha y estalla con una explosión enorme.' });
+  // ---------------- ANDROIDE 16
+  K.a16Blast = orbOf('kiBlast', 'CAÑÓN DE MANO', { c: '255,190,60', core: '255,250,220', r: 17 }, { damage: 22, desc: 'Un disparo desde el cañón del brazo.' });
+  K.rocketPunch = Object.assign({}, K.deathBeam, { name: 'PUÑO COHETE', cost: 20, damage: 30, speed: 900, sprite: null, orb: { c: '255,150,60', core: '255,240,210', r: 12 }, desc: 'Lanza su puño como un cohete.' });
+  K.hellFlash = beamOf('kamehameha', 'HELL\'S FLASH', '255,200,80', 30, { damage: 15, requireAnim: 'beamCharge', timeline: BEAM_TL, desc: 'Dispara con los dos cañones de los brazos.' });
+  K.hellFlashMax = beamOf('kamehameha', 'HELL\'S FLASH MÁXIMO', '255,190,70', 40, { cost: 75, damage: 21, life: 1.4, maxLen: 820, scale: 2.4, requireAnim: 'beamCharge', timeline: BIG_TL, desc: 'Toda su energía en un único disparo.' });
+  // ---------------- ANDROIDE 17
+  K.a17Blast = orbOf('kiBlast', 'KI ANDROIDE', { c: '90,200,255', core: '235,250,255', r: 15 }, { damage: 19, desc: 'Un disparo de Ki azul.' });
+  K.a17Wave = beamOf('kamehameha', 'ONDA DE ENERGÍA', '100,200,255', 26, { damage: 14, requireAnim: 'beamCharge', timeline: BEAM_TL, desc: 'Una onda de energía azul.' });
+  K.a17Rush = Object.assign({}, K.dashKick, { name: 'EMBESTIDA ANDROIDE', desc: 'Se lanza contra el rival golpeando varias veces.' });
+  K.a17Barrier = Object.assign({}, K.brolyBarrier, { name: 'BARRERA DE ENERGÍA', cost: 60, flash: '150,220,255', aoe: Object.assign({}, K.brolyBarrier.aoe, { damage: 75, radius: 290 }), desc: 'Su barrera azul: aparta y daña a todos.' });
+  // ---------------- ANDROIDE 18
+  K.a18Blast = orbOf('kiBlast', 'KI DE 18', { c: '255,200,90', core: '255,250,230', r: 15 }, { damage: 19, desc: 'Un disparo de Ki dorado.' });
+  K.a18Disc = Object.assign({}, K.kienzan, { name: 'KIENZAN DE 18', damage: 46, desc: 'Un disco de energía que corta y atraviesa.' });
+  K.a18Rush = Object.assign({}, K.dashKick, { name: 'PATADA ANDROIDE', desc: 'Se lanza contra el rival con una ráfaga de patadas.' });
+  K.powerBlitz = beamOf('kamehameha', 'POWER BLITZ', '255,110,190', 36, { cost: 70, damage: 20, life: 1.3, maxLen: 800, scale: 2.2, requireAnim: 'beamCharge', timeline: BIG_TL, desc: 'Una ráfaga de energía rosa.' });
+})();

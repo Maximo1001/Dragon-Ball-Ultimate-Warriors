@@ -47,17 +47,17 @@ DB.Beam = class {
     ctx.globalCompositeOperation = 'lighter'; const gg = ctx.createLinearGradient(0, -th * 0.9, 0, th * 0.9); gg.addColorStop(0, `rgba(${c},0)`); gg.addColorStop(0.5, `rgba(${c},${0.22 * pul})`); gg.addColorStop(1, `rgba(${c},0)`);
     ctx.fillStyle = gg; ctx.fillRect(0, -th * 0.9, L, th * 1.8); ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 0.9 + 0.1 * Math.sin(this.t * 40);
-    ctx.drawImage(fs.img, 0, -Math.round(fs.h * S / 2), ws, fs.h * S);
+    A.draw(ctx, fs, 0, -Math.round(fs.h * S / 2), ws, fs.h * S);
     const bodyEnd = Math.max(ws, L - wh);
     for (let x = ws; x < bodyEnd; x += wt) {            // cuerpo: se repite la pieza; la última se recorta (sin deformar)
-      const w = Math.min(wt, bodyEnd - x); ctx.drawImage(ft.img, 0, 0, Math.ceil(w / S), ft.h, x, -Math.round(ft.h * S / 2), w, ft.h * S);
+      const w = Math.min(wt, bodyEnd - x); A.drawPart(ctx, ft, 0, 0, Math.min(ft.w, Math.ceil(w / S)), ft.h, x, -Math.round(ft.h * S / 2), w, ft.h * S);
     }
-    ctx.drawImage(fh.img, Math.round(bodyEnd), -Math.round(fh.h * S / 2), wh, fh.h * S);
+    A.draw(ctx, fh, Math.round(bodyEnd), -Math.round(fh.h * S / 2), wh, fh.h * S);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';   // destello en la cabeza del rayo y en la mano
     for (const [px, r] of [[L - wh * 0.35, th * 0.9 * pul], [ws * 0.25, th * 0.42 * pul]]) { const fg = ctx.createRadialGradient(px, 0, 2, px, 0, r); fg.addColorStop(0, 'rgba(255,255,255,0.9)'); fg.addColorStop(0.4, `rgba(${c},0.55)`); fg.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(px, 0, r, 0, 6.283); ctx.fill(); }
     ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < 6; i++) { const x = (i * 131 + this.t * 1100) % Math.max(80, L), y = (i % 2 ? -1 : 1) * th * (0.5 + 0.15 * Math.sin(this.t * 30 + i)); ctx.moveTo(x, y); ctx.lineTo(x - 22, y * 1.1); } ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
-    if (P.impact && L >= this.sk.maxLen) { const fi = A.frame(this.set, P.impact); if (fi) ctx.drawImage(fi.img, Math.round(L - fi.w * S * 0.35), -Math.round(fi.h * S / 2), fi.w * S, fi.h * S); }
+    if (P.impact && L >= this.sk.maxLen) { const fi = A.frame(this.set, P.impact); if (fi) A.draw(ctx, fi, Math.round(L - fi.w * S * 0.35), -Math.round(fi.h * S / 2), fi.w * S, fi.h * S); }
     ctx.restore();
   }
 
@@ -93,7 +93,7 @@ DB.Beam.palette = function (c) {
 /** Color medio (opaco) de una pieza de rayo, para su resplandor. Se calcula una vez por imagen. */
 DB.Beam.tint = function (f) {
   if (f._tint) return f._tint; let c = '180,220,255';
-  try { const cv = document.createElement('canvas'), w = cv.width = Math.max(1, f.img.width), h = cv.height = Math.max(1, f.img.height), x = cv.getContext('2d'); x.drawImage(f.img, 0, 0); const d = x.getImageData(0, 0, w, h).data; let r = 0, g = 0, b = 0, n = 0;
+  try { const cv = document.createElement('canvas'), w = cv.width = Math.max(1, f.iw || f.w), h = cv.height = Math.max(1, f.ih || f.h), x = cv.getContext('2d'); DB.Assets.draw(x, f, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; let r = 0, g = 0, b = 0, n = 0;
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const m = Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]); if (m < 40) continue; r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
     if (n) c = `${Math.round(r / n)},${Math.round(g / n)},${Math.round(b / n)}`; } catch (e) { /* sin acceso a píxeles: color por defecto */ }
   return (f._tint = c);
