@@ -16,7 +16,9 @@ DB.Combat = class {
       if (Math.abs(t.y - att.y) > C.DEPTH_TOLERANCE || Math.abs(t.z - att.z) > 90) continue;   // profundidad y altura
       if (hitSet && hitSet.has(t)) continue;
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
-      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att), dir: att.facing, knockback: atk.knockback, stun: atk.stun, knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable, heavy: atk.heavy, src: att });
+      const cb = att.ctrBoost > 0 ? 1.5 : 1;   // CONTRAATAQUE tras guardia / esquiva perfecta: pega un 50 % más y aturde más
+      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, src: att });
+      if (cb > 1 && r === true) { att.ctrBoost = 0; this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 30, '¡CONTRAATAQUE!', '#ffe27a', 26); this.world.effects.flash(0.12, '255,240,200'); this.world.cameraShake(8); this.world.hitStop = Math.max(this.world.hitStop, 0.1); }
       if (r) {
         if (hitSet) hitSet.add(t); hits++; this.onHit(att, t, atk.shake, atk.hitstop, atk.knockdown ? 3 : 1, atk.damage, r);
         att.ki = Math.min(att.stats.maxKi, att.ki + (atk.kiGain || 0));
@@ -68,6 +70,7 @@ DB.Combat = class {
   /** Reacción de impacto: partículas, sacudida de cámara, hit-stop y contador de combo (si golpea el jugador). */
   onHit(att, target, shake, hitstop, power, dmg, result) {
     const w = this.world;
+    if (result === 'pdodge') { w.effects.popup(target.x, target.y - target.z - target.stats.hurtH - 14, '¡ESQUIVA PERFECTA!', '#bff0ff', 24); w.effects.teleport(target.x, target.y - target.z, target.auraColor || '200,230,255'); DB.Audio.play('teleport'); w.slowT = Math.max(w.slowT || 0, 0.18); return; }
     if (result === 'dodged') { const P = target.pas; w.effects.popup(target.x, target.y - target.z - target.stats.hurtH - 14, P.name || '¡ESQUIVA!', '#e8f4ff', 20); DB.Audio.play('swing'); return; }
     if (result === true && att.pas) { const P = att.pas;   // pasivas al golpear: robo de Ki / de vida
       if (P.kiSteal) { const k = Math.min(target.ki, dmg * P.kiSteal * 0.4); target.ki -= k; att.ki = Math.min(att.stats.maxKi, att.ki + k); }
@@ -76,7 +79,9 @@ DB.Combat = class {
       DB.Audio.play('teleport'); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡ESQUIVA Z!', '#bff0ff', 26); w.effects.teleport(target.x, (target.y - target.z), target.auraColor || '200,230,255'); att.stun = Math.max(att.stun || 0, 0.35); return; }
     if (result === 'parried') {                                                      // parada perfecta: el atacante queda aturdido y el defensor recupera Ki
       DB.Audio.play('heavy'); w.effects.flash(0.25, '200,230,255'); w.effects.impact(target.x + target.facing * 24, (target.y - target.z) - target.stats.hurtH * 0.6, 3); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡PARADA!', '#9fd0ff', 28);
-      target.ki = Math.min(target.stats.maxKi, target.ki + 15); att.setState('hurt'); att.hitstun = 0.8; att.play('hurt', true); att.kbx = (att.x >= target.x ? 1 : -1) * 180; w.hitStop = Math.max(w.hitStop, 0.1); return;
+      target.ki = Math.min(target.stats.maxKi, target.ki + 15); att.setState('hurt'); att.hitstun = 0.8; att.play('hurt', true); att.kbx = (att.x >= target.x ? 1 : -1) * 180; w.hitStop = Math.max(w.hitStop, 0.1);
+      if (w.arena) target.counterBehind(w, att, true);   // 1 VS 1: GUARDIA PERFECTA = aparece a su espalda y le devuelve un golpe fuerte
+      return;
     }
     if (result === 'blocked') { DB.Audio.play('block'); w.effects.impact(target.x + target.facing * 20, (target.y - target.z) - target.stats.hurtH * 0.6, 0); return; }
     DB.Audio.play(power >= 3 ? 'heavy' : 'hit'); w.effects.impact(target.x, (target.y - target.z) - target.stats.hurtH * 0.6, power);

@@ -66,7 +66,7 @@ DB.Fighter = class {
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
-    this.stateTime += dt; if (this.invuln > 0) this.invuln -= dt; if (this.flash > 0) this.flash -= dt; if (this.auraT > 0) this.auraT -= dt; if (this.sfxT > 0) this.sfxT -= dt; if (this.dashCd > 0) this.dashCd -= dt;
+    this.stateTime += dt; if (this.invuln > 0) this.invuln -= dt; if (this.flash > 0) this.flash -= dt; if (this.auraT > 0) this.auraT -= dt; if (this.sfxT > 0) this.sfxT -= dt; if (this.dashCd > 0) this.dashCd -= dt; if (this.ctrT > 0) { this.ctrT -= dt; if (this.ctrT <= 0) this.ctrT = 0; } if (this.state !== 'dash') this._pdUsed = false; if (this.ctrBoost > 0) this.ctrBoost = Math.max(0, this.ctrBoost - dt);
     for (let i = this.ghosts.length - 1; i >= 0; i--) if ((this.ghosts[i].t -= dt) <= 0) this.ghosts.splice(i, 1);
     this.anim.update(dt);
     if (this.alive && this.stats.kiRegen && this.state !== 'charge' && !(this.team === 'player' && this.form.kiDrain && !world.arena)) this.ki = Math.min(this.stats.maxKi, this.ki + this.stats.kiRegen * (this.pas.kiRegenMul || 1) * dt);
@@ -100,7 +100,7 @@ DB.Fighter = class {
       case 'charge': this.updateCharge(dt, world); break;
       case 'transform': this.updateTransform(dt, world); break;
       case 'powerup': this.updatePowerup(dt, world); break;
-      case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (this.stateTime >= this.hitstun) this.toIdle(); break;
+      case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (world.arena && this.escapeBlink(world)) break; if (this.stateTime >= this.hitstun) this.toIdle(); break;
       case 'knockdown': if (this.stateTime >= 0.95 && this.z <= 0) { this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break;
       case 'dying': this.updateDying(world); break;
     }
@@ -217,8 +217,29 @@ DB.Fighter = class {
     if (this.stateTime >= a.duration) { this.kbx = this.facing * 120; this.toIdle(); }
   }
   // ---------- Ataque cuerpo a cuerpo (cadena de combo) ----------
-  startAttack(step) {
+  /** 1 VS 1: la tecla de TELETRANSPORTE también sirve de ESCAPATORIA mientras te están pegando (en el aire o en el suelo):
+      te saca del combo y apareces a la espalda del rival, pero cuesta un 50 % más de Ki. */
+  escapeBlink(world) {
+    const it = this.intent; for (const slot of ['skill', 'special', 'special2', 'ultimate']) { if (!it[slot]) continue; const sk = this.skillFor(slot); if (!sk || sk.type !== 'blink') continue;
+      const cost = Math.round(sk.cost * 1.5 * (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1)); if (this.ki < cost) { world.notify('KI INSUFICIENTE', this); return false; }
+      const foe = world.player === this ? world.opp : world.player; if (!foe) return false; this.ki -= cost; this.hitstun = 0; this.kbx = 0; this.blownT = 0; this.comboTaken = 0;
+      const side = foe.x >= this.x ? 1 : -1, ox = this.x, tc = this.auraColor || '220,235,255'; this.ghosts.push({ x: ox, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.25 }); world.effects.teleport(ox, this.y - this.z, tc);
+      this.x = foe.x + side * 90; this.y = foe.y; this.facing = -side; world.arena.constrain(this); this.invuln = 0.35; this.toIdle(); world.effects.teleport(this.x, this.y - this.z, tc); DB.Audio.play('teleport');
+      world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡ESCAPE!', '#bff0ff', 24); return true; }
+    return false;
+  }
+  /** CONTRAATAQUE (1 VS 1): desaparece y aparece a la espalda del rival mirándolo; el siguiente golpe pega un 50 % más.
+      auto = true: lo lanza solo (guardia perfecta) con el golpe más fuerte de su combo. */
+  counterBehind(world, foe, auto) {
+    if (!foe || !foe.alive) return; const side = foe.x >= this.x ? 1 : -1, ox = this.x, oy = this.y, tc = this.auraColor || '220,235,255';
+    this.ghosts.push({ x: ox, y: oy, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.25 }); world.effects.teleport(ox, oy - this.z, tc);
+    this.x = foe.x + side * 70; this.y = foe.y; this.z = foe.z || 0; this.facing = -side; if (world.arena) world.arena.constrain(this); if (Math.abs(this.x - foe.x) < 30) this.x = foe.x - side * 70;
+    world.effects.teleport(this.x, this.y - this.z, tc); DB.Audio.play('teleport'); this.ctrT = 0; this.ctrBoost = 0.9; this.invuln = Math.max(this.invuln, 0.15);
+    if (auto) { const atks = this.character.attacks, k = Math.max(0, atks.length - 1); this.startAttack(k, true); }
+  }
+  startAttack(step, fromCounter) {
     const atk = this.character.attacks[step]; if (!atk) return;
+    if (!fromCounter && step === 0 && this.ctrT > 0 && this.world0 && this.world0.arena) { const foe = this.ctrFoe && this.ctrFoe.alive ? this.ctrFoe : (this.world0.player === this ? this.world0.opp : this.world0.player); return this.counterBehind(this.world0, foe, false) || this.startAttack(0, true); }
     this.currentAttack = atk; this.comboStep = step; this.setState('attack'); this.play(atk.anim, true);
     this.attackHitDone = false; this.attackQueued = false; this.kbx = this.facing * (atk.lunge || 0); DB.Audio.play('swing');
   }
@@ -240,7 +261,7 @@ DB.Fighter = class {
     if (!this.skillAvailable(sk)) { world.notify('NO DISPONIBLE EN ESTA FORMA', this); return false; }
     const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1);
     if (this.ki < Math.round(sk.cost * costK)) { world.notify('KI INSUFICIENTE', this); return false; }
-    this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.currentSkill = sk; this.castIdx = -1;
+    this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.currentSkill = sk; this.castIdx = -1; if (world.arena && DB.CutIn) DB.CutIn.start(world, this, sk);
     this.aim = null; if (world.arena) { const foe = world.player === this ? world.opp : world.player; if (foe && foe.alive && !foe.ringOut) { this.facing = foe.x >= this.x ? 1 : -1; this.aim = { x: foe.x, y: foe.y, z: foe.z + foe.stats.hurtH * 0.5 }; } }   /* 1 VS 1: la técnica apunta a donde está el rival AL PULSAR (se puede esquivar moviéndose) */ if (sk.invuln) this.invuln = Math.max(this.invuln, sk.invuln);
     this.setState('cast'); this.updateCast(0, world); return true;
   }
@@ -354,13 +375,17 @@ DB.Fighter = class {
   }
   // ---------- Daño: devuelve false (ignorado), true (impacto) o 'blocked' ----------
   takeHit(h) {
+    if (this.alive && this.state === 'dash' && this.world0 && this.world0.arena && (h.src || h.src2) && !h.unblockable && this.stateTime < 0.3 && !this._pdUsed) {   // 1 VS 1: ESQUIVA PERFECTA (esquivar justo cuando llega el golpe): 0,7 s para contraatacar
+      this._pdUsed = true; this.ctrT = 0.7; this.ki = Math.min(this.stats.maxKi, this.ki + 8); this.invuln = Math.max(this.invuln, 0.3); this.ctrFoe = h.src || h.src2;
+      this.ghosts.push({ x: this.x, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.3 }); return 'pdodge';
+    }
     if (!this.alive || this.invuln > 0 || this.state === 'knockdown' || this.state === 'dying') return false;
     if (this.vanishWin > 0 && h.src && this.ki >= 25 && (this.state === 'guard' || this.state === 'idle' || this.state === 'walk')) {   // BLOQUEO + ESQUIVA justo antes del golpe = ESQUIVA Z: aparece detrás del atacante
       const a = h.src, ox = this.x; this.ki -= 25; this.vanishWin = 0; this.x = a.x - h.dir * 74; this.y = a.y; this.facing = h.dir; this.invuln = 0.35; this.toIdle();
       this.ghosts.push({ x: ox, y: this.y, f: -h.dir, set: this.anim.set, n: this.anim.frameNumber, t: 0.22 }); return 'vanished';
     }
     if (this.state === 'guard' && this.facing === -h.dir && !h.unblockable) {   // bloqueo: solo de frente, reduce el daño un 75%; justo al empezar a bloquear es una PARADA PERFECTA
-      if (this.stateTime < 0.22 && h.src) { this.invuln = 0.35; this.kbx = h.dir * 40; return 'parried'; }
+      if (this.stateTime < (this.world0 && this.world0.arena ? 0.15 : 0.22) && h.src) { this.invuln = 0.35; this.kbx = h.dir * 40; return 'parried'; }
       this.hp = Math.max(1, this.hp - Math.max(1, Math.round(h.damage * 0.25 / this.stats.defense))); this.kbx = h.dir * 90; this.flash = 0.05; return 'blocked';
     }
     const PS = this.pas, src = h.src || h.src2;

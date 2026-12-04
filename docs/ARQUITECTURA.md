@@ -143,3 +143,9 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **Explosiones y ondas de choque** (`Effects.drawBooms`, anillos gruesos): racimo de burbujas cel que se consume, humo de dos tonos, banda de aire comprimido con filo blanco.
 - **HUD y menús estilo Sparking Zero / Tenkaichi 3**: formas en ángulo con esquinas suavizadas (`DB.UI.slant`), Ki en barras numeradas, retrato en marco inclinado, cronómetro hexagonal, botones en barra inclinada y tarjetas en ángulo.
 - **Gradas de los dioses** en la arena (`Arena3D.buildStands`): palco de Zeno-sama con el Gran Sacerdote y palcos flotantes de los 12 universos con sus dioses, ángeles, Kaioshin y guerreros.
+- **Ideas y recursos del fangame de javier132006** (github.com/javier132006/dragonball-ultimate-survivor). Su arte es de *Z Legends 3* (Geneildo Santos):
+  - Guardia perfecta y esquiva perfecta (dash justo al golpe) con teletransporte a la espalda y contraataque (+50 %). El teletransporte también sirve de escape de combos (+50 % de Ki).
+  - Presentación de definitivas con primer plano animado (`js/graphics/CutIn.js`, `js/data/cutins.js`), solo cuando el dibujo corresponde a esa técnica (tabla `CutIn.SKILL`).
+  - Explosiones, chispas de Ki y cúpulas en sprite en el 1 VS 1 (set `zfx`, `js/data/zfx.js`, `Effects.zfx`).
+  - Nuevos luchadores JIREN, FREEZER y TRUNKS DEL FUTURO (`tools/zl3_import.py`, `js/data/zl3Anims.js`, `charactersZL3.js`, `skillsZL3.js`).
+  - K.O. final con cámara lenta y zoom; HUD con rondas en bolas de dragón, kanji 気 en el Ki, contornos de tinta y estallido de cómic en los rótulos.

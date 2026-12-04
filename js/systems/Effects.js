@@ -27,8 +27,20 @@ DB.Effects = class {
   /** Efecto animado con sprites de la hoja: frames en orden, cada uno 'fd' s; se puede mover (vx, vy) y escalar. */
   spriteFx(set, frames, x, y, o) { o = o || {}; this.sprites.push({ set, frames, x, y, t: 0, fd: o.fd || 0.07, vx: o.vx || 0, vy: o.vy || 0, scale: o.scale, face: o.face || 1, add: !!o.add, life: o.life || frames.length * (o.fd || 0.07) }); }
   /** SOLO 1 VS 1 — explosión de Ki procedural: esfera que se expande con borde difuso, onda, rayos de luz y chispas del color de la técnica. */
+  /** Efecto en sprite de Z Legends 3 (DB.ZFX, set 'zfx'): k = clave de la tabla, sc = tamaño (1 = el del original a nuestra escala). */
+  zfx(k, x, y, sc, face) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return false;
+    let live = 0; for (const q of this.sprites) if (q.set === 'zfx') { live++; if (q.t < 0.14 && Math.abs(q.x - x) < 70 && Math.abs(q.y - y) < 70) return true; } if (live >= 6) return true; /* sin amontonar: los rayos piden explosión cada poco */ const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * sc, face: face || 1 }); return true; }
+  /** Familia de color de un "r,g,b": b azul · v violeta · p rosa · r rojo · o naranja · y amarillo · g verde · w blanco */
+  hue(c) { const [r, g, b] = String(c || '255,255,255').split(',').map(Number), mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return 'w';
+    let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h = (h * 60 + 360) % 360;
+    return h < 15 || h >= 345 ? 'r' : h < 38 ? 'o' : h < 70 ? 'y' : h < 170 ? 'g' : h < 250 ? 'b' : h < 290 ? 'v' : 'p'; }
   kiBoom(x, y, r, c, big) {
-    if (this.booms.length >= 14) return; const P = DB.Beam.palette(c || '120,200,255'), life = big ? 0.75 : 0.45; this.booms.push({ x, y, r, P, life, max: life, rot: Math.random() * 6.283, big });
+    if (this.booms.length >= 14) return; const P = DB.Beam.palette(c || '120,200,255'), life = big ? 0.75 : 0.45;
+    // 1 VS 1: chispas, explosiones y cúpulas dibujadas a mano (Z Legends 3) según el color y el tamaño; la explosión procedural queda solo como luz
+    const hu = this.hue(c), small = !big && r < 24, k = small ? { b: 'hitB', y: 'hitY', o: 'hitS', p: 'hitP', v: 'hitP', g: 'hitG', r: 'hitR', w: 'hitW' }[hu] : big ? { b: 'domeB', v: 'domeV', p: 'domeV', r: 'domeD', g: 'exG', y: 'ground', o: 'ground', w: 'blueUlt' }[hu] : { b: 'exB', v: 'exV', p: 'exP', r: 'exO', o: 'exO', y: 'exY', g: 'exG', w: 'exC' }[hu];
+    const sc = small ? Math.max(0.45, Math.min(0.8, r / 26)) : big ? Math.max(0.45, Math.min(0.85, r / 120)) : Math.max(0.28, Math.min(0.6, r / 130));
+    const lite = this.zfx(k, x, y + (big && /dome|ground|blueUlt/.test(k) ? r * 0.6 : 0), sc); if (lite && !small && Math.random() < 0.6) this.zfx('dust', x, y + r * 0.5, sc);
+    this.booms.push({ x, y, r, P, life, max: life, rot: Math.random() * 6.283, big, lite });
     if (big) { this.shockwave(x, y, r * 4, P.light); this.shockwave(x, y, r * 2.6, '255,255,255'); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
     for (let i = 0; i < (big ? 26 : 14); i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
   }
@@ -46,7 +58,7 @@ DB.Effects = class {
   drawBooms(ctx, camX) {
     for (const b of this.booms) { const k = 1 - b.life / b.max, e = 1 - Math.pow(1 - k, 3), a = 1 - k, x = b.x - camX, y = b.y, P = b.P, R = b.r * (0.5 + 1.1 * e), n = b.big ? 7 : 5;
       // humo de dos tonos (detrás)
-      if (k > 0.3) for (let i = 0; i < n + 2; i++) { const an = b.rot + i * 1.7, d = b.r * (0.35 + k * 1.1), px = x + Math.cos(an) * d, py = y + Math.sin(an) * d * 0.55 - (k - 0.3) * b.r * 1.6, pr = b.r * (0.35 + k * 0.55), sa = Math.min(1, (k - 0.3) * 4) * (1 - k) * 0.8;
+      if (k > 0.3 && !b.lite) for (let i = 0; i < n + 2; i++) { const an = b.rot + i * 1.7, d = b.r * (0.35 + k * 1.1), px = x + Math.cos(an) * d, py = y + Math.sin(an) * d * 0.55 - (k - 0.3) * b.r * 1.6, pr = b.r * (0.35 + k * 0.55), sa = Math.min(1, (k - 0.3) * 4) * (1 - k) * 0.8;
         ctx.fillStyle = `rgba(62,56,64,${sa})`; ctx.beginPath(); ctx.arc(px, py, pr, 0, 6.283); ctx.fill(); ctx.fillStyle = `rgba(120,112,118,${sa})`; ctx.beginPath(); ctx.arc(px - pr * 0.22, py - pr * 0.25, pr * 0.68, 0, 6.283); ctx.fill(); }
       // resplandor blando
       const g = ctx.createRadialGradient(x, y, 0, x, y, R * 2); g.addColorStop(0, `rgba(${P.pale},${a * 0.6})`); g.addColorStop(0.5, `rgba(${P.sat},${a * 0.3})`); g.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2, 0, 6.283); ctx.fill();
@@ -55,6 +67,7 @@ DB.Effects = class {
       for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.4 + 1.0 * ((i * 7) % 5) / 5) * (0.6 + e * 0.7), w = 0.05;
         ctx.beginPath(); ctx.moveTo(x + Math.cos(an - w) * R * 0.35, y + Math.sin(an - w) * R * 0.35); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ctx.lineTo(x + Math.cos(an + w) * R * 0.35, y + Math.sin(an + w) * R * 0.35); ctx.closePath(); ctx.fill(); }
       ctx.restore();
+      if (b.lite) { ctx.strokeStyle = `rgba(${P.sat},${a * 0.7})`; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.ellipse(x, y, b.r * (0.6 + 2.8 * e), b.r * (0.2 + 0.75 * e), 0, 0, 6.283); ctx.stroke(); continue; }
       // racimo de burbujas cel: cada capa interior se consume antes (la explosión "se apaga" de dentro afuera)
       const bub = []; for (let i = 0; i < n; i++) { const an = b.rot * 3 + i * 6.283 / n, d = i ? R * 0.42 : 0; bub.push([x + Math.cos(an) * d, y + Math.sin(an) * d * 0.75 - (i ? R * 0.05 : 0), R * (i ? 0.5 + 0.12 * Math.sin(i * 3.7 + b.rot) : 0.72)]); }
       const layers = [[1, P.deep, 0.9], [0.9, P.sat, 1], [0.72, P.light, 1], [0.5, P.pale, 1], [0.3, '255,255,255', 1]];

@@ -1,0 +1,44 @@
+/* PRESENTACIÓN DE LAS DEFINITIVAS (solo en el 1 VS 1): al lanzar ciertas definitivas el combate se detiene un instante y aparece
+   el primer plano animado del personaje en una banda diagonal con líneas de velocidad y el nombre de la técnica.
+   Solo hay primer plano cuando el dibujo corresponde a ESA técnica (o al personaje cargándola): tabla SKILL.
+   Los dibujos (DB.CUTINS, js/data/cutins.js) son pixel art de «Z Legends 3» (Geneildo Santos). No se puede desviar. */
+DB.CutIn = {
+  SKILL: { 'goku.base': 'genkidama', 'goku.ssj3': 'ssj3SuperKame', 'goku.blue': 'blueSuper', 'goku.ui': 'uiSphere', 'vegeta.ue': 'ueFlash', 'cell.perfect': 'solarKame',
+    'bardock.ssj': 'spiritCannonS', 'vegito.blue': 'vegitoFinalB', 'gogeta.blue': 'ggBigBang', 'kefla.ssj': 'keflaBeam', 'bills.base': 'destructionSphere',
+    'raditz.base': 'saturdayCrush', 'gokublack.rose': 'roseDivine', 'moro.base': 'moroSphere', 'trunks.base': 'swordOfHope' },
+  FPS: 15, MAX: 1.5, img: {},
+  key(f, sk) { const k = f.character.id + '.' + f.formId; return this.SKILL[k] === (sk && sk.id) && DB.CUTINS && DB.CUTINS[k] ? k : null; },
+  image(k) { if (!this.img[k]) { const im = new Image(); im.src = DB.CUTINS[k].src; this.img[k] = im; } return this.img[k]; },
+  /** Se llama al lanzar una técnica: si tiene primer plano, empieza la presentación y congela el combate mientras dura. */
+  start(world, f, sk) {
+    if (!world || !world.arena) return false; const k = this.key(f, sk); if (!k) return false; const n = DB.CUTINS[k].n, dur = Math.min(this.MAX, n / this.FPS) + 0.2;
+    this.image(k); world.cutin = { k, n, t: 0, dur, name: sk.name, who: (f.character.name || '').toUpperCase(), col: (f.form.aura && f.form.aura.color) || f.auraColor || '120,190,255', side: f === world.player ? 1 : -1 };
+    world.hitStop = Math.max(world.hitStop || 0, dur); return true;
+  },
+  update(world, dtReal) { const c = world.cutin; if (c && (c.t += dtReal) >= c.dur) world.cutin = null; },
+  draw(ctx, world) {
+    const c = world && world.cutin; if (!c) return; const im = this.image(c.k); const cv = ctx.canvas, W = cv.width, H = cv.height, t = c.t;
+    const kin = Math.min(1, t / 0.12), kout = Math.min(1, (c.dur - t) / 0.12), e = Math.min(kin, kout), ease = 1 - Math.pow(1 - e, 3);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = `rgba(0,0,0,${0.5 * ease})`; ctx.fillRect(0, 0, W, H);
+    const bh = H * 0.58, cy = H * 0.48, sl = H * 0.08, off = (1 - ease) * W * c.side;
+    const band = () => { ctx.beginPath(); ctx.moveTo(-20 + off, cy - bh / 2 + sl); ctx.lineTo(W + 20 + off, cy - bh / 2 - sl); ctx.lineTo(W + 20 + off, cy + bh / 2 - sl); ctx.lineTo(-20 + off, cy + bh / 2 + sl); ctx.closePath(); };
+    band(); ctx.fillStyle = '#06080f'; ctx.fill(); ctx.save(); band(); ctx.clip();
+    // primer plano: fotograma actual, a pantalla completa de ancho (pixel art nítido)
+    const fi = Math.min(c.n - 1, Math.floor(Math.max(0, t - 0.05) * c.n / Math.max(0.1, c.dur - 0.2))), iw = W * 0.94, ih = iw * 90 / 160, ix = (W - iw) / 2 + off + (t * 30 * -c.side), iy = cy - ih / 2;
+    if (im.complete && im.naturalWidth) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, fi * 160, 0, 160, 90, ix, iy, iw, ih); ctx.imageSmoothingEnabled = true; }
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${c.col},0.22)`;   // líneas de velocidad
+    for (let i = 0; i < 22; i++) { const v = Math.sin(i * 77.7) * 43758.5, r = v - Math.floor(v), y = cy - bh / 2 - sl + r * (bh + sl * 2), L = W * (0.2 + r * 0.4), x = ((r * 5000 + t * 2600 * (0.6 + r)) % (W + L)) - L; ctx.fillRect(c.side > 0 ? x : W - x - L, y, L, 2 + r * 3); }
+    ctx.globalCompositeOperation = 'source-over'; const vg = ctx.createLinearGradient(0, cy - bh / 2, 0, cy + bh / 2); vg.addColorStop(0, 'rgba(0,0,0,0.35)'); vg.addColorStop(0.2, 'rgba(0,0,0,0)'); vg.addColorStop(0.8, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); ctx.fillStyle = vg; ctx.fillRect(0, cy - bh, W, bh * 2);
+    ctx.restore();
+    band(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(3, H * 0.006); ctx.stroke();   // bordes: blanco + color del aura
+    ctx.save(); ctx.translate(0, H * 0.012); band(); ctx.strokeStyle = `rgb(${c.col})`; ctx.lineWidth = Math.max(2, H * 0.004); ctx.stroke(); ctx.restore();
+    // nombre de la técnica
+    const fs = Math.round(H * 0.075), tx = c.side > 0 ? W * 0.95 + off : W * 0.05 + off, ty = cy + bh / 2 - sl * (c.side > 0 ? 1 : -1) * 0.2 + fs * 0.15, al = c.side > 0 ? 'right' : 'left';
+    ctx.font = `italic 900 ${fs}px ${DB.UI.FONT}`; ctx.textAlign = al; ctx.lineJoin = 'round'; if ('letterSpacing' in ctx) ctx.letterSpacing = '2px';
+    ctx.strokeStyle = `rgb(${c.col})`; ctx.lineWidth = fs * 0.24; ctx.strokeText(c.name, tx, ty); ctx.strokeStyle = '#05070d'; ctx.lineWidth = fs * 0.13; ctx.strokeText(c.name, tx, ty); ctx.fillStyle = '#ffffff'; ctx.fillText(c.name, tx, ty);
+    ctx.font = `italic 800 ${Math.round(fs * 0.36)}px ${DB.UI.FONT}`; ctx.strokeStyle = '#05070d'; ctx.lineWidth = 4; const wy = cy - bh / 2 + sl * (c.side > 0 ? 1 : -1) * 0.2 + fs * 0.55, wx = c.side > 0 ? W * 0.05 + off : W * 0.95 + off;
+    ctx.textAlign = c.side > 0 ? 'left' : 'right'; ctx.strokeText(c.who, wx, wy); ctx.fillStyle = `rgb(${c.col})`; ctx.fillText(c.who, wx, wy); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.restore();
+  }
+};

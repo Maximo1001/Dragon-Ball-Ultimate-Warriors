@@ -12,7 +12,7 @@ DB.Scenes = DB.Scenes || {};
       if (w.mode !== 'versus' && !p.alive && p.stateTime > 1.4) { g.result = { win: false }; g.go('results'); }
       else if (w.finished && !w.closing) { w.closing = true; g.finishChapter(); }
     },
-    draw(g, ctx) { g.world.draw(ctx); if (DB.ImpactFrame) DB.ImpactFrame.draw(ctx, g.world); DB.HUD.draw(ctx, g.world); }
+    draw(g, ctx) { g.world.draw(ctx); if (DB.ImpactFrame) DB.ImpactFrame.draw(ctx, g.world); DB.HUD.draw(ctx, g.world); if (DB.CutIn) DB.CutIn.draw(ctx, g.world); }
   };
   /** Cartel de inicio de etapa. */
   DB.Scenes.stagecard = {

@@ -64,6 +64,9 @@ DB.Passives = {
     perfect: { name: 'REGENERACIÓN PERFECTA', desc: 'Regenera vida (1,5%/s) y +10% de daño.', regen: 0.015, dmgMul: 1.1 }
   },
   a16: { base: { name: 'BLINDAJE', desc: 'Recibe un 20% menos de daño y no se inmuta con golpes flojos.', defMul: 0.8, armor: 12 } },
+  jiren: { base: { name: 'FUERZA ABSOLUTA', desc: 'Recibe un 15% menos de daño.', defMul: 0.85 } },
+  freezer: { base: { name: 'EMPERADOR DEL UNIVERSO', desc: 'Sus técnicas de Ki cuestan un 15% menos.', costMul: 0.85 } },
+  trunks: { base: { name: 'ESPADACHÍN', desc: 'Pega un 10% más fuerte.', dmgMul: 1.1 } },
   a17: { base: { name: 'KI INFINITO', desc: 'Su Ki se regenera el doble de rápido.', kiRegenMul: 2 } },
   a18: { base: { name: 'KI INFINITO', desc: 'Ki el doble de rápido y técnicas un 15% más baratas.', kiRegenMul: 2, costMul: 0.85 } },
   turles: { base: { name: 'FRUTO DEL ÁRBOL SAGRADO', desc: 'Regenera vida (1% por segundo).', regen: 0.01 } }
