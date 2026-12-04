@@ -78,3 +78,13 @@
     const i = DB.PLAYABLE.indexOf('bfreezer'); if (i >= 0) DB.PLAYABLE.splice(i, 1); }
   for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();
+/* SUSTITUCIONES: Raditz, Bardock Super Saiyan y los Androides 17 y 18 usan ahora los sprites de Z Legends 3 (más detallados y con muchas
+   más animaciones). Fuera del 1 VS 1 sus técnicas siguen usando los efectos de sus sets antiguos. */
+(function () {
+  const C = DB.Characters, ZA = DB.ZL3_ANIMS || {};
+  const anims = set => { const o = {}; for (const k in ZA[set] || {}) { const a = ZA[set][k]; o[k] = { frames: a.frames, dur: a.dur, loop: a.loop }; } return o; };
+  const swap = (id, form, set, old) => { const c = C[id], F = c && c.forms[form]; if (!F || !ZA[set]) return; F.spriteSet = set; F.anims = anims(set);
+    if (c.attacks) c.attacks.forEach((a, i) => { const z = ZA[set]['attack' + (i + 1)]; if (z) a.hitFrame = z.hit; });
+    for (const id2 in DB.Skills) { const s = DB.Skills[id2].sprite; if (s && s[old] && !s[set]) s[set] = Object.assign({ set: s[old].set || old }, s[old]); } };
+  swap('raditz', 'base', 'raditz_z', 'raditz'); swap('bardock', 'ssj', 'bardock_ssj_z', 'bardock_ssj'); swap('a17', 'base', 'a17_z', 'a17'); swap('a18', 'base', 'a18_z', 'a18');
+})();

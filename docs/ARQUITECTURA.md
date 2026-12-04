@@ -152,3 +152,4 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **Black Freezer** es ahora la transformación de Freezer (Freezer → Black Freezer). El personaje `bfreezer` sigue existiendo solo como jefe de la campaña.
 - **Esferas gigantes de Z Legends 3** en el 1 VS 1 (`DB.GenkiBall_SPH`): Genkidama, Death Ball, Esfera de Destrucción, Esfera Devoradora y Revenge Death Ball.
 - **Primeros planos de transformación** (`CutIn.tf`, claves `tf:` en `cutins.js`): pequeños, en la esquina y sin parar el combate; solo Goku Ultra Instinto, Vegeta Ultra Ego, Goku Black Rosé, Broly Legendario y Gohan Bestia.
+- **Sustituciones**: Raditz, Bardock Super Saiyan y los Androides 17 y 18 usan ahora los sprites de Z Legends 3 (sets `raditz_z`, `bardock_ssj_z`, `a17_z`, `a18_z`; bloque SUSTITUCIONES de `charactersZL3.js`).
