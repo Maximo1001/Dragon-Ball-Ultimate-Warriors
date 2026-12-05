@@ -247,7 +247,8 @@ DB.Fighter = class {
     const atk = this.currentAttack;
     if (this.intent.attack) this.attackQueued = true;                           // buffer de entrada para encadenar
     if (this.intent.jump) this.launchBuf = 0.3; else if (this.launchBuf > 0) this.launchBuf -= dt;
-    if (!this.attackHitDone && this.anim.frame >= atk.hitFrame) { this.attackHitDone = true; world.combat.meleeHit(this, atk); }
+    const hf = atk.hitFrame === 0 || !this.anim.def || this.anim.def.hit == null ? atk.hitFrame : this.anim.def.hit;   // las animaciones importadas traen su propio fotograma de golpe
+    if (!this.attackHitDone && this.anim.frame >= hf) { this.attackHitDone = true; world.combat.meleeHit(this, atk); }
     if (this.intent.heavy) this.heavyBuf = 0.25; else if (this.heavyBuf > 0) this.heavyBuf -= dt;   // J J + H: remate fuerte que cancela el combo
     if (this.attackHitDone && this.heavyBuf > 0 && !atk.heavy && world.arena && this.heavyAttack(world)) { this.heavyBuf = 0; return; }
     if (this.attackHitDone && this.tryCancel(world)) return;

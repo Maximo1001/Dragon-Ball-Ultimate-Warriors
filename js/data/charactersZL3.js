@@ -7,7 +7,7 @@
   const AIR = { damage: 15, hitbox: { ox: 0, w: 95 }, knockback: 200, stun: 0.4, hitstop: 0.05, shake: 2, kiGain: 2 };
   const RUN = { anim: 'runAttack', speed: 560, duration: 0.36, rehit: 9, damage: 17, hitbox: { ox: 0, w: 105 }, knockback: 320, stun: 0.5, knockdown: true, hitstop: 0.06, shake: 3, kiGain: 3 };
   /** Animaciones del set en el formato del juego */
-  const anims = set => { const o = {}; for (const k in ZA[set] || {}) { const a = ZA[set][k]; o[k] = { frames: a.frames, dur: a.dur, loop: a.loop }; } return o; };
+  const anims = set => { const o = {}; for (const k in ZA[set] || {}) { const a = ZA[set][k]; o[k] = { frames: a.frames, dur: /transform/i.test(k) ? a.dur.map(d => d >= 9999 ? 380 : d) : a.dur, loop: a.loop }; if (/^attack\d$|^runAttack$|^jumpAttack$/.test(k)) o[k].hit = a.hit; } return o; };
   /** Combo de 4 golpes: el fotograma de golpe sale de la propia animación */
   const atk = (set, list) => list.map((a, i) => { const an = (ZA[set] || {})['attack' + (i + 1)] || { hit: 1 }; return Object.assign({ anim: 'attack' + (i + 1), damage: a[0], hitFrame: an.hit, hitbox: { ox: 18, w: a[1] }, knockback: a[2], stun: a[3], lunge: 80 + i * 15, hitstop: 0.04 + i * 0.015, shake: 1.5 + i, kiGain: 2 }, a[4] ? { knockdown: true, hitstop: 0.1, shake: 5 } : {}); });
   C.jiren = { id: 'jiren', name: 'JIREN', defaultForm: 'base', startKi: 60, ai: 'duelist', color: '#d0303a',
@@ -78,13 +78,31 @@
     const i = DB.PLAYABLE.indexOf('bfreezer'); if (i >= 0) DB.PLAYABLE.splice(i, 1); }
   for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();
-/* SUSTITUCIONES: Raditz, Bardock Super Saiyan y los Androides 17 y 18 usan ahora los sprites de Z Legends 3 (más detallados y con muchas
-   más animaciones). Fuera del 1 VS 1 sus técnicas siguen usando los efectos de sus sets antiguos. */
+/* SUSTITUCIONES: formas que ahora usan los sprites de Z Legends 3 (más detallados y, sobre todo, con muchas más animaciones).
+   - Completas (otro dibujo distinto al nuestro): Goku base, Kaio-ken, Super Saiyan y Blue; Vegeta base; Raditz; Bardock (base y SSJ); Androides 17 y 18.
+   - Solo el movimiento básico (andar, golpes, daño, guardia, carga...) en las que ya eran del mismo dibujo pero con pocos fotogramas:
+     Hit, Kid Buu, Cell Perfecto, Bills, Moro, Kefla, Gogeta Blue, Vegetto Blue, Goku Ultra Instinto, Vegeta Ultra Ego y Gohan Bestia.
+   - Goku Black Rosé: completa (el nuestro era más pequeño y peor dibujado).
+     Sus técnicas siguen con los fotogramas de antes (mismo dibujo y misma altura).
+   Las animaciones que no trae el set nuevo se quedan con las del set antiguo. Fuera del 1 VS 1 las técnicas siguen con sus efectos. */
 (function () {
   const C = DB.Characters, ZA = DB.ZL3_ANIMS || {};
-  const anims = set => { const o = {}; for (const k in ZA[set] || {}) { const a = ZA[set][k]; o[k] = { frames: a.frames, dur: a.dur, loop: a.loop }; } return o; };
-  const swap = (id, form, set, old) => { const c = C[id], F = c && c.forms[form]; if (!F || !ZA[set]) return; F.spriteSet = set; F.anims = anims(set);
-    if (c.attacks) c.attacks.forEach((a, i) => { const z = ZA[set]['attack' + (i + 1)]; if (z) a.hitFrame = z.hit; });
+  const conv = (set, k) => { const a = ZA[set][k], o = { frames: a.frames, dur: a.dur, loop: a.loop };
+    if (/transform|toSSJ|kk_tf/i.test(k)) { let d = a.dur.map(x => x >= 9999 ? 380 : x); const tot = d.reduce((p, q) => p + q, 0); if (tot > 1700) d = d.map(x => Math.round(x * 1700 / tot)); o.dur = d; }   /* transformaciones: como mucho ~1,7 s */ if (/^attack\d$|^runAttack$|^jumpAttack$/.test(k)) o.hit = a.hit; return o; };
+  const swap = (id, form, set) => { const c = C[id], F = c && c.forms[form]; if (!F || !ZA[set]) return; const old = F.spriteSet, A = {};
+    for (const k in F.anims) { const a = F.anims[k]; if (a) A[k] = !a.frames || a.set ? a : Object.assign({}, a, { set: old }); }   /* (chargeAura y similares no son animaciones) */   // lo que no se sustituye: con su set antiguo
+    for (const k in ZA[set]) A[k] = conv(set, k);
+    F.spriteSet = set; F.anims = A;
     for (const id2 in DB.Skills) { const s = DB.Skills[id2].sprite; if (s && s[old] && !s[set]) s[set] = Object.assign({ set: s[old].set || old }, s[old]); } };
-  swap('raditz', 'base', 'raditz_z', 'raditz'); swap('bardock', 'ssj', 'bardock_ssj_z', 'bardock_ssj'); swap('a17', 'base', 'a17_z', 'a17'); swap('a18', 'base', 'a18_z', 'a18');
+  for (const [id, f, set] of [['raditz', 'base', 'raditz_z'], ['bardock', 'base', 'bardock_z'], ['bardock', 'ssj', 'bardock_ssj_z'], ['a17', 'base', 'a17_z'], ['a18', 'base', 'a18_z'],
+    ['goku', 'base', 'goku_z'], ['goku', 'kaioken', 'goku_z'], ['goku', 'ssj1', 'goku_ssj_z'], ['goku', 'blue', 'goku_blue_z'], ['vegeta', 'base', 'vegeta_z'],
+    ['hit', 'base', 'hit_z'], ['kidbuu', 'base', 'kidbuu_z'], ['cell', 'perfect', 'cell3_z'], ['bills', 'base', 'bills_z'], ['moro', 'base', 'moro_z'], ['kefla', 'ssj', 'kefla_z'],
+    ['gogeta', 'blue', 'gogeta_z'], ['vegito', 'blue', 'vegito_blue_z'], ['goku', 'ui', 'goku_ui_z'], ['vegeta', 'ue', 'ue_z'], ['gohan', 'beast', 'beast_z'], ['gokublack', 'rose', 'rose_z']]) swap(id, f, set);
+  // Kaio-ken con los sprites del Goku base: aura roja, su carga y su embestida propias y su animación de transformarse
+  const K = C.goku.forms.kaioken.anims, Z = 'goku_z';
+  K.charge = Object.assign(conv(Z, 'kk_charge'), { set: Z }); K.taunt = K.charge; K.comet = Object.assign(conv(Z, 'kk_comet'), { set: Z }); K.transformIn = Object.assign(conv(Z, 'kk_tf'), { set: Z });
+  // Kaio-ken → Super Saiyan y Bardock → Super Saiyan: la transformación del juego de Z Legends 3 (el pelo se eriza y estalla el aura dorada)
+  C.goku.forms.ssj1.anims.transformIn = Object.assign(conv(Z, 'toSSJ'), { set: Z });
+  C.bardock.forms.ssj.anims.transformIn = Object.assign(conv('bardock_z', 'toSSJ'), { set: 'bardock_z' });
+  // Kid Buu / Cell / etc.: atacan con la animación nueva, así que el fotograma de golpe sale de cada animación (anim.hit)
 })();

@@ -1,7 +1,7 @@
 """Importa un luchador de «Z Legends 3» (paquete ZMoves del fangame de javier132006: assets/zl3/m/<id>.js + <id>_N.webp)
 como set de sprites del juego y genera sus animaciones.
 
-Uso: python3 tools/zl3_import.py <carpeta zl3/m> <id zl3> <set> <spec.json>
+Uso: python3 tools/zl3_import.py <carpeta zl3/m> <id zl3> <set> <spec.json> [escala]
   spec.json: { "clave": ["Anim_ZL3", "modo", desde, hasta] ... }  (desde/hasta opcionales: trozo de la animación)
     modo: loop (bucle) · once (una vez; el último fotograma se queda lo que dure) · hold (se queda en el último) · first (solo el primero)
           · rev (al revés, una vez) · cat (varias animaciones seguidas: ["A+B+C", "hold"])
@@ -13,7 +13,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(__file__)); import patch_manifest as pm
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src, cid, set_name, spec_path = sys.argv[1:5]
+src, cid, set_name, spec_path = sys.argv[1:5]; SC = float(sys.argv[5]) if len(sys.argv) > 5 else 3.1   # escala (para igualar la altura de un set nuestro)
 s = open(os.path.join(src, cid + '.js')).read(); D, _ = json.JSONDecoder().raw_decode(s[s.index('{'):])
 pages = [Image.open(os.path.join(src, f'{cid}_{p}.webp')).convert('RGBA') for p in range(D['p'])]
 spec = json.load(open(spec_path))
@@ -26,7 +26,7 @@ def frame_id(f):
     key = tuple(f[:7])
     if key in ids: return ids[key]
     n[0] += 1; num = n[0]; im = pages[f[0]].crop((f[1], f[2], f[1] + f[3], f[2] + f[4])); fn = '%03d' % num; im.save(os.path.join(out, fn + '.png'))
-    e = {'w': f[3], 'h': f[4], 'ax': float(f[5]), 'ay': float(f[6]), 'm': 'char', 's': 3.1}
+    e = {'w': f[3], 'h': f[4], 'ax': float(f[5]), 'ay': float(f[6]), 'm': 'char', 's': SC}
     al = im.getchannel('A').load(); xs = [x for x in range(f[3]) for y in range(f[4]) if al[x, y] > 0]
     if xs:
         tx = max(xs); ys = [y for y in range(f[4]) if al[tx, y] > 0]; e['tx'] = tx; e['ty'] = round(sum(ys) / len(ys), 1)
