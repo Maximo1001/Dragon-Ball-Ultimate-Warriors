@@ -122,13 +122,13 @@
   ];
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
-    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · AL MEJOR DE 3', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D del Torneo del Poder: 99 segundos por ronda, barrera de energía, choques de rayos, vuelo, agarres y combos.' },
+    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · 1, 2 O 3 POR EQUIPO', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D: Torneo del Poder (barrera de energía) o Juegos de Cell (¡fuera del ring pierdes!). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 por relevos; dificultad y tiempo a elegir en la selección.' },
     { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
   ];
   DB.Scenes.vsmode = {
     enter(g) { this.sel = g.mode === 'practice' ? 1 : 0; },
     rect(i) { return { x: 110 + i * 390, y: 120, w: 350, h: 290 }; },
-    pick(g) { DB.Audio.play('transformBoom'); g.mode = VSM[this.sel].id; g.p1Id = null; g.go('charselect'); },
+    pick(g) { DB.Audio.play('transformBoom'); g.mode = VSM[this.sel].id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go('charselect'); },
     update(g) { const I = DB.Input; if (I.wasPressed('left') || I.wasPressed('right')) { this.sel = 1 - this.sel; DB.Audio.play('block'); }
       const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < 2; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
       if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) { g.mode = 'versus'; g.go('modes'); } },
@@ -175,7 +175,7 @@
   // ------------------------------------------------------------------ SELECCIÓN DE PERSONAJE (roster escalable: rejilla con scroll)
   const COLS = 4, TILE = 74, GAP = 7, ROWS = 5, GX = 330, GY = 96;
   DB.Scenes.charselect = {
-    enter(g) { this.sel = Math.max(0, DB.PLAYABLE.indexOf(g.charId)); this.scroll = 0; this.formAnim = 0; U.bgName = 'torneo_bg'; this.slots = Math.max(COLS * ROWS, Math.ceil(DB.PLAYABLE.length / COLS) * COLS); },
+    enter(g) { this.sel = Math.max(0, DB.PLAYABLE.indexOf(g.charId)); this.scroll = 0; g.p1Team = []; g.oppTeam = []; g.p1Id = null; this.drag = null; this.ensureVisible(); this.formAnim = 0; U.bgName = 'torneo_bg'; this.slots = Math.max(COLS * ROWS, Math.ceil(DB.PLAYABLE.length / COLS) * COLS); },
     tile(i) { const r = Math.floor(i / COLS) - this.scrollRow(); return { x: GX + (i % COLS) * (TILE + GAP), y: GY + r * (TILE + GAP), w: TILE, h: TILE, r }; },
     scrollRow() { return this.scroll; },
     /** Elección de la ÚLTIMA transformación (solo personajes con finalChoice, p. ej. Goku: Ultra Instinto o Ultra Ego). */
@@ -183,30 +183,53 @@
     setFinal(ch, f) { DB.Settings.finalForms[ch.id] = f; DB.Settings.save(); DB.Audio.play('transformStart'); this.finalFlash = 0.4; },
     loadoutOf(id) { const ch = DB.Characters[id]; return ch.finalChoice ? { finalForm: this.finalOf(ch) } : {}; },
     pill(i) { return { x: 30 + i * 140, y: 100, w: 134, h: 46 }; },
+    // ---- AJUSTES DEL COMBATE (solo 1 VS 1 real): formato por equipos, dificultad, escenario y tiempo. Teclas 1-4 o tocar el recuadro.
+    vsOpts(g) { return g.mode === 'versus'; },
+    opt(i) { return { x: 20 + i * 232, y: 507, w: 224, h: 28 }; },
+    optLabel(i) { const S = DB.Settings, V = S.vs; return [['FORMATO', `${V.size} VS ${V.size}`], ['DIFICULTAD', S.difficultyName()], ['ESCENARIO', (DB.ARENAS[V.stage] || DB.ARENAS.tp).name], ['TIEMPO', V.time ? V.time + ' s' : 'SIN LÍMITE']][i]; },
+    cycleOpt(g, i) { const S = DB.Settings, V = S.vs; DB.Audio.play('block');
+      if (i === 0) { V.size = V.size % 3 + 1; g.p1Team = []; g.oppTeam = []; g.p1Id = null; } else if (i === 1) S.difficulty = (S.difficulty + 1) % 3;
+      else if (i === 2) { const k = Object.keys(DB.ARENAS); V.stage = k[(k.indexOf(V.stage) + 1) % k.length]; } else V.time = { 99: 60, 60: 0, 0: 99 }[V.time] ?? 99; S.save(); },
+    teamSize(g) { return g.mode === 'versus' ? DB.Settings.vs.size : 1; },
+    pickingRival(g) { return (g.mode === 'versus' || g.mode === 'practice') && (g.p1Team || []).length >= this.teamSize(g); },
+    ensureVisible() { const row = Math.floor(this.sel / COLS); if (row < this.scroll) this.scroll = row; if (row >= this.scroll + ROWS) this.scroll = row - ROWS + 1; },
+    maxScroll() { return Math.max(0, Math.ceil(this.slots / COLS) - ROWS); },
     confirm(g) {
       DB.Audio.play('transformBoom'); const id = DB.PLAYABLE[this.sel];
       if (g.mode === 'versus' || g.mode === 'practice') {   // 1 vs 1: primero tu guerrero y después el rival (CPU)
-        if (!g.p1Id) { g.p1Id = id; g.charId = id; this.sel = (this.sel + 1) % DB.PLAYABLE.length; return; }
-        g.oppId = id; g.charId = g.p1Id; g.p1Id = null; g.startGame(g.charId, this.loadoutOf(g.charId)); return;
+        const n = this.teamSize(g); g.p1Team = g.p1Team || []; g.oppTeam = g.oppTeam || [];
+        if (!this.pickingRival(g)) { g.p1Team.push(id); g.charId = g.p1Team[0]; if (g.p1Team.length >= n) g.p1Id = g.p1Team[0]; return; }
+        g.oppTeam.push(id); if (g.oppTeam.length < n) return;
+        g.oppId = g.oppTeam[0]; g.charId = g.p1Team[0]; g.teams = n > 1 ? { p: g.p1Team.slice(), o: g.oppTeam.slice(), lo: g.p1Team.map(c => this.loadoutOf(c)) } : null;
+        g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.startGame(g.charId, this.loadoutOf(g.charId)); return;
       }
       g.charId = id; g.startGame(g.charId, this.loadoutOf(id));
     },   // sin pantalla de habilidades: cada forma trae su kit fijo
     update(g) {
       const I = DB.Input, n = DB.PLAYABLE.length, mv = d => { const s = this.sel + d; if (s >= 0 && s < n) { this.sel = s; DB.Audio.play('block'); } };
-      if (I.wasPressed('left')) mv(-1); if (I.wasPressed('right')) mv(1); if (I.wasPressed('up')) mv(-COLS); if (I.wasPressed('down')) mv(COLS);
+      const s0 = this.sel; if (I.wasPressed('left')) mv(-1); if (I.wasPressed('right')) mv(1); if (I.wasPressed('up')) mv(-COLS); if (I.wasPressed('down')) mv(COLS); if (this.sel !== s0) this.ensureVisible();
+      if (this.vsOpts(g)) for (let i = 0; i < 4; i++) if (I.isKeyPressed('Digit' + (i + 1))) this.cycleOpt(g, i);
       const cc = DB.Characters[DB.PLAYABLE[this.sel]]; if (this.finalFlash > 0) this.finalFlash -= 1 / 60;
       if (cc.finalChoice) { if (I.wasPressed('transform')) { const fc = cc.finalChoice; this.setFinal(cc, fc[(fc.indexOf(this.finalOf(cc)) + 1) % fc.length]); }
         const m0 = I.mouse; if (m0.clicked) for (let k = 0; k < cc.finalChoice.length; k++) if (inRect(m0, this.pill(k))) { this.setFinal(cc, cc.finalChoice[k]); m0.clicked = false; return; } }
-      const row = Math.floor(this.sel / COLS); if (row < this.scroll) this.scroll = row; if (row >= this.scroll + ROWS) this.scroll = row - ROWS + 1;
-      const m = I.mouse; if (m.moved || m.clicked) {
+      const m = I.mouse, grid = { x: GX, y: GY, w: COLS * (TILE + GAP) + 10, h: ROWS * (TILE + GAP) };
+      // desplazar la rejilla: rueda del ratón o ARRASTRAR con el dedo (en el móvil un toque corto elige y otro toque sobre el mismo guerrero confirma)
+      if (m.wheel && inRect(m, grid)) this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll + m.wheel));
+      if (m.down && m.clicked && inRect(m, grid)) this.drag = { s0: this.scroll };
+      if (this.drag && m.down && m.dragged) this.scroll = Math.max(0, Math.min(this.maxScroll(), Math.round(this.drag.s0 - m.dragDY / (TILE + GAP))));
+      if (m.released) { const d = this.drag; this.drag = null;
+        if (d && m.touch && !m.dragged) for (let i = 0; i < n; i++) { const r = this.tile(i); if (r.r >= 0 && r.r < ROWS && inRect(m, r)) { if (this.sel === i) { this.confirm(g); return; } this.sel = i; DB.Audio.play('block'); } } }
+      if (m.clicked && this.vsOpts(g)) for (let i = 0; i < 4; i++) if (inRect(m, this.opt(i))) { this.cycleOpt(g, i); return; }
+      if ((m.moved || m.clicked) && !m.touch) {
         for (let i = 0; i < n; i++) { const r = this.tile(i); if (r.r >= 0 && r.r < ROWS && inRect(m, r)) { this.sel = i; if (m.clicked) { this.confirm(g); return; } } }
-        if (m.clicked && inRect(m, { x: 700, y: 440, w: 235, h: 58 })) { this.confirm(g); return; }
       }
-      if (I.wasPressed('confirm')) this.confirm(g); if (I.wasPressed('back')) { if ((g.mode === 'versus' || g.mode === 'practice') && g.p1Id) { g.p1Id = null; return; } g.go(g.mode === 'versus' || g.mode === 'practice' ? 'vsmode' : g.mode === 'arcade' || g.mode === 'campaign' ? 'modes' : 'stageselect'); }
+      if (m.clicked && inRect(m, { x: 700, y: 440, w: 235, h: 58 })) { this.confirm(g); return; }
+      if (I.wasPressed('confirm')) this.confirm(g); if (I.wasPressed('back')) { if ((g.mode === 'versus' || g.mode === 'practice') && ((g.oppTeam || []).length || (g.p1Team || []).length)) { if ((g.oppTeam || []).length) g.oppTeam.pop(); else g.p1Team.pop(); g.p1Id = this.pickingRival(g) ? g.p1Team[0] : null; return; } g.go(g.mode === 'versus' || g.mode === 'practice' ? 'vsmode' : g.mode === 'arcade' || g.mode === 'campaign' ? 'modes' : 'stageselect'); }
     },
     draw(g, ctx) {
       const t = g.t, n = DB.PLAYABLE.length, ch = DB.Characters[DB.PLAYABLE[this.sel]]; U.background(ctx, t, 'torneo_bg');
-      U.text(ctx, (g.mode === 'versus' || g.mode === 'practice') && g.p1Id ? (g.mode === 'practice' ? 'ELIGE AL MUÑECO DE PRÁCTICA' : 'ELIGE A TU RIVAL (CPU)') : 'ELIGE A TU GUERRERO', W / 2, 62, 40, GOLD, 'center'); const mode = { arcade: 'CAMPAÑA ARCADE', survival: 'SUPERVIVENCIA', training: 'ENTRENAMIENTO', campaign: 'HISTORIA DE PERSONAJE', versus: 'COMBATE 1 VS 1', practice: 'PRÁCTICA 1 VS 1' }[g.mode] || ''; U.plain(ctx, mode, W / 2, 82, 13, '#9fd0ff', 'center', true);
+      const tsz = this.teamSize(g), riv = this.pickingRival(g), cnt = riv ? (g.oppTeam || []).length + 1 : (g.p1Team || []).length + 1;
+      U.text(ctx, (g.mode === 'versus' || g.mode === 'practice') && riv ? (g.mode === 'practice' ? 'ELIGE AL MUÑECO DE PRÁCTICA' : tsz > 1 ? `EQUIPO RIVAL (CPU) · ${cnt}/${tsz}` : 'ELIGE A TU RIVAL (CPU)') : tsz > 1 ? `ELIGE A TU EQUIPO · ${cnt}/${tsz}` : 'ELIGE A TU GUERRERO', W / 2, 62, 40, GOLD, 'center'); const mode = { arcade: 'CAMPAÑA ARCADE', survival: 'SUPERVIVENCIA', training: 'ENTRENAMIENTO', campaign: 'HISTORIA DE PERSONAJE', versus: `COMBATE ${DB.Settings.vs.size} VS ${DB.Settings.vs.size}`, practice: 'PRÁCTICA 1 VS 1' }[g.mode] || ''; U.plain(ctx, mode, W / 2, 82, 13, '#9fd0ff', 'center', true);
       // ---- Vista previa grande (izquierda)
       U.panel(ctx, 20, 92, 295, 412, 0.7); glow(ctx, 167, 330, 170, ch.color + 'bb');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = ch.color; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(167, 452, 105, 17, 0, 0, 6.283); ctx.fill(); ctx.restore();
@@ -227,6 +250,8 @@
         if (c) { glow(ctx, r.x + r.w / 2, r.y + 36, on ? 62 : 38, c.color + (on ? 'cc' : '66')); const f = frameOf(c, t + i * 0.3), fr = DB.Assets.frame(f.set, f.n), s2 = Math.min(2.4, 62 / DB.Assets.uh(fr)); DB.drawFrame(ctx, f.set, f.n, r.x + r.w / 2, r.y + r.h - 5 - up, 1, { scale: s2 }); }
         else { U.text(ctx, '?', r.x + r.w / 2, r.y + 52, 38, 'rgba(255,255,255,0.14)', 'center', 'rgba(0,0,0,0.3)'); }
         ctx.restore(); ctx.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = on ? 2.5 : 1; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke(); if (on) { ctx.fillStyle = '#3fa9ff'; ctx.fillRect(r.x + 8, r.y - up + r.h - 4, r.w - 16, 3); }
+        { const pid = DB.PLAYABLE[i]; const tags = []; (g.p1Team || []).forEach((x, k) => { if (x === pid) tags.push(['P' + (k + 1), '#3fa9ff']); }); (g.oppTeam || []).forEach((x, k) => { if (x === pid) tags.push(['C' + (k + 1), '#ff4d5e']); });
+          tags.forEach(([tx, tc], k) => { ctx.fillStyle = tc; rr(ctx, r.x + 4 + k * 26, r.y + 4 - up, 24, 15, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `bold 10px ${DB.UI.BODY}`; ctx.textAlign = 'center'; ctx.fillText(tx, r.x + 16 + k * 26, r.y + 15 - up); }); }
         if (c && Object.keys(c.forms).length > 1) { ctx.fillStyle = '#8fd0ff'; ctx.font = `bold 11px ${DB.UI.BODY}`; ctx.textAlign = 'right'; ctx.fillText('★' + (Object.keys(c.forms).length - 1), r.x + r.w - 5, r.y + 14 - up); }
       }
       const totalRows = Math.ceil(this.slots / COLS); if (totalRows > ROWS) { const bh = 5 * (TILE + GAP) - GAP, th = bh * ROWS / totalRows; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY, 5, bh); ctx.fillStyle = '#3fa9ff'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY + (bh - th) * this.scroll / (totalRows - ROWS), 5, th); }
@@ -241,7 +266,10 @@
       if (forms.length > 1) { const chain = []; let fk = ch.defaultForm; const seen = {}; while (fk && !seen[fk]) { seen[fk] = 1; const F = ch.forms[fk]; let nx = F.next; if (ch.finalChoice && nx && ch.finalChoice.includes(nx)) nx = this.finalOf(ch); if (fk !== ch.defaultForm) chain.push(F.name.replace(ch.name + ' ', '')); fk = nx; }
         wrap(ctx, chain.join(' → '), 706, 412, 224, 11, '#8fd0ff'); }
       U.button(ctx, 700, 440, 235, 58, '¡COMBATE!', true, null, t);
-      hint(ctx, '← → ↑ ↓ elegir · ENTER confirmar · ESC volver');
+      if (this.vsOpts(g)) for (let i = 0; i < 4; i++) { const r = this.opt(i), [k, v] = this.optLabel(i);   // ajustes del combate
+        ctx.save(); rr(ctx, r.x, r.y, r.w, r.h, 7); ctx.fillStyle = 'rgba(8,12,34,0.88)'; ctx.fill(); ctx.strokeStyle = 'rgba(63,169,255,0.75)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        U.key(ctx, r.x + 6, r.y + 5, String(i + 1), 18); U.plain(ctx, k, r.x + 30, r.y + 18, 10, '#9fd0ff', 'left', true); U.plain(ctx, v + '  ▸', r.x + r.w - 10, r.y + 19, 13, '#ffffff', 'right', true); }
+      else hint(ctx, DB.Touch && DB.Touch.visible() ? 'Arrastra para ver más guerreros · toca para elegir y otra vez para confirmar' : '← → ↑ ↓ elegir · ENTER confirmar · ESC volver');
     }
   };
 

@@ -43,20 +43,21 @@ DB.Touch = {
   inGame() { return DB.Game && DB.Game.state === 'playing'; },
   hit(x, y) { this.place(); let best = null, bd = 1e9; for (const b of this.buttons) { const d = Math.hypot(x - b.x, y - b.y); if (d <= b.r + 6 && d < bd) { bd = d; best = b; } } return best; },
   start(id, x, y) {
-    const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true; m.clicked = true;              // en los menús: un toque = un clic
+    const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true; m.clicked = true; m.down = true; m.sy = y; m.dragDY = 0; m.dragged = false; m.touch = true;   // en los menús: un toque = un clic (y arrastrar desplaza las listas)
     if (!this.inGame() || !this.visible()) return;
     const b = this.hit(x, y);
     if (b) { this.held[id] = b; this.press(b.code); }
     else if (x < this.W * 0.5 && !this.stick) this.stick = { id, cx: x, cy: y, dx: 0, dy: 0 };   // joystick flotante: nace donde apoyas el dedo
   },
   move(id, x, y) {
-    const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true;
+    const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true; if (m.down) { m.dragDY = y - m.sy; if (Math.abs(m.dragDY) > 12) m.dragged = true; }
     if (this.stick && this.stick.id === id) {
       const s = this.stick, dx = x - s.cx, dy = y - s.cy, d = Math.hypot(dx, dy), max = 70, k = d > max ? max / d : 1; s.dx = dx * k; s.dy = dy * k;
       this.setKey('KeyD', s.dx > 18); this.setKey('KeyA', s.dx < -18); this.setKey('KeyS', s.dy > 18); this.setKey('KeyW', s.dy < -18);
     }
   },
   end(id) {
+    { const m = DB.Input.mouse; if (m.down) { m.down = false; m.released = true; } }
     if (this.stick && this.stick.id === id) { this.stick = null; for (const c of ['KeyA', 'KeyD', 'KeyW', 'KeyS']) this.setKey(c, false); }
     const b = this.held[id]; if (b) { this.release(b.code); delete this.held[id]; }
   },

@@ -97,15 +97,17 @@
   };
   /** Cronómetro hexagonal y rondas en rombos. */
   const clock = (ctx, world) => {
-    const v = world.v, cx = W / 2, cy = 42, inf = !!world.practice, t = world.time || 0;
+    const v = world.v, cx = W / 2, cy = 42, inf = !!world.practice || !isFinite(v.timer), t = world.time || 0, tm0 = world.vTime || 99;
     hexPath(ctx, cx, cy, 44); ctx.fillStyle = 'rgba(4,6,14,0.7)'; ctx.fill();
     hexPath(ctx, cx, cy, 38); const g = ctx.createLinearGradient(0, cy - 38, 0, cy + 38); g.addColorStop(0, '#1d2740'); g.addColorStop(1, '#05070d'); ctx.fillStyle = g; ctx.fill();
     ctx.lineWidth = 3; ctx.strokeStyle = P1; ctx.beginPath(); for (let i = 2; i <= 4; i++) { const a = i * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * 38, cy + Math.sin(a) * 38 * 0.92); } ctx.stroke();
     ctx.strokeStyle = P2; ctx.beginPath(); for (let i = -1; i <= 1; i++) { const a = i * Math.PI / 3; ctx.lineTo(cx + Math.cos(a) * 38, cy + Math.sin(a) * 38 * 0.92); } ctx.stroke();
     hexPath(ctx, cx, cy, 44); ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1; ctx.stroke();
-    if (!inf) { const k = Math.max(0, v.timer / 99); ctx.save(); hexPath(ctx, cx, cy, 33); ctx.clip(); ctx.fillStyle = v.timer < 10 ? 'rgba(255,77,94,0.25)' : 'rgba(63,169,255,0.18)'; ctx.fillRect(cx - 40, cy + 33 - 66 * k, 80, 66 * k); ctx.restore(); }
+    if (!inf) { const k = Math.max(0, v.timer / tm0); ctx.save(); hexPath(ctx, cx, cy, 33); ctx.clip(); ctx.fillStyle = v.timer < 10 ? 'rgba(255,77,94,0.25)' : 'rgba(63,169,255,0.18)'; ctx.fillRect(cx - 40, cy + 33 - 66 * k, 80, 66 * k); ctx.restore(); }
     const tm = inf ? '∞' : String(Math.max(0, Math.ceil(v.timer))); font(ctx, inf ? 34 : 34, 900); ctx.textAlign = 'center'; outlined(ctx, tm, cx, cy + 12, !inf && v.timer < 10 && Math.floor(t * 4) % 2 ? '#ff4d5e' : '#ffffff', 5);
-    if (inf) return; for (let i = 0; i < 2; i++) for (const [sg, won, col] of [[-1, i < v.wins[0], P1], [1, i < v.wins[1], P2]]) { const px = cx + sg * (16 + i * 20), py = 97;   // RONDAS = BOLAS DE DRAGÓN (con 1 y 2 estrellas)
+    if (world.teams) { const T = world.teams;   // POR EQUIPOS: una bola por guerrero; las de los ya derrotados se apagan
+      T.p.forEach((id, i) => dball(ctx, cx - 16 - i * 20, 97, 8, i >= T.pi ? i + 1 : 0, P1)); T.o.forEach((id, i) => dball(ctx, cx + 16 + i * 20, 97, 8, i >= T.oi ? i + 1 : 0, P2)); return; }
+    if (world.practice) return; for (let i = 0; i < 2; i++) for (const [sg, won, col] of [[-1, i < v.wins[0], P1], [1, i < v.wins[1], P2]]) { const px = cx + sg * (16 + i * 20), py = 97;   // RONDAS = BOLAS DE DRAGÓN (con 1 y 2 estrellas)
       dball(ctx, px, py, 8, won ? i + 1 : 0, col); }
   };
   /** Rótulo central (ROUND / FIGHT / K.O.) en una banda diagonal con rayas que se abre. */

@@ -78,7 +78,7 @@
     const i = DB.PLAYABLE.indexOf('bfreezer'); if (i >= 0) DB.PLAYABLE.splice(i, 1); }
   C.brolys = { id: 'brolys', name: 'BROLY (SUPER)', defaultForm: 'base', startKi: 60, ai: 'duelist', color: '#5fd030',
     desc: 'El Broly de Dragon Ball Super: fuerza descomunal, una furia que no para de crecer, carga en cometa verde y el Impacto Gigante.',
-    stats: { maxHp: 270, maxKi: 120, speed: 225, strength: 1.3, defense: 1.2, kiRegen: 1.6, hurtW: 50, hurtH: 170 }, jump: 620, dash: DASH,
+    stats: { maxHp: 245, maxKi: 120, speed: 220, strength: 1.18, defense: 1.08, kiRegen: 1.5, hurtW: 50, hurtH: 170 }, jump: 620, dash: DASH,
     attacks: atk('brolys', [[13, 100, 100, 0.28], [15, 104, 110, 0.3], [17, 108, 130, 0.32], [29, 130, 480, 0.65, true]]), airAttack: AIR, runAttack: RUN,
     skills: { skill: ['brolySBlast'], skillAlt: ['meteorShower'], special: ['gigaFury'], special2: ['teleport'], special2Alt: ['gigaCharge'], ultimate: ['gigaImpact'] },
     forms: { base: { name: 'BROLY (SUPER)', spriteSet: 'brolys', next: null, mods: {}, aura: { color: '140,255,70', bolts: true }, anims: anims('brolys') } } };

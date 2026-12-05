@@ -25,7 +25,7 @@ DB.Game = {
   startGame(charId, loadout) {
     this.charId = charId; this.loadout = loadout || DB.Settings.loadouts[charId] || {}; this.stageIndex = 0;
     this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' ? 'versus' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
-    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, oppId: this.oppId, practice: this.mode === 'practice' }); const chIntro = DB.Characters[charId].intro; if (chIntro) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
+    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' ? this.teams : null }); const chIntro = DB.Characters[charId].intro; if (chIntro) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
     const begin = () => { if (this.story && this.story.intro) DB.Dialogue.play(this, this.story.intro, { mode: 'scene', stage: this.list[0].stage, next: () => this.go('stagecard') }); else this.go(wm === 'arcade' ? 'stagecard' : 'playing', wm !== 'arcade'); };
     if (chIntro && DB.Intro.has(charId)) DB.Intro.play(this, charId, begin); else begin();
   },

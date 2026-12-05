@@ -2,27 +2,32 @@
    La simulación sigue siendo la del juego (x = lateral, y = profundidad, z = altura), pero aquí la profundidad es un plano completo:
    los luchadores rodean, esquivan de lado y si salen despedidos se estampan contra la BARRERA de energía (daño). Incluye el CHOQUE DE RAYOS (machacar teclas para ganar el pulso).
    Los sprites se dibujan como "billboards": cada entidad se escala según su distancia a la cámara. */
+/** Escenarios del 1 VS 1. tp: Torneo del Poder (plataforma elíptica en el vacío, barrera de energía). cell: Juegos de Cell (ring cuadrado de losas sobre el páramo; si un golpe fuerte te saca del ring, RING OUT). */
+DB.ARENAS = { tp: { name: 'TORNEO DEL PODER' }, cell: { name: 'JUEGOS DE CELL' } };
 DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
+    this.theme = DB.ARENAS[world.stageKey] ? world.stageKey : 'tp'; this.N = 0; if (this.theme === 'cell') { this.rx = 1150; this.ry = 520; this.N = 8; }   // N: superelipse (ring casi cuadrado)
     this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
-    this.pillars = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); if (s > 0.3) continue; this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
+    this.pillars = []; if (this.theme !== 'cell') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); if (s > 0.3) continue; this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
     this.rocks = Array.from({ length: 64 }, (_, i) => { const a = i * 2.39996, r = 0.35 + DB.Stage.n(i, 4) * 0.55; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, s: 6 + DB.Stage.n(i, 7) * 12 }; });
     this.cracks = Array.from({ length: 30 }, (_, i) => { const a = i * 1.7 + 0.4, r = 0.2 + DB.Stage.n(i, 9) * 0.7; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, a: DB.Stage.n(i, 3) * 6.28, l: 40 + DB.Stage.n(i, 5) * 70 }; });
+    if (this.theme === 'cell') this.cellInit();
   }
   // ---------- Geometría ----------
   /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
   /** Marca de quemadura en el suelo (explosiones de Ki). */
   addScorch(x, y, r, c) { if (!this.inside(x, y, 10)) return; if (this.scorch.length >= 18) this.scorch.shift(); this.scorch.push({ x, y, r, c: c || '60,40,30', t: 0 }); }
-  inside(x, y, m) { m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m * 0.36); return a * a + b * b <= 1; }
-  edgeK(x, y) { const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return Math.sqrt(a * a + b * b); }
+  inside(x, y, m) { m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m * 0.36); return this.N ? Math.pow(Math.abs(a), this.N) + Math.pow(Math.abs(b), this.N) <= 1 : a * a + b * b <= 1; }
+  edgeK(x, y) { const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return this.N ? Math.pow(Math.pow(Math.abs(a), this.N) + Math.pow(Math.abs(b), this.N), 1 / this.N) : Math.sqrt(a * a + b * b); }
   /** Mantiene al luchador sobre la plataforma; si un golpe fuerte lo estampa contra la barrera, recibe daño. */
   /** BARRERA DE ENERGÍA en el borde de la plataforma: nadie sale (tampoco volando). Si un luchador sale despedido con fuerza contra ella,
       rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
   constrain(f) {
     if (f.ringOut) return; const k = this.edgeK(f.x, f.y); if (k <= 1) return;
+    if (this.theme === 'cell' && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
     f.x = this.cx + (f.x - this.cx) / k; f.y = this.cy + (f.y - this.cy) / k;
     const sp = Math.abs(f.kbx || 0), v = this.w.v;
     if (sp > 260 && (f.state === 'hurt' || f.state === 'knockdown') && !(f.wallCd > 0) && v && v.phase === 'fight') {
@@ -35,7 +40,7 @@ DB.Arena3D = class {
     }
   }
   ringOut(f) {
-    const w = this.w; f.ringOut = true; f.rofall = 0; f.rovz = -120; f.kbx = 0; w.effects.flash(0.35); w.cameraShake(5); DB.Audio.play('bigBoom');
+    const w = this.w; f.ringOut = true; f.rofall = 0; f.rovz = this.theme === 'cell' ? -60 : -120; f.kbx = 0; w.effects.flash(0.35); w.cameraShake(5); DB.Audio.play('bigBoom');
     w.msgRO = { t: 1.6, who: f };
   }
   // ---------- Cámara ----------
@@ -53,7 +58,7 @@ DB.Arena3D = class {
     for (const f of [p, o]) if ((f.state === 'charge' || f.state === 'transform' || f.state === 'powerup') && f.z < 10 && this.lifts.length < 40 && Math.random() < dt * 14)   // al cargar Ki se levantan piedrecitas
       this.lifts.push({ x: f.x + (Math.random() - 0.5) * 150, y: f.y + (Math.random() - 0.5) * 60, z: 0, vz: 40 + Math.random() * 90, s: 3 + Math.random() * 6, r: Math.random() * 6, t: 0, life: 1.2 + Math.random() * 0.8 });
     for (let i = this.lifts.length - 1; i >= 0; i--) { const L = this.lifts[i]; L.t += dt; L.z += L.vz * dt; L.r += dt * 3; if (L.t > L.life) this.lifts.splice(i, 1); }
-    for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; }
+    for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; if (this.theme === 'cell' && f.rofall > 46) { f.rofall = 46; f.rovz = 0; } }   // en los Juegos de Cell cae al suelo del páramo (el ring está algo elevado)
     if (w.msgRO && (w.msgRO.t -= dt) <= 0) w.msgRO = null;
   }
   sc(y) { return this.zoom * this.DIST / Math.max(160, this.camY - y + this.DIST); }   // mayor y = más cerca de la cámara
@@ -63,13 +68,14 @@ DB.Arena3D = class {
   // ---------- Dibujo ----------
   draw(ctx) {
     const w = this.w, C = DB.Config, cam = w.camera; ctx.save(); ctx.translate(-C.OX + (cam.ox | 0), (cam.oy | 0) + (this.lift || 0) * this.zoom * 0.9);
-    this.drawSky(ctx);
+    if (this.theme === 'cell') this.drawSkyCell(ctx); else this.drawSky(ctx);
     const ents = []; for (const f of w.fighters) ents.push(f); for (const q of w.projectiles) if (q.on) ents.push(q); for (const b of w.beams) if (b.on) ents.push(b); if (w.genki.on) ents.push(w.genki);
     for (const pl of this.pillars) ents.push(pl);
     const behind = ents.filter(e => (e.ringOut || e.pillar) && e.y < this.cy), front = ents.filter(e => !((e.ringOut || e.pillar) && e.y < this.cy));
     behind.sort((a, b) => a.y - b.y);
     for (const e of behind) this.drawEnt(ctx, e);
-    this.drawPlatform(ctx); this.drawDebris(ctx, true);
+    if (this.theme === 'cell') this.drawPlatformCell(ctx); else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
+    if (this.theme === 'cell') for (const b of this.boulders) if (b.y >= this.cy) this.boulder(ctx, b);
     front.sort((a, b) => a.y - b.y); for (const e of front) this.drawEnt(ctx, e);
     if (this.clash) this.drawClash(ctx);
     // efectos (partículas, ondas): se proyectan a la profundidad media del combate
@@ -84,7 +90,7 @@ DB.Arena3D = class {
       e.x0 = 0; e.y = 0; e.z = 0; e.len = sl; e.dir = 1; try { e.draw(ctx, 0, this.w.effects); } finally { Object.assign(e, o); ctx.restore(); } return;
     }
     const x0 = e instanceof DB.Beam ? e.x0 : e.x, [sx, sy, s] = this.proj(x0, e.y, 0); ctx.save(); ctx.translate(sx, sy + (e.rofall || 0) * s); ctx.scale(s, s); ctx.translate(0, -e.y);
-    if (e.ringOut) ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
+    if (e.ringOut && this.theme !== 'cell') ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
     e.draw(ctx, x0, this.w.effects); ctx.restore();
   }
   /** Lienzo del cosmos (se genera una sola vez): nebulosas de colores, polvo estelar y estrellas con destello. */
@@ -194,10 +200,17 @@ DB.Arena3D = class {
       ctx.drawImage(st, x0, y0, sw, sh);
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const [lx, ly, lr, lc] of this.standLights || []) { const px = x0 + lx * k, py = y0 + ly * k, R = lr * k * (2.6 + 0.5 * Math.sin(t * 3 + lx)), gl = ctx.createRadialGradient(px, py, 0, px, py, R); gl.addColorStop(0, `rgba(${lc},0.8)`); gl.addColorStop(1, `rgba(${lc},0)`); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(px, py, R, 0, 6.283); ctx.fill();
         ctx.fillStyle = `rgba(${lc},0.12)`; ctx.beginPath(); ctx.moveTo(px - 3, py); ctx.lineTo(px + 3, py); ctx.lineTo(px + 10, py + 160 * k); ctx.lineTo(px - 10, py + 160 * k); ctx.fill(); } ctx.restore(); }
+    { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const sx = W / 2 - (this.camX - this.cx) * 0.09, sy = hor - 330;   // haces de luz que bajan del palco de Zeno-sama
+      for (let i = 0; i < 5; i++) { const a = -0.5 + i * 0.25 + Math.sin(t * 0.3 + i) * 0.03, L = 900, wd = 70 + i % 2 * 50, al = 0.045 + 0.02 * Math.sin(t * 0.8 + i * 1.7);
+        const g2 = ctx.createLinearGradient(sx, sy, sx + Math.sin(a) * L, sy + Math.cos(a) * L); g2.addColorStop(0, `rgba(255,235,190,${al * 2})`); g2.addColorStop(1, 'rgba(255,235,190,0)'); ctx.fillStyle = g2;
+        ctx.beginPath(); ctx.moveTo(sx - 8, sy); ctx.lineTo(sx + 8, sy); ctx.lineTo(sx + Math.sin(a) * L + wd, sy + Math.cos(a) * L); ctx.lineTo(sx + Math.sin(a) * L - wd, sy + Math.cos(a) * L); ctx.closePath(); ctx.fill(); }
+      for (let i = 0; i < 26; i++) { const v = Math.sin((i + 7) * 12.9898) * 43758.5, r = v - Math.floor(v), x = ((r * 4000 - (this.camX - this.cx) * 0.2) % W + W) % W, y = hor - 20 - ((r * 977 + t * (8 + r * 14)) % 380), a = 0.25 + 0.35 * Math.sin(t * 2 + i);   // motas de energía que suben
+        ctx.fillStyle = `rgba(170,210,255,${Math.max(0, a)})`; ctx.beginPath(); ctx.arc(x, y, 1.2 + r * 1.8, 0, 6.283); ctx.fill(); }
+      ctx.restore(); }
     const fy = Math.max(hor, this.proj(this.cx, this.cy - this.ry, 0)[1] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H);   // resplandor de energía del vacío bajo la plataforma
     glow.addColorStop(0, 'rgba(120,80,255,0)'); glow.addColorStop(0.25, 'rgba(120,80,255,0.25)'); glow.addColorStop(1, 'rgba(60,200,255,0.35)'); ctx.fillStyle = glow; ctx.fillRect(0, fy - 40, W, H - fy + 40);
   }
-  ring(t, k, z) { const [x, y] = this.proj(this.cx + Math.cos(t) * this.rx * k, this.cy + Math.sin(t) * this.ry * k, z || 0); return [x, y]; }
+  ring(t, k, z) { let c = Math.cos(t), s = Math.sin(t); if (this.N) { const e = 2 / this.N; c = Math.sign(c) * Math.pow(Math.abs(c), e); s = Math.sign(s) * Math.pow(Math.abs(s), e); } const [x, y] = this.proj(this.cx + c * this.rx * k, this.cy + s * this.ry * k, z || 0); return [x, y]; }
   path(ctx, k, z, n) { n = n || 72; ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = this.ring(i / n * 6.2832, k, z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
   /** Rocas que flotan en el vacío alrededor de la plataforma (suben y bajan despacio). */
   drawDebris(ctx, front) {
@@ -221,7 +234,9 @@ DB.Arena3D = class {
     const TW = 100, TD = 70, quad = (x0, y0, x1, y1) => { const a = this.proj(x0, y0, 0), b = this.proj(x1, y0, 0), c = this.proj(x1, y1, 0), d = this.proj(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
     const xL = this.camX - DB.Config.VIEW_W / Math.max(0.3, this.sc(this.cy - this.ry)) / 2 - TW, xR = this.camX + DB.Config.VIEW_W / Math.max(0.3, this.sc(this.cy - this.ry)) / 2 + TW;
     for (let y = this.cy - this.ry, j = 0; y < this.cy + this.ry; y += TD, j++) for (let x = Math.floor((Math.max(this.cx - this.rx, xL) - this.cx) / TW) * TW + this.cx, i = 0; x < Math.min(this.cx + this.rx, xR); x += TW, i++) {
-      const ii = Math.round((x - this.cx) / TW), v = DB.Stage.n(ii * 7 + j * 13, 3); if ((ii + j) % 2 === 0 || v > 0.8) { quad(x + 2, y + 2, x + TW - 2, y + TD - 2); ctx.fillStyle = (ii + j) % 2 === 0 ? `rgba(255,250,235,${0.10 + v * 0.06})` : `rgba(80,70,50,${0.06 + v * 0.05})`; ctx.fill(); } }
+      const ii = Math.round((x - this.cx) / TW), v = DB.Stage.n(ii * 7 + j * 13, 3); if ((ii + j) % 2 === 0 || v > 0.8) { quad(x + 2, y + 2, x + TW - 2, y + TD - 2); ctx.fillStyle = (ii + j) % 2 === 0 ? `rgba(255,250,235,${0.10 + v * 0.06})` : `rgba(80,70,50,${0.06 + v * 0.05})`; ctx.fill(); }
+      for (let k = 0; k < 2; k++) { const mx = x + 10 + DB.Stage.n(ii * 31 + j * 17 + k, 7) * (TW - 20), my = y + 8 + DB.Stage.n(ii * 11 + j * 29 + k, 9) * (TD - 16), [sx, sy, s] = this.proj(mx, my, 0); ctx.fillStyle = k ? 'rgba(255,255,240,0.25)' : 'rgba(90,80,60,0.25)'; ctx.fillRect(sx, sy, 3.5 * s, 1.6 * s); }   // motas de piedra
+    }
     ctx.strokeStyle = 'rgba(92,82,62,0.42)'; ctx.lineWidth = 1.2;   // juntas
     for (let x = this.cx - this.rx; x <= this.cx + this.rx; x += TW) { if (x < xL || x > xR) continue; const [a, b] = this.proj(x, this.cy - this.ry, 0), [c, d] = this.proj(x, this.cy + this.ry, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
     for (let y = this.cy - this.ry; y <= this.cy + this.ry; y += TD) { const [a, b] = this.proj(this.cx - this.rx, y, 0), [c, d] = this.proj(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
@@ -274,6 +289,91 @@ DB.Arena3D = class {
       const g = ctx.createLinearGradient(0, y0, 0, y3); g.addColorStop(0, `rgba(120,200,255,${al})`); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
     ctx.strokeStyle = 'rgba(150,220,255,0.55)'; ctx.lineWidth = 2; this.path(ctx, 1, 2); ctx.stroke(); ctx.restore();
+  }
+  // ---------- JUEGOS DE CELL ----------
+  /** Decorado del páramo: postes en las esquinas del ring, rocas y peñascos alrededor, grietas. */
+  cellInit() {
+    const n = (i, k) => DB.Stage.n(i, k), cx = this.cx, cy = this.cy;
+    for (const [sx, sy] of [[-1, -1], [1, -1]]) this.pillars.push(new DB.CellPost(cx + sx * this.rx * 0.985, cy + sy * this.ry * 0.985, sx));   // solo las esquinas del fondo (las de delante taparían el combate)
+    this.boulders = []; for (let i = 0; i < 46; i++) { const a = i * 2.39996 + 0.3, r = 1.18 + n(i, 5) * 1.6, x = cx + Math.cos(a) * this.rx * r, y = cy + Math.sin(a) * this.ry * r * 1.05; if (y > cy + this.ry * 1.1) continue; this.boulders.push({ x, y, s: 16 + n(i, 7) * 46, k: n(i, 9), ph: n(i, 13) }); }
+    this.boulders.sort((a, b) => a.y - b.y);
+    this.debris = []; this.rocks = Array.from({ length: 22 }, (_, i) => { const a = i * 2.39996, r = 0.3 + n(i, 4) * 0.6; return { x: cx + Math.cos(a) * this.rx * r, y: cy + Math.sin(a) * this.ry * r, s: 5 + n(i, 7) * 8 }; });
+    this.cracks = this.cracks.slice(0, 16);
+  }
+  /** Lienzo de nubes (una sola vez): cúmulos de dibujo animado con su cara en sombra. */
+  buildClouds() {
+    const c = document.createElement('canvas'), W = c.width = 2400, H = c.height = 420, x = c.getContext('2d'); let seed = 23; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 16; i++) { const cx = r() * W, cy = 70 + r() * 260, s = 0.5 + r() * 1.1, puffs = [];
+      for (let k = 0; k < 7; k++) puffs.push([cx + (k - 3) * 38 * s + (r() - 0.5) * 20 * s, cy - Math.sin(k / 6 * Math.PI) * 34 * s + (r() - 0.5) * 10, (30 + r() * 26) * s]);
+      x.fillStyle = 'rgba(150,180,220,0.9)'; for (const [px, py, pr] of puffs) { x.beginPath(); x.arc(px, py + pr * 0.18, pr, 0, 6.283); x.fill(); }   // base en sombra
+      x.fillStyle = '#ffffff'; for (const [px, py, pr] of puffs) { x.beginPath(); x.arc(px - pr * 0.08, py - pr * 0.06, pr * 0.9, 0, 6.283); x.fill(); }
+      x.fillStyle = 'rgba(205,225,250,0.95)'; x.fillRect(cx - 150 * s, cy + 2, 300 * s, 12 * s); }
+    return c;
+  }
+  /** Cielo azul, nubes, cordilleras lejanas, mesetas del páramo y el suelo de tierra hasta el horizonte. */
+  drawSkyCell(ctx) {
+    const C = DB.Config, W = C.VIEW_W, H = C.VIEW_H, hor = this.hor, t = this.t, px = k => (this.camX - this.cx) * k;
+    const g = ctx.createLinearGradient(0, hor - 700, 0, hor); g.addColorStop(0, '#1f5fc8'); g.addColorStop(0.6, '#5aa2ea'); g.addColorStop(1, '#cfe8ff'); ctx.fillStyle = g; ctx.fillRect(0, -900, W, hor + 900);
+    { const sx = W * 0.82 - px(0.02), sy = hor - 430, sg = ctx.createRadialGradient(sx, sy, 10, sx, sy, 260); sg.addColorStop(0, 'rgba(255,252,220,0.95)'); sg.addColorStop(0.15, 'rgba(255,245,200,0.5)'); sg.addColorStop(1, 'rgba(255,245,200,0)'); ctx.fillStyle = sg; ctx.fillRect(sx - 260, sy - 260, 520, 520); }   // sol
+    const cl = this.clouds || (this.clouds = this.buildClouds()), cw = cl.width, ox = ((px(0.04) + t * 6) % cw + cw) % cw;
+    for (let i = -1; i <= Math.ceil(W / cw) + 1; i++) ctx.drawImage(cl, Math.round(i * cw - ox), Math.round(hor - 560));
+    const range = (seed, base, amp, step, col, par, snow) => {   // cordillera: picos deterministas con su sombra
+      const o = px(par); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-10, hor + 2);
+      const pts = []; for (let x = -200; x <= W + 200; x += step) { const k = Math.floor((x + o) / step), v = DB.Stage.n(k, seed), y = hor - base - v * amp; pts.push([x - ((o % step) + step) % step, y]); }
+      for (const [x, y] of pts) ctx.lineTo(x, y); ctx.lineTo(W + 10, hor + 2); ctx.closePath(); ctx.fill();
+      if (snow) { ctx.fillStyle = snow; for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i]; if (y < pts[i - 1][1] && y < pts[i + 1][1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + step * 0.22, y + 18); ctx.lineTo(x - step * 0.22, y + 18); ctx.closePath(); ctx.fill(); } } }
+      return pts; };
+    range(31, 40, 90, 90, '#9ab8dc', 0.05, 'rgba(240,248,255,0.85)'); range(37, 18, 55, 70, '#86a6cc', 0.08);
+    { const o = px(0.14);   // MESETAS del páramo (rocas de cima plana, típicas de los Juegos de Cell)
+      for (let i = 0; i < 9; i++) { const v = DB.Stage.n(i, 41), wdt = 60 + v * 120, h = 26 + DB.Stage.n(i, 43) * 60, x = ((i * 260 + 60 - o) % (W + 500) + W + 500) % (W + 500) - 250, y = hor + 4;
+        ctx.fillStyle = '#b98a5c'; ctx.beginPath(); ctx.moveTo(x - wdt * 0.6, y); ctx.lineTo(x - wdt * 0.42, y - h); ctx.lineTo(x + wdt * 0.42, y - h); ctx.lineTo(x + wdt * 0.6, y); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#946a42'; ctx.beginPath(); ctx.moveTo(x + wdt * 0.1, y); ctx.lineTo(x + wdt * 0.12, y - h); ctx.lineTo(x + wdt * 0.42, y - h); ctx.lineTo(x + wdt * 0.6, y); ctx.closePath(); ctx.fill();   // cara en sombra
+        ctx.fillStyle = '#d6aa76'; ctx.fillRect(x - wdt * 0.42, y - h, wdt * 0.84, 6);   // cima iluminada
+        ctx.strokeStyle = 'rgba(110,76,46,0.5)'; ctx.lineWidth = 2; for (let k = 1; k < 4; k++) { ctx.beginPath(); ctx.moveTo(x - wdt * (0.42 + 0.18 * k / 4), y - h + h * k / 4); ctx.lineTo(x + wdt * (0.42 + 0.18 * k / 4), y - h + h * k / 4); ctx.stroke(); } } }   // estratos
+    const fe = Math.max(hor, this.proj(this.cx, this.cy - this.ry * 3.2, 0)[1]), gg = ctx.createLinearGradient(0, hor, 0, H + 200);   // suelo de tierra del páramo
+    gg.addColorStop(0, '#d8b98c'); gg.addColorStop(0.35, '#caa575'); gg.addColorStop(1, '#a9814f'); ctx.fillStyle = gg; ctx.fillRect(0, hor, W, H - hor + 400);
+    const hz = ctx.createLinearGradient(0, hor - 30, 0, hor + 40); hz.addColorStop(0, 'rgba(230,240,255,0)'); hz.addColorStop(0.5, 'rgba(235,225,210,0.55)'); hz.addColorStop(1, 'rgba(235,225,210,0)'); ctx.fillStyle = hz; ctx.fillRect(0, hor - 30, W, 70);   // calima del horizonte
+    for (let j = 0; j < 7; j++) { const yy = this.cy - this.ry * (3.4 - j * 0.42), a = this.proj(this.cx - 6000, yy, 0), b = this.proj(this.cx + 6000, yy, 0); if (a[1] < hor) continue; ctx.strokeStyle = 'rgba(150,110,70,0.18)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }   // surcos del terreno
+    void fe;
+  }
+  /** Peñasco del páramo en perspectiva (k = forma). */
+  boulder(ctx, b) {
+    const [x, y, s] = this.proj(b.x, b.y, 0); if (y < this.hor - 4) return; const w = b.s * s * 1.5, h = b.s * s * (0.9 + b.k * 0.7);
+    ctx.fillStyle = 'rgba(90,60,30,0.28)'; ctx.beginPath(); ctx.ellipse(x + w * 0.2, y + 2, w * 1.1, w * 0.22, 0, 0, 6.283); ctx.fill();
+    ctx.fillStyle = '#a07a52'; ctx.beginPath(); ctx.moveTo(x - w, y); ctx.lineTo(x - w * 0.8, y - h * 0.6); ctx.lineTo(x - w * 0.3, y - h); ctx.lineTo(x + w * 0.4, y - h * 0.9); ctx.lineTo(x + w * 0.95, y - h * 0.4); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7d5b3a'; ctx.beginPath(); ctx.moveTo(x + w * 0.1, y); ctx.lineTo(x + w * 0.15, y - h * 0.85); ctx.lineTo(x + w * 0.4, y - h * 0.9); ctx.lineTo(x + w * 0.95, y - h * 0.4); ctx.lineTo(x + w, y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c69d6f'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y - h * 0.6); ctx.lineTo(x - w * 0.3, y - h); ctx.lineTo(x + w * 0.1, y - h * 0.95); ctx.lineTo(x - w * 0.45, y - h * 0.62); ctx.closePath(); ctx.fill();
+  }
+  /** RING de los Juegos de Cell: losas blancas, borde con escalón y canto visible, grietas y cráteres del combate. */
+  drawPlatformCell(ctx) {
+    for (const b of this.boulders) if (b.y < this.cy) this.boulder(ctx, b);
+    const TH = 46;
+    { const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); void sh; ctx.fillStyle = 'rgba(80,55,30,0.35)'; ctx.beginPath(); for (let i = 0; i <= 64; i++) { const [x, y] = this.ring(i / 64 * 6.2832, 1.04, -TH); i ? ctx.lineTo(x, y + 6) : ctx.moveTo(x, y + 6); } ctx.closePath(); ctx.fill(); }   // sombra del ring en el suelo
+    ctx.fillStyle = '#b9b3a4'; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const [x, y] = this.ring(i / 48 * Math.PI, 1, 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 48; i >= 0; i--) { const [x, y] = this.ring(i / 48 * Math.PI, 1, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();   // canto
+    ctx.strokeStyle = 'rgba(90,82,66,0.55)'; ctx.lineWidth = 1.2; for (let i = 1; i < 26; i++) { const a = i / 26 * Math.PI, [x1, y1] = this.ring(a, 1, 0), [x2, y2] = this.ring(a, 1, -TH); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    ctx.fillStyle = 'rgba(60,50,35,0.22)'; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const [x, y] = this.ring(i / 48 * Math.PI, 1, -TH * 0.5); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 48; i >= 0; i--) { const [x, y] = this.ring(i / 48 * Math.PI, 1, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
+    const [, yFar] = this.ring(-Math.PI / 2, 1), [, yNear] = this.ring(Math.PI / 2, 1), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#d9d5c8'); g.addColorStop(1, '#f6f3ea');
+    this.path(ctx, 1, 0, 96); ctx.fillStyle = g; ctx.fill();
+    ctx.save(); this.path(ctx, 1, 0, 96); ctx.clip();
+    const TW = 128, TD = 92, quad = (x0, y0, x1, y1) => { const a = this.proj(x0, y0, 0), b = this.proj(x1, y0, 0), c = this.proj(x1, y1, 0), d = this.proj(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
+    for (let y = this.cy - this.ry, j = 0; y < this.cy + this.ry; y += TD, j++) for (let x = this.cx - this.rx, i = 0; x < this.cx + this.rx; x += TW, i++) {   // losas con tono propio y motas de piedra
+      const v = DB.Stage.n(i * 7 + j * 13, 3); quad(x + 3, y + 3, x + TW - 3, y + TD - 3); ctx.fillStyle = v > 0.5 ? `rgba(255,255,250,${(v - 0.5) * 0.35})` : `rgba(120,110,90,${(0.5 - v) * 0.22})`; ctx.fill();
+      for (let k = 0; k < 3; k++) { const mx = x + 14 + DB.Stage.n(i * 31 + j * 17 + k, 7) * (TW - 28), my = y + 10 + DB.Stage.n(i * 11 + j * 29 + k, 9) * (TD - 20), [sx, sy, s] = this.proj(mx, my, 0); ctx.fillStyle = 'rgba(110,100,82,0.28)'; ctx.fillRect(sx, sy, 3 * s, 1.6 * s); } }
+    ctx.strokeStyle = 'rgba(120,110,92,0.55)'; ctx.lineWidth = 1.4;   // juntas
+    for (let x = this.cx - this.rx; x <= this.cx + this.rx + 1; x += TW) { const [a, b] = this.proj(x, this.cy - this.ry, 0), [c, d] = this.proj(x, this.cy + this.ry, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    for (let y = this.cy - this.ry; y <= this.cy + this.ry + 1; y += TD) { const [a, b] = this.proj(this.cx - this.rx, y, 0), [c, d] = this.proj(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(95,85,68,0.6)'; ctx.lineWidth = 2; for (const k of this.cracks) { ctx.beginPath(); let x = k.x, y = k.y, a = k.a; let [px, py] = this.proj(x, y, 0); ctx.moveTo(px, py); for (let j = 0; j < 4; j++) { a += (DB.Stage.n(j, k.l) - 0.5) * 1.4; x += Math.cos(a) * k.l / 4; y += Math.sin(a) * k.l / 8; [px, py] = this.proj(x, y, 0); ctx.lineTo(px, py); } ctx.stroke(); }
+    const lg = ctx.createLinearGradient(0, yFar, 0, yNear); lg.addColorStop(0, 'rgba(60,70,90,0.18)'); lg.addColorStop(0.5, 'rgba(60,70,90,0)'); lg.addColorStop(1, 'rgba(255,250,230,0.1)'); ctx.fillStyle = lg; ctx.fillRect(0, yFar - 10, DB.Config.VIEW_W, yNear - yFar + 20);
+    ctx.restore();
+    ctx.lineWidth = 1; this.path(ctx, 1, 0, 96); for (let i = 96; i >= 0; i--) { const [x, y] = this.ring(i / 96 * 6.2832, 0.955, 0); ctx.lineTo(x, y); } ctx.fillStyle = 'rgba(150,140,118,0.35)'; ctx.fill('evenodd');   // escalón del borde
+    ctx.strokeStyle = 'rgba(255,255,250,0.8)'; ctx.lineWidth = 2; this.path(ctx, 1, 0, 96); ctx.stroke(); ctx.strokeStyle = 'rgba(110,100,80,0.5)'; ctx.lineWidth = 1.5; this.path(ctx, 0.955, 0, 96); ctx.stroke();
+    for (const c of this.craters) { const [x, y, s] = this.proj(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = c.r * s * 0.42 * k;
+      ctx.fillStyle = 'rgba(120,104,80,0.5)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(80,66,48,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,252,240,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
+    for (const c of this.scorch) { const [x, y, s] = this.proj(c.x, c.y, 0), a = Math.min(1, c.t * 6) * Math.max(0, 1 - c.t / 14), rx = c.r * s * 1.5, ry = c.r * s * 0.45;
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g2.addColorStop(0, `rgba(40,30,22,${0.5 * a})`); g2.addColorStop(1, 'rgba(60,44,30,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
+    for (const r of this.rocks) { const [x, y, s] = this.proj(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = '#c9c2b0'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); }
+    for (const L of this.lifts) { const [x, y, s] = this.proj(L.x, L.y, L.z), w = L.s * s; ctx.fillStyle = '#d9d2c0'; ctx.save(); ctx.translate(x, y); ctx.rotate(L.r); ctx.fillRect(-w / 2, -w / 2, w, w * 0.7); ctx.restore(); }
   }
   // ---------- CHOQUE DE RAYOS ----------
   /** Si los dos rayos se encuentran de frente, empieza el pulso: ambos quedan bloqueados y gana quien machaque más rápido. */
@@ -362,5 +462,17 @@ DB.ArenaPillar = class {
       const t = performance.now() / 1000, r = 20 + Math.sin(t * 3 + this.i) * 2, oy = top - 64 + Math.sin(t * 1.5 + this.i) * 6;   // esfera de energía flotante
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; const og = ctx.createRadialGradient(x, oy, 2, x, oy, r * 2.4); og.addColorStop(0, 'rgba(255,255,255,0.95)'); og.addColorStop(0.35, 'rgba(160,210,255,0.7)'); og.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, oy, r * 2.4, 0, 6.283); ctx.fill(); ctx.restore(); }
     const fade = ctx.createLinearGradient(0, y + 40, 0, base); fade.addColorStop(0, 'rgba(236,234,246,0)'); fade.addColorStop(1, 'rgba(236,234,246,1)'); ctx.fillStyle = fade; ctx.fillRect(x - w / 2 - 1, y + 40, w + 2, base - y - 40);   // la base se pierde en la bruma
+  }
+};
+
+/** Poste de esquina del ring de los Juegos de Cell: columna blanca con remate (billboard). */
+DB.CellPost = class {
+  constructor(x, y, side) { this.x = x; this.y = y; this.side = side; this.pillar = true; }
+  draw(ctx, camX) {
+    const x = this.x - camX, y = this.y, w = 30, h = 120, top = y - h;
+    ctx.fillStyle = 'rgba(70,55,40,0.3)'; ctx.beginPath(); ctx.ellipse(x + 10, y + 2, 34, 8, 0, 0, 6.283); ctx.fill();
+    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#a8a293'); g.addColorStop(0.35, '#fbf8ef'); g.addColorStop(1, '#9d9788'); ctx.fillStyle = g; ctx.fillRect(x - w / 2, top, w, h);
+    ctx.fillStyle = '#e8e3d6'; ctx.fillRect(x - w / 2 - 8, y - 14, w + 16, 14); ctx.fillRect(x - w / 2 - 6, top - 10, w + 12, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(x + w / 2 - 8, top, 8, h); ctx.fillStyle = '#d7d1c1'; ctx.beginPath(); ctx.moveTo(x - w / 2 - 6, top - 10); ctx.lineTo(x, top - 30); ctx.lineTo(x + w / 2 + 6, top - 10); ctx.closePath(); ctx.fill();
   }
 };

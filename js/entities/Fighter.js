@@ -71,7 +71,9 @@ DB.Fighter = class {
     this.anim.update(dt);
     if (this.alive && this.stats.kiRegen && this.state !== 'charge' && !(this.team === 'player' && this.form.kiDrain && !world.arena)) this.ki = Math.min(this.stats.maxKi, this.ki + this.stats.kiRegen * (this.pas.kiRegenMul || 1) * dt);
     if (this.alive && this.team === 'player' && this.form.kiDrain && !world.arena && this.state !== 'transform' && this.state !== 'powerup') {   // en el 1 VS 1 las formas no consumen Ki (solo se paga al transformarse)   // mantener una transformación consume Ki; al llegar a 0 se vuelve a la forma base
-      this.ki = Math.max(0, this.ki - this.form.kiDrain * dt); if (this.ki <= 0 && this.canRevert) this.revertForm(world, 'SIN KI: VUELVES A LA FORMA BASE');
+      this.ki = Math.max(0, this.ki - this.form.kiDrain * dt);
+      // sin Ki la forma aguanta 3 s más (aviso en pantalla); si en ese tiempo cargas Ki se mantiene; si no, bajas UNA forma (no de golpe a la base)
+      if (this.ki <= 0 && this.canRevert) { this.noKiT = (this.noKiT || 0) + dt; if (this.noKiT > 3) { this.noKiT = 0; this.revertStep(world); } else if (Math.floor(this.noKiT * 3) !== Math.floor((this.noKiT - dt) * 3)) world.notify(`¡SIN KI! CARGA KI (Q) O PIERDES LA FORMA ${Math.ceil(3 - this.noKiT)}`, this); } else this.noKiT = 0;
     }
     if (this.buff) { this.buff.t -= dt; this.auraT = 0.3; this.auraColor = this.buff.color; this.auraK = 1; if (this.buff.hpDrain) this.hp = Math.max(1, this.hp - this.buff.hpDrain * dt); if (this.buff.t <= 0) { this.buff = null; this.recalc(); } }
     if (this.flying && (!this.alive || this.state === 'knockdown' || this.state === 'dying')) { this.flying = false; this.vz = Math.min(this.vz, -200); this.fallFrom = this.z; }   // un derribo en el aire te estrella contra el suelo
@@ -347,6 +349,9 @@ DB.Fighter = class {
   // ---------- Transformación ----------
   /** ¿Puede volver a la forma base? (Kefla, Gogeta y Gohan Bestia no tienen forma base jugable) */
   get canRevert() { return this.formId !== 'base' && !!this.character.forms.base && !this.character.lockForm; }
+  /** Baja a la forma anterior de la cadena (la que lleva a la actual); si no hay, a la base. */
+  revertStep(world) { const F = this.character.forms; let prev = null; for (const k in F) if (F[k].next === this.formId || (this.character.finalChoice && this.character.finalChoice.includes(this.formId) && F[k].next && this.character.finalChoice.includes(F[k].next))) { prev = k; break; }
+    if (!prev || prev === this.formId) { this.revertForm(world, 'SIN KI: VUELVES A LA FORMA BASE'); return; } this.setForm(prev); world.effects.flash(0.4); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); world.notify('SIN KI: BAJAS A ' + (F[prev].name || '').replace(this.character.name + ' ', ''), this); if (this.state !== 'dying') this.toIdle(); this.ki = Math.max(this.ki, 4); }
   revertForm(world, msg) { this.setForm('base'); world.effects.flash(0.5); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); if (msg) world.notify(msg, this); if (this.state !== 'dying') this.toIdle(); }
   tryTransform(world) {
     const next = this.form.next;

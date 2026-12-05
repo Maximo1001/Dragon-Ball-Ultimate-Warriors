@@ -21,7 +21,8 @@ DB.World = class {
     this.wave = 0; this.waveT = 1.5; this.trainT = 0; this.pickups = []; this.boss = null;
     if (this.mode === 'training') this.spawnDummies();
     if (this.mode === 'versus') { if (opts.practice) this.practice = { dummy: 'quieto', infKi: true, maxDmg: 0, maxHits: 0, regenT: 0 };
-      this.oppId = opts.oppId; this.diff = DB.Settings.difficulty; this.arena = new DB.Arena3D(this); this.v = { round: 1, wins: [0, 0], timer: 99, phase: 'intro', t: 0, text: '' }; this.newRound(); }   // 1 contra 1: rondas, cuenta atrás y K.O.
+      this.oppId = opts.oppId; this.diff = DB.Settings.difficulty; const VS = DB.Settings.vs || {}; this.stageKey = VS.stage || 'tp'; this.vTime = opts.practice ? 99 : (VS.time || Infinity);
+      this.teams = !opts.practice && opts.teams ? Object.assign({ pi: 0, oi: 0 }, opts.teams) : null; this.arena = new DB.Arena3D(this); this.v = { round: 1, wins: [0, 0], timer: 99, phase: 'intro', t: 0, text: '' }; this.newRound(); }   // 1 contra 1: rondas, cuenta atrás y K.O.
   }
   // ===== MODO 1 VS 1 (arena fija de una pantalla, una sola línea de combate, al mejor de 3 rondas, 99 s) =====
   /** (Re)crea a los dos luchadores en sus posiciones de inicio. Cada ronda empieza de cero (forma base, vida y Ki completos). */
@@ -32,14 +33,21 @@ DB.World = class {
   newRound() { this.koFocus = null;
     const A = this.arena, lane = this.lane = A.cy, d = this.diff; A.clash = null; A.craters = []; this.msgRO = null; this.vClashText = null;
     this.fighters = []; for (const q of this.projectiles) q.on = false; for (const b of this.beams) b.on = false; this.genki.on = false; this.effects.flash(0.4);
+    const T = this.teams; if (T) { this.charId = T.p[T.pi]; this.loadout = (T.lo && T.lo[T.pi]) || {}; this.oppId = T.o[T.oi]; }
     this.player = new DB.Player(this.charId, A.cx - 230, lane + 30, this.loadout); this.fighters.push(this.player);
     const ci = DB.Characters[this.charId].intro; if (ci) this.player.setForm(ci.to);
     this.opp = this.spawnEnemy(this.oppId, A.cx + 230, lane - 30, null, { ai: 'duelist', boss: false, hpMul: [1.6, 2.05, 2.4][d], dmgMul: [0.6, 0.8, 1.0][d] });
     const oi = DB.Characters[this.oppId].intro; if (oi) this.opp.setForm(oi.to);
     this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
-    this.inputLock = false; this.v.timer = 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
+    this.inputLock = false; this.v.timer = this.vTime || 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
     if (this.practice) { this.v.phase = 'fight'; this.v.t = 2; this.opp.immortal = true; this.player.immortal = true; this.player.ki = this.player.stats.maxKi; }
+  }
+  /** POR EQUIPOS: entra el siguiente guerrero del bando que ha perdido; el que ganó sigue con su vida (recupera un 25 %), su Ki (+25) y su forma. */
+  nextBout(w) {
+    const keep = w === 0 ? this.player : w === 1 ? this.opp : null, st = keep && { hp: keep.hp, ki: keep.ki, form: keep.formId };
+    this.newRound(); this.v.text = '¡RELEVO!';
+    if (keep) { const f = w === 0 ? this.player : this.opp; if (st.form && f.character.forms[st.form]) f.setForm(st.form); f.hp = Math.min(f.stats.maxHp, st.hp + f.stats.maxHp * 0.25); f.ki = Math.min(f.stats.maxKi, st.ki + 25); }
   }
   updateVersus(dtReal) {
     const v = this.v, p = this.player, o = this.opp, lane = this.lane; v.t += dtReal; this.time += dtReal;
@@ -52,7 +60,7 @@ DB.World = class {
       if (Math.abs(p.x - o.x) < 46 && Math.abs(p.y - o.y) < 30) { const s = (p.x >= o.x ? 1 : -1) * 90 * dt; p.x += s; o.x -= s; }   // no se atraviesan
       this.arena.checkClash();
     };
-    if (v.phase === 'intro') { v.text = v.t < 1.4 ? `ROUND ${v.round}` : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
+    if (v.phase === 'intro') { v.text = v.t < 1.4 ? (this.teams ? `COMBATE ${v.round}` : `ROUND ${v.round}`) : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
     else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo
       const P = this.practice; step(); v.timer = 99; v.text = '';
       if (P.infKi) p.ki = p.stats.maxKi;
@@ -77,7 +85,9 @@ DB.World = class {
       }
     } else if (v.phase === 'ko') {
       step(); if (v.t > 1.2 && v.winner >= 0) { const wf = v.winner === 0 ? p : o; if (wf.alive && (wf.state === 'idle' || wf.state === 'walk') && wf.form.anims.taunt && wf.animName !== 'taunt') { wf.setState('idle'); wf.play('taunt', true); } } if (v.t > 1.1 && v.winner >= 0) v.text = v.perfect ? '¡PERFECTO!' : (v.winner === 0 ? '¡GANAS LA RONDA!' : 'RONDA PARA EL RIVAL');
-      if (v.t > 3.2) { if (v.wins[0] >= 2 || v.wins[1] >= 2) { this.vWin = v.wins[0] >= 2; this.finished = true; v.phase = 'end'; } else { v.round++; this.newRound(); } }
+      if (v.t > 3.2) { const T = this.teams;
+        if (T) { if (v.winner !== 0) T.pi++; if (v.winner !== 1) T.oi++; if (T.pi >= T.p.length || T.oi >= T.o.length) { this.vWin = T.oi >= T.o.length && T.pi < T.p.length; this.finished = true; v.phase = 'end'; } else { v.round++; this.nextBout(v.winner); } }
+        else if (v.wins[0] >= 2 || v.wins[1] >= 2) { this.vWin = v.wins[0] >= 2; this.finished = true; v.phase = 'end'; } else { v.round++; this.newRound(); } }
     }
     this.effects.update(dt); this.camera.follow(this.player, dt); this.arena.update(dt); if (this.msg && (this.msg.t -= dt) <= 0) this.msg = null;
   }

@@ -15,7 +15,7 @@ DB.GenkiBall = class {
     if (hit || this.travel > this.sk.range) { this.on = false; world.combat.aoe(o, this.x, this.sk); }
   }
   draw(ctx, camX) {
-    if (this.owner && ((this.owner.world0 && this.owner.world0.arena) || DB.isZL3(this.owner)) && DB.KiFx) { const R = Math.min(this.thrown ? 95 : 90, 22 + this.t * 42) * (this.sk.ballSize || 1); const zk = DB.GenkiBall_SPH[this.sk.id], z = zk && DB.ZFX && DB.ZFX[zk], c = DB.KiFx.colorFor(this.sk, this.owner), x = this.x - camX, y = this.y - this.z;
+    if (this.owner && DB.KiFx) { const R = Math.min(this.thrown ? 95 : 90, 22 + this.t * 42) * (this.sk.ballSize || 1); const zk = DB.GenkiBall_SPH[this.sk.id] || DB.GenkiBall_HUE[DB.Effects.prototype.hue(DB.KiFx.colorFor(this.sk, this.owner))], z = zk && DB.ZFX && DB.ZFX[zk], c = DB.KiFx.colorFor(this.sk, this.owner), x = this.x - camX, y = this.y - this.z;
       if (z && DB.Assets.frame('zfx', z.a)) {   // 1 VS 1: esfera gigante dibujada a mano (Z Legends 3) con nuestro resplandor alrededor
         const g = ctx.createRadialGradient(x, y, R * 0.6, x, y, R * 2.1); g.addColorStop(0, `rgba(${c},0.55)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2.1, 0, 6.283); ctx.fill();
         const fr = z.a + Math.floor(this.t * z.fps) % z.n; DB.drawFrame(ctx, 'zfx', fr, x, y, 1, { scale: 3 * (2.15 * R) / (z.w * 3.1) }); return; }
@@ -31,3 +31,5 @@ DB.GenkiBall = class {
 
 /* Esferas de Z Legends 3 para el 1 VS 1 (clave de DB.ZFX por técnica). Solo las que son esa misma esfera. */
 DB.GenkiBall_SPH = { genkidama: 'sphGoku', deathBall: 'sphDeath', freezaBall: 'sphDeath', destructionSphere: 'sphBills', moroSphere: 'sphMoro', revengeBall: 'sphRevenge' };
+/** Las demás esferas gigantes: la Genkidama de Z Legends 3 recoloreada según la familia de color de su Ki (nunca la esfera dibujada por código). */
+DB.GenkiBall_HUE = { b: 'sphGoku', w: 'sphSilver', p: 'sphPink', g: 'sphGreen', r: 'sphRed', o: 'sphGold', y: 'sphGold', v: 'sphViolet' };
