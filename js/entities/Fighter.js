@@ -79,8 +79,8 @@ DB.Fighter = class {
     if (!this.flying && (this.z > 0 || this.vz !== 0)) {                       // gravedad (salto o golpe que levanta)
       this.vz -= 1700 * dt; this.z += this.vz * dt;
       if (this.z <= 0) { const hard = (this.fallFrom || 0) > 110 && this.state === 'knockdown'; this.z = 0; this.vz = 0; this.fallFrom = 0;
-        if (hard) { world.effects.dust(this.x, this.y); world.effects.dust(this.x + 24, this.y); world.effects.shockwave(this.x, this.y, 90, '240,220,180'); world.cameraShake(7); DB.Audio.play('bigBoom'); }   // ¡estrellado contra el suelo!
-        if (this.state === 'jump' || this.state === 'jumpAttack') { world.effects.dust(this.x, this.y); this.toIdle(); } }
+        if (hard) { world.effects.ground('rocks', this.x, this.y, 1); world.effects.ground('stone', this.x - 10, this.y, -1, 0.55); world.effects.ground('landDust', this.x, this.y, 1); world.effects.ground('landDust', this.x, this.y, -1); world.effects.shockwave(this.x, this.y, 90, '240,220,180'); world.cameraShake(7); DB.Audio.play('bigBoom'); }   // ¡estrellado contra el suelo!
+        if (this.state === 'jump' || this.state === 'jumpAttack') { world.effects.ground('landDust', this.x, this.y, 1, 0.8); world.effects.ground('landDust', this.x, this.y, -1, 0.8); this.toIdle(); } }
     }
     if (this.grabbedBy) {   // agarrado: sigue al que agarra; BLOQUEO + ATAQUE a tiempo = ESCAPE
       const g = this.grabbedBy; if (!g.alive || g.state !== 'grab') this.grabbedBy = null;
@@ -133,7 +133,7 @@ DB.Fighter = class {
     if (it.heavy && this.heavyAttack(world)) return;
     if (it.grab && this.tryGrab(world)) return;
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return; }
-    if (it.jump && ch.jump) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); return; }
+    if (it.jump && ch.jump) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); if (this.world0 && this.z <= 0) this.world0.effects.ground('jumpDust', this.x, this.y, this.facing, 0.8); return; }
     for (const slot of ['skill', 'special', 'special2', 'ultimate']) if (it[slot] && this.startSkill(slot, world)) return;
     if (it.guard && this.form.anims.guard) { this.setState('guard'); this.play('guard', true); return; }
     if (it.charge && this.stats.maxKi > 0) { this.setState('charge'); this.play('charge', true); return; }
@@ -163,7 +163,7 @@ DB.Fighter = class {
     const it = this.intent, d = this.character.dash; this.dashDir = it.mx ? Math.sign(it.mx) : this.facing; if (it.mx) this.facing = this.dashDir;
     this.dashMy = it.my; this.dashVz = 0;
     if (this.flying && this.world0) { const foe = this.world0.player === this ? this.world0.opp : this.world0.player; if (foe) { if (!it.mx) { this.dashDir = foe.x >= this.x ? 1 : -1; this.facing = this.dashDir; } this.dashVz = Math.max(-700, Math.min(700, (foe.z - this.z) / d.duration)); this.dashMy = 0; } }   // en el aire la esquiva es una ACOMETIDA hacia el rival
-    this.setState('dash'); this.play(this.form.anims.dash ? 'dash' : 'walk', true); this.invuln = Math.max(this.invuln, d.invuln); this.dashCd = d.cooldown; this.ghostT = 0; DB.Audio.play('swing');
+    this.setState('dash'); this.play(this.form.anims.dash ? 'dash' : 'walk', true); this.invuln = Math.max(this.invuln, d.invuln); this.dashCd = d.cooldown; this.ghostT = 0; DB.Audio.play('swing'); if (!this.flying && this.z <= 0 && this.world0) this.world0.effects.ground('dashDust', this.x - this.dashDir * 30, this.y, this.dashDir, 0.7);
   }
   updateDash(dt, world) {
     const d = this.character.dash; this.world0 = world; if (this.flying) this.z = Math.max(1, this.z + (this.dashVz || 0) * dt); this.x += this.dashDir * d.speed * (world && world.arena ? (this.flying ? 1.9 : 1.3) : 1) * dt; this.y += (this.dashMy || 0) * d.speed * (world && world.arena ? 0.85 : 0.35) * dt;   // en la arena 3D la esquiva lateral es real
@@ -176,7 +176,7 @@ DB.Fighter = class {
     const it = this.intent, ch = this.character;
     if (world.arena && (it.jump || this.launchBuf > 0) && !this.flying && this.state === 'attack' && !(this.currentAttack && this.currentAttack.launch)) { this.launchBuf = 0; this.launcher(world); return true; }   // combo + SALTO = LANZADOR
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return true; }
-    if (it.jump && ch.jump && !this.flying) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); return true; }
+    if (it.jump && ch.jump && !this.flying) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); if (this.world0 && this.z <= 0) this.world0.effects.ground('jumpDust', this.x, this.y, this.facing, 0.8); return true; }
     for (const slot of ['skill', 'special', 'special2', 'ultimate']) if (it[slot] && this.startSkill(slot, world)) return true;
     return false;
   }

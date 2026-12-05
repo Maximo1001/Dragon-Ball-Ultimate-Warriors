@@ -80,10 +80,8 @@
 })();
 /* SUSTITUCIONES: formas que ahora usan los sprites de Z Legends 3 (más detallados y, sobre todo, con muchas más animaciones).
    - Completas (otro dibujo distinto al nuestro): Goku base, Kaio-ken, Super Saiyan y Blue; Vegeta base; Raditz; Bardock (base y SSJ); Androides 17 y 18.
-   - Solo el movimiento básico (andar, golpes, daño, guardia, carga...) en las que ya eran del mismo dibujo pero con pocos fotogramas:
-     Hit, Kid Buu, Cell Perfecto, Bills, Moro, Kefla, Gogeta Blue, Vegetto Blue, Goku Ultra Instinto, Vegeta Ultra Ego y Gohan Bestia.
-   - Goku Black Rosé: completa (el nuestro era más pequeño y peor dibujado).
-     Sus técnicas siguen con los fotogramas de antes (mismo dibujo y misma altura).
+   - También completas (movimiento Y poses de técnicas, para que no se mezclen dos dibujos): Hit, Kid Buu, Cell Perfecto (con su entrada),
+     Bills, Moro, Kefla, Gogeta Blue, Vegetto Blue, Goku Ultra Instinto (con su despertar), Vegeta Ultra Ego, Gohan Bestia, Goku Black Rosé y Broly Legendario (con su estallido de transformación).
    Las animaciones que no trae el set nuevo se quedan con las del set antiguo. Fuera del 1 VS 1 las técnicas siguen con sus efectos. */
 (function () {
   const C = DB.Characters, ZA = DB.ZL3_ANIMS || {};
@@ -97,7 +95,7 @@
   for (const [id, f, set] of [['raditz', 'base', 'raditz_z'], ['bardock', 'base', 'bardock_z'], ['bardock', 'ssj', 'bardock_ssj_z'], ['a17', 'base', 'a17_z'], ['a18', 'base', 'a18_z'],
     ['goku', 'base', 'goku_z'], ['goku', 'kaioken', 'goku_z'], ['goku', 'ssj1', 'goku_ssj_z'], ['goku', 'blue', 'goku_blue_z'], ['vegeta', 'base', 'vegeta_z'],
     ['hit', 'base', 'hit_z'], ['kidbuu', 'base', 'kidbuu_z'], ['cell', 'perfect', 'cell3_z'], ['bills', 'base', 'bills_z'], ['moro', 'base', 'moro_z'], ['kefla', 'ssj', 'kefla_z'],
-    ['gogeta', 'blue', 'gogeta_z'], ['vegito', 'blue', 'vegito_blue_z'], ['goku', 'ui', 'goku_ui_z'], ['vegeta', 'ue', 'ue_z'], ['gohan', 'beast', 'beast_z'], ['gokublack', 'rose', 'rose_z']]) swap(id, f, set);
+    ['gogeta', 'blue', 'gogeta_z'], ['vegito', 'blue', 'vegito_blue_z'], ['goku', 'ui', 'goku_ui_z'], ['vegeta', 'ue', 'ue_z'], ['gohan', 'beast', 'beast_z'], ['gokublack', 'rose', 'rose_z'], ['broly', 'lssj', 'broly_lssj_z']]) swap(id, f, set);
   // Kaio-ken con los sprites del Goku base: aura roja, su carga y su embestida propias y su animación de transformarse
   const K = C.goku.forms.kaioken.anims, Z = 'goku_z';
   K.charge = Object.assign(conv(Z, 'kk_charge'), { set: Z }); K.taunt = K.charge; K.comet = Object.assign(conv(Z, 'kk_comet'), { set: Z }); K.transformIn = Object.assign(conv(Z, 'kk_tf'), { set: Z });

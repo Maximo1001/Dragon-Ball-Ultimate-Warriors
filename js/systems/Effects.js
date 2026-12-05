@@ -29,7 +29,10 @@ DB.Effects = class {
   /** SOLO 1 VS 1 — explosión de Ki procedural: esfera que se expande con borde difuso, onda, rayos de luz y chispas del color de la técnica. */
   /** Efecto en sprite de Z Legends 3 (DB.ZFX, set 'zfx'): k = clave de la tabla, sc = tamaño (1 = el del original a nuestra escala). */
   zfx(k, x, y, sc, face) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return false;
-    let live = 0; for (const q of this.sprites) if (q.set === 'zfx') { live++; if (q.t < 0.14 && Math.abs(q.x - x) < 70 && Math.abs(q.y - y) < 70) return true; } if (live >= 6) return true; /* sin amontonar: los rayos piden explosión cada poco */ const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * sc, face: face || 1 }); return true; }
+    let live = 0; for (const q of this.sprites) if (q.set === 'zfx' && !q.g) { live++; if (q.t < 0.14 && Math.abs(q.x - x) < 70 && Math.abs(q.y - y) < 70) return true; } if (live >= 6) return true; /* sin amontonar: los rayos piden explosión cada poco */ const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * sc, face: face || 1 }); return true; }
+  /** Polvo / rocas de Z Legends 3 a ras de suelo (saltos, caídas, esquivas, golpes contra el suelo). No cuentan en el tope de zfx. */
+  ground(k, x, y, face, sc) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return; let n = 0; for (const q of this.sprites) if (q.g) n++; if (n >= 8) return;
+    const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * (sc || 1), face: face || 1 }); this.sprites[this.sprites.length - 1].g = true; }
   /** Familia de color de un "r,g,b": b azul · v violeta · p rosa · r rojo · o naranja · y amarillo · g verde · w blanco */
   hue(c) { const [r, g, b] = String(c || '255,255,255').split(',').map(Number), mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return 'w';
     let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h = (h * 60 + 360) % 360;

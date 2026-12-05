@@ -33,7 +33,7 @@ Combos del 1 VS 1: `J J + K` lanzador → `J J J` en el aire · `J J + H` = rema
 En móvil aparecen controles táctiles automáticamente (juega en horizontal).
 
 ## Créditos
-Primeros planos de las definitivas, efectos de explosión y los sprites de los luchadores importados (Raditz, Bardock SSJ, Androides 17 y 18, Jiren, Freezer, Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu, Nappa, Ginyu, Ten Shin Han, Super Baby 2 y Vegeta Super Saiyan): pixel art de *Z Legends 3* (Geneildo Santos), tomado del fangame [Dragonball Ultimate Survivor](https://github.com/javier132006/dragonball-ultimate-survivor) de javier132006.
+Primeros planos de las definitivas, efectos de explosión y los sprites de los luchadores importados (Raditz, Bardock SSJ, Androides 17 y 18, Jiren, Freezer, Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu, Nappa, Ginyu, Ten Shin Han, Super Baby 2, Vegeta Super Saiyan y las formas sustituidas: Goku base/Kaio-ken/SSJ/Blue/Ultra Instinto, Vegeta base y Ultra Ego, Bardock, Hit, Kid Buu, Cell Perfecto, Bills, Moro, Kefla, Gogeta y Vegetto Blue, Gohan Bestia, Goku Black Rosé y Broly Legendario; además el polvo, las rocas y las ondas de impacto): pixel art de *Z Legends 3* (Geneildo Santos), tomado del fangame [Dragonball Ultimate Survivor](https://github.com/javier132006/dragonball-ultimate-survivor) de javier132006.
 
 ## Publicación
 GitHub Pages publica automáticamente (`.github/workflows/pages.yml`) la versión generada con `tools/build_single.py --atlas-dir`: todos los sprites van empaquetados en ~50 hojas (atlas) en lugar de miles de imágenes sueltas, así la página carga rápido y sin errores. Para el artefacto se genera la misma versión con las hojas incrustadas en un solo archivo.
