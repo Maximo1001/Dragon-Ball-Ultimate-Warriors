@@ -31,7 +31,7 @@ DB.Effects = class {
   zfx(k, x, y, sc, face) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return false;
     let live = 0; for (const q of this.sprites) if (q.set === 'zfx' && !q.g) { live++; if (q.t < 0.14 && Math.abs(q.x - x) < 70 && Math.abs(q.y - y) < 70) return true; } if (live >= 6) return true; /* sin amontonar: los rayos piden explosión cada poco */ const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * sc, face: face || 1 }); return true; }
   /** Polvo / rocas de Z Legends 3 a ras de suelo (saltos, caídas, esquivas, golpes contra el suelo). No cuentan en el tope de zfx. */
-  ground(k, x, y, face, sc) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return; let n = 0; for (const q of this.sprites) if (q.g) n++; if (n >= 8) return;
+  ground(k, x, y, face, sc) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return; let n = 0; for (const q of this.sprites) if (q.g) n++; if (n >= 12) return;
     const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * (sc || 1), face: face || 1 }); this.sprites[this.sprites.length - 1].g = true; }
   /** Familia de color de un "r,g,b": b azul · v violeta · p rosa · r rojo · o naranja · y amarillo · g verde · w blanco */
   hue(c) { const [r, g, b] = String(c || '255,255,255').split(',').map(Number), mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return 'w';

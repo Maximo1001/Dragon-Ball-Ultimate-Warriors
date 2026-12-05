@@ -65,6 +65,7 @@ DB.Passives = {
     perfect: { name: 'REGENERACIÓN PERFECTA', desc: 'Regenera vida (1,5%/s) y +10% de daño.', regen: 0.015, dmgMul: 1.1 }
   },
   a16: { base: { name: 'BLINDAJE', desc: 'Recibe un 20% menos de daño y no se inmuta con golpes flojos.', defMul: 0.8, armor: 12 } },
+  brolys: { base: { name: 'IRA DESATADA', desc: 'Superarmadura y su furia crece con cada golpe recibido.', armor: 14, rage: true } },
   jiren: { base: { name: 'FUERZA ABSOLUTA', desc: 'Recibe un 15% menos de daño.', defMul: 0.85 } },
   freezer: { base: { name: 'EMPERADOR DEL UNIVERSO', desc: 'Sus técnicas de Ki cuestan un 15% menos.', costMul: 0.85 }, black: { name: 'PODER OSCURO', desc: '+15% de daño y sus técnicas cuestan un 15% menos.', dmgMul: 1.15, costMul: 0.85 } },
   trunks: { base: { name: 'ESPADACHÍN', desc: 'Pega un 10% más fuerte.', dmgMul: 1.1 } },

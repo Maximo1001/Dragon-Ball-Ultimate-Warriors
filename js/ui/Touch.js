@@ -8,21 +8,21 @@ DB.Touch = {
   // DERECHA = ATAQUE grande abajo, y las 4 técnicas en ARCO sobre él; salto, bloqueo y esquiva a su alrededor.
   // Disposición COMPACTA y anclada a las esquinas (se adapta al ancho real de la pantalla). Los botones se colocan en ARCO alrededor del ATAQUE:
   // a = ángulo (grados) y d = distancia al centro del botón de ataque. side 'L' = columna izquierda (Ki / forma).
-  // Anillo interior (d 92): golpe fuerte, agarre, esquiva, bloqueo y salto. Anillo exterior (d 160): las 4 técnicas. Separación mínima entre botones ≥ 7 px.
-  layout: [
-    { id: 'attack', code: 'KeyJ', r: 40, label: 'J' },
-    { id: 'heavy', code: 'KeyH', r: 23, label: 'H', a: 158, d: 92 }, { id: 'grab', code: 'KeyG', r: 23, label: 'G', a: 193, d: 92 },
-    { id: 'dash', code: 'ShiftLeft', r: 23, label: '»', a: 228, d: 92 }, { id: 'guard', code: 'KeyL', r: 23, label: 'L', a: 263, d: 92 },
-    { id: 'jump', code: 'KeyK', r: 23, label: 'K', a: 298, d: 92 },
-    { id: 'skill', code: 'KeyU', r: 25, label: 'U', slot: 'skill', a: 188, d: 162 }, { id: 'special', code: 'KeyI', r: 25, label: 'I', slot: 'special', a: 214, d: 162 },
-    { id: 'special2', code: 'KeyO', r: 25, label: 'O', slot: 'special2', a: 240, d: 162 }, { id: 'ultimate', code: 'Space', r: 28, label: '★', slot: 'ultimate', a: 268, d: 162 },
-    { id: 'charge', code: 'KeyQ', r: 24, label: 'Ki', side: 'L', x: 40, y: 168 }, { id: 'transform', code: 'KeyE', r: 24, label: '⚡', side: 'L', x: 98, y: 168 },
-    { id: 'pause', code: 'Escape', r: 15, label: 'II', side: 'C', y: 522 }
+  // Anillo interior (d 110): golpe fuerte, agarre, esquiva, bloqueo y salto. Anillo exterior (d 188): las 4 técnicas. Separación mínima entre botones ≥ 7 px.
+  layout: [   // tamaños pensados para el pulgar en un móvil apaisado (radio lógico ≥ 30 ≈ 44 px reales o más)
+    { id: 'attack', code: 'KeyJ', r: 48, label: 'J' },
+    { id: 'heavy', code: 'KeyH', r: 30, label: 'H', a: 150, d: 110 }, { id: 'grab', code: 'KeyG', r: 30, label: 'G', a: 186, d: 110 },
+    { id: 'dash', code: 'ShiftLeft', r: 30, label: '»', a: 222, d: 110 }, { id: 'guard', code: 'KeyL', r: 30, label: 'L', a: 258, d: 110 },
+    { id: 'jump', code: 'KeyK', r: 30, label: 'K', a: 294, d: 110 },
+    { id: 'skill', code: 'KeyU', r: 32, label: 'U', slot: 'skill', a: 186, d: 188 }, { id: 'special', code: 'KeyI', r: 32, label: 'I', slot: 'special', a: 212, d: 188 },
+    { id: 'special2', code: 'KeyO', r: 32, label: 'O', slot: 'special2', a: 238, d: 188 }, { id: 'ultimate', code: 'Space', r: 35, label: '★', slot: 'ultimate', a: 266, d: 188 },
+    { id: 'charge', code: 'KeyQ', r: 32, label: 'Ki', side: 'L', x: 46, y: 176 }, { id: 'transform', code: 'KeyE', r: 32, label: '⚡', side: 'L', x: 120, y: 176 },
+    { id: 'pause', code: 'Escape', r: 20, label: 'II', side: 'C', y: 516 }
   ],
   buttons: [],
   /** Recalcula las posiciones según el ancho lógico actual (pantallas panorámicas, móviles...). */
   place() {
-    const W = DB.Config.VIEW_W, cx = W - 100, cy = 442; if (this._pw === W) return; this._pw = W;
+    const W = DB.Config.VIEW_W, cx = W - 96, cy = 438; if (this._pw === W) return; this._pw = W;
     this.buttons = this.layout.map(b => { const o = Object.assign({}, b);
       if (b.side === 'L') { o.x = b.x; o.y = b.y; } else if (b.side === 'C') { o.x = W / 2; o.y = b.y; }
       else if (b.a != null) { const r = b.a * Math.PI / 180; o.x = Math.round(cx + Math.cos(r) * b.d); o.y = Math.round(cy + Math.sin(r) * b.d); }
@@ -52,7 +52,7 @@ DB.Touch = {
   move(id, x, y) {
     const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true;
     if (this.stick && this.stick.id === id) {
-      const s = this.stick, dx = x - s.cx, dy = y - s.cy, d = Math.hypot(dx, dy), max = 62, k = d > max ? max / d : 1; s.dx = dx * k; s.dy = dy * k;
+      const s = this.stick, dx = x - s.cx, dy = y - s.cy, d = Math.hypot(dx, dy), max = 70, k = d > max ? max / d : 1; s.dx = dx * k; s.dy = dy * k;
       this.setKey('KeyD', s.dx > 18); this.setKey('KeyA', s.dx < -18); this.setKey('KeyS', s.dy > 18); this.setKey('KeyW', s.dy < -18);
     }
   },
@@ -67,8 +67,8 @@ DB.Touch = {
   draw(ctx, world) {
     if (!this.inGame() || !this.visible() || !world) return; this.place(); const p = world.player; ctx.save(); ctx.translate(-DB.Config.OX, 0);
     const ring = (x, y, r, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke(); };
-    if (this.stick) { const s = this.stick; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(s.cx, s.cy, 56, 0, 6.283); ctx.fill(); ring(s.cx, s.cy, 56, 2, 'rgba(255,255,255,0.35)'); ctx.fillStyle = 'rgba(140,200,255,0.65)'; ctx.beginPath(); ctx.arc(s.cx + s.dx, s.cy + s.dy, 22, 0, 6.283); ctx.fill(); ring(s.cx + s.dx, s.cy + s.dy, 22, 2, 'rgba(255,255,255,0.7)'); }
-    else { ctx.globalAlpha = 0.5; ring(92, 440, 46, 2, 'rgba(255,255,255,0.22)'); ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(92, 440); ctx.rotate(i * Math.PI / 2); ctx.beginPath(); ctx.moveTo(34, 0); ctx.lineTo(26, -6); ctx.lineTo(26, 6); ctx.fill(); ctx.restore(); } ctx.globalAlpha = 1; }
+    if (this.stick) { const s = this.stick; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(s.cx, s.cy, 66, 0, 6.283); ctx.fill(); ring(s.cx, s.cy, 66, 2, 'rgba(255,255,255,0.35)'); ctx.fillStyle = 'rgba(140,200,255,0.65)'; ctx.beginPath(); ctx.arc(s.cx + s.dx, s.cy + s.dy, 28, 0, 6.283); ctx.fill(); ring(s.cx + s.dx, s.cy + s.dy, 28, 2, 'rgba(255,255,255,0.7)'); }
+    else { ctx.globalAlpha = 0.5; ring(100, 436, 56, 2, 'rgba(255,255,255,0.22)'); ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(100, 436); ctx.rotate(i * Math.PI / 2); ctx.beginPath(); ctx.moveTo(42, 0); ctx.lineTo(33, -7); ctx.lineTo(33, 7); ctx.fill(); ctx.restore(); } ctx.globalAlpha = 1; }
     for (const b of this.buttons) {
       let cost = 0, ok = true, sk = null;
       if (b.slot) { sk = p.skillFor(b.slot); cost = sk ? Math.round(sk.cost * (p.sparkT > 0 ? 0.5 : 1)) : 0; ok = !!sk && p.skillAvailable(sk) && p.ki >= cost; }

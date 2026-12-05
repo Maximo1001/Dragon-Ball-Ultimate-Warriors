@@ -9,7 +9,7 @@ DB.KiFx_CANON = {
   kamehameha: '70,160,255', kameQuick: '70,160,255', instantKame: '70,160,255', superKame: '60,150,255', blueKame: '70,170,255', blueSuper: '60,160,255', godKame: '80,170,255', godSuperKame: '80,160,255',
   uiKame: '170,215,255', beastKame: '120,190,255', beastFinal: '150,210,255', kaiokenKame: '90,150,255', vegitoWave: '70,160,255', vegitoFinal: '70,160,255', vegitoWaveS: '70,160,255', vegitoFinalS: '70,160,255',
   vegitoWave2: '70,160,255', vegitoFinal2: '70,160,255', vegitoWaveB: '70,170,255', vegitoFinalB: '70,170,255', cellKame: '70,160,255', perfectKame: '70,160,255', solarKame: '80,170,255', ggBigBang: '90,180,255', ggWave: '90,180,255',
-  gueKame: '190,80,255', vueKame: '180,90,255', vueEgoKame: '190,80,255', ruiKame: '230,50,140', jirenFlick: '255,90,60', powerImpact: '255,110,50', magnetron: '255,80,40', freezaBeam: '255,80,200', freezaBall: '255,90,50', trunksGalick: '170,90,255', gohan2Blast: '255,220,90', fatherSonKame: '90,180,255', gohanfBlast: '255,215,90', superMasenko: '255,220,80', gohanfKame: '90,170,255', gogeta4Blast: '120,200,255', ubbKame: '80,180,255', x100Kame: '70,170,255', janembaBlast: '220,90,255', savageSkewer: '200,80,255', needleShower: '140,255,120', zamasuBlast: '255,120,220', divineWrath: '255,170,60', lightningAbs: '255,120,220', nappaBlast: '255,220,90', breakCannon: '255,210,90', ginyuBlast: '190,110,255', ginyuWave: '190,100,255', bodyChange: '255,220,120', dodonpa: '255,220,90', kikoho: '255,220,90', shinKikoho: '255,215,80', babyBlast: '255,200,90', fullPowerWave: '255,210,80', revengeBall: '200,90,255', trunksFlash: '255,225,90', freezaBarrage: '255,90,210', deathSaucer: '255,80,190', ssj3Kame: '70,160,255', ssj3SuperKame: '60,150,255', vgodGalick: '170,80,255', vgodFlash: '255,225,70', vgodBigBang: '120,190,255', dragonFist: '255,205,60',
+  gueKame: '190,80,255', vueKame: '180,90,255', vueEgoKame: '190,80,255', ruiKame: '230,50,140', brolySBlast: '150,255,60', meteorShower: '150,255,60', gigaImpact: '150,255,60', jirenFlick: '255,90,60', powerImpact: '255,110,50', magnetron: '255,80,40', freezaBeam: '255,80,200', freezaBall: '255,90,50', trunksGalick: '170,90,255', gohan2Blast: '255,220,90', fatherSonKame: '90,180,255', gohanfBlast: '255,215,90', superMasenko: '255,220,80', gohanfKame: '90,170,255', gogeta4Blast: '120,200,255', ubbKame: '80,180,255', x100Kame: '70,170,255', janembaBlast: '220,90,255', savageSkewer: '200,80,255', needleShower: '140,255,120', zamasuBlast: '255,120,220', divineWrath: '255,170,60', lightningAbs: '255,120,220', nappaBlast: '255,220,90', breakCannon: '255,210,90', ginyuBlast: '190,110,255', ginyuWave: '190,100,255', bodyChange: '255,220,120', dodonpa: '255,220,90', kikoho: '255,220,90', shinKikoho: '255,215,80', babyBlast: '255,200,90', fullPowerWave: '255,210,80', revengeBall: '200,90,255', trunksFlash: '255,225,90', freezaBarrage: '255,90,210', deathSaucer: '255,80,190', ssj3Kame: '70,160,255', ssj3SuperKame: '60,150,255', vgodGalick: '170,80,255', vgodFlash: '255,225,70', vgodBigBang: '120,190,255', dragonFist: '255,205,60',
   galick: '160,80,255', galickMax: '160,80,255', galickBlue: '150,90,255', ueGalick: '200,70,255', finalFlash: '255,225,70', ueFlash: '255,210,90',
   makankosappo: '255,230,110', orangeCannon: '255,200,90', piccoloWave: '240,230,120', orangeWave: '255,150,50', buuBeam: '255,110,190', zamBeam: '255,100,180', moroWave: '160,90,230',
   calamityBlaster: '220,90,170', keflaBeam: '140,255,90', doubleSunday: '190,90,255', riotJavelin: '110,170,255', riotJavelinS: '255,220,90', hellFlash: '255,205,80', hellFlashMax: '255,200,70', a17Wave: '110,230,140', powerBlitz: '255,215,100',
@@ -18,7 +18,7 @@ DB.KiFx_CANON = {
   genkidama: '130,200,255', blueGenki: '90,180,255', bigBang: '130,200,255', bigBangBlue: '120,200,255', ueBigBang: '190,80,255', judgmentSphere: '190,110,255', destructionSphere: '255,120,60', godMeteor: '255,80,140', deathBall: '255,110,60',
   calamityBall: '200,90,180', moroSphere: '160,90,230', keflaSphere: '150,255,100', uiSphere: '200,230,255', gueSphere: '190,80,255', gueDestruction: '190,80,255', rocketPunch: '255,150,60', brolyMeteor: '120,255,110'
 };
-DB.KiFx_CHAR = { goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
+DB.KiFx_CHAR = { brolys: '150,255,60', goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
   gogeta: '110,190,255', kefla: '150,255,100', hit: '190,120,255', bfreezer: '220,90,255', moro: '170,100,240', superbuu: '255,120,200', kidbuu: '255,120,200', bills: '190,110,255', cell: '130,230,100', a16: '255,210,90', a17: '120,240,150', a18: '255,220,110', raditz: '190,90,255', turles: '200,90,180' };
 DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.ssj3': '255,215,80', 'vegeta.god': '255,90,90', 'vegeta.ssj': '255,220,90', 'freezer.black': '220,110,255', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
   'gokublack.ssj': '255,220,90', 'gokublack.rose': '255,90,180', 'gokublack.rui': '255,90,180', 'broly.lssj': '120,255,110', 'broly.god': '255,80,130', 'vegito.ssj': '255,220,90', 'vegito.ssj2': '255,220,90', 'vegito.blue': '80,180,255', 'vegito.ue': '190,90,255',
@@ -96,10 +96,20 @@ DB.KiFx = {
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (const [k, a] of [[7.5, 0.03], [5.4, 0.05], [3.9, 0.08], [2.9, 0.12]]) { ctx.strokeStyle = `rgba(${P.sat},${a * (T2 ? 1.3 : 1)})`; ctx.lineWidth = W * k * gl; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
     ctx.restore();
+    const zb = K !== 'twin' && K !== 'spiral' && DB.ZBEAM && DB.Assets.frame('zbeam', 1) ? DB.ZBEAM[DB.ZBEAM_HUE[DB.Effects.prototype.hue(b.pieces.proc.c)]] : 0;
     const twin = K === 'twin', bodies = twin ? [x => Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160), x => -Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160)] : [null];
     if (twin) for (let i = 0; i < 2; i++) {   // Double Sunday: dos haces trenzados
       const yo = bodies[i]; ctx.beginPath(); for (let x = 0; x <= L; x += 6) { const y = yo(x); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       for (const [k, col, a] of [[2.2, P.deep, 0.2], [1.6, P.sat, 0.7], [1.15, P.sat, 1], [0.8, P.light, 1], [0.48, P.pale, 1], [0.22, '255,255,255', 1]]) { ctx.strokeStyle = `rgba(${col},${a})`; ctx.lineWidth = W * k; ctx.stroke(); }
+    } else if (zb) {   // rayo en sprite de Z Legends 3: bola de salida + cuerpo repetido + cabeza, con nuestro resplandor y vetas encima
+      const H = W * 1.35, k = H * 1.9 / 48, f3 = Math.floor(t * 16) % 3, tw = Math.max(2, Math.floor(18 * k)), x1 = L - 70 * k;
+      for (let x = 50 * k; x < x1; x += tw - 1) DB.drawFrame(ctx, 'zbeam', zb + 3 + f3, x, 0, 1, { scale: k });
+      DB.drawFrame(ctx, 'zbeam', zb + f3, 0, 0, 1, { scale: k * (T2 ? 1 : 0.85) });
+      DB.drawFrame(ctx, 'zbeam', zb + 6 + f3, L, 0, 1, { scale: k * st.head * (T2 ? 1.2 : 1) });
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; const nV = Math.max(5, Math.round(L / 45));
+      for (let q = 0; q < nV; q++) { const ph = (this.rnd(q * 1.3) + t * (2.2 + this.rnd(q) * 1.4)) % 1, x = ph * L, y = (this.rnd(q * 5.7) - 0.5) * H * 0.9, ln = W * (1.5 + this.rnd(q * 2.2) * 3);
+        ctx.strokeStyle = `rgba(255,255,255,${0.55 * Math.sin(ph * Math.PI)})`; ctx.lineWidth = Math.max(1.2, W * 0.07); ctx.beginPath(); ctx.moveTo(x - ln, y); ctx.lineTo(x, y); ctx.stroke(); }
+      ctx.restore();
     } else {
       const H = W * 1.35, taper = K === 'flash' ? L * 0.35 + H : H * 1.4, wobK = K === 'galick' ? 0.16 : 0.09;
       // vaina de llamas: mechones de energía que se escapan por los bordes y fluyen hacia atrás
@@ -144,7 +154,7 @@ DB.KiFx = {
     const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, HR * 2.6); hg.addColorStop(0, `rgba(${P.pale},0.9)`); hg.addColorStop(0.35, `rgba(${P.sat},0.45)`); hg.addColorStop(1, `rgba(${P.sat},0)`);
     ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(hx, hy, HR * 2.6, 0, 6.283); ctx.fill();
     const nsp = K === 'galick' ? 9 : T2 ? 13 : 10, sl = K === 'spiral' ? 0.5 : K === 'galick' ? 0.9 : 1.1;
-    for (const [k, col, a] of K === 'galick' ? [[1.12, P.deep, 0.9], [1, P.sat, 1], [0.78, P.light, 1], [0.55, P.pale, 1], [0.34, '255,255,255', 1]] : [[1, P.sat, 0.95], [0.8, P.light, 1], [0.6, P.pale, 1], [0.38, '255,255,255', 1]]) {
+    if (!zb) for (const [k, col, a] of K === 'galick' ? [[1.12, P.deep, 0.9], [1, P.sat, 1], [0.78, P.light, 1], [0.55, P.pale, 1], [0.34, '255,255,255', 1]] : [[1, P.sat, 0.95], [0.8, P.light, 1], [0.6, P.pale, 1], [0.38, '255,255,255', 1]]) {
       ctx.fillStyle = `rgba(${col},${a})`; this.spikePath(ctx, hx, hy, HR * k, nsp, t, sl * (0.4 + k * 0.6), k * 3, true); ctx.fill(); }
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${P.pale},0.4)`; const ns = T2 ? 16 : 10;   // destellos giratorios
     for (let i = 0; i < ns; i++) { const a = i * 6.283 / ns + t * 2.6 * (i % 2 ? 1 : -1), r1 = HR * (1.6 + 1.0 * Math.abs(Math.sin(t * 11 + i * 1.7))), wA = 0.05;

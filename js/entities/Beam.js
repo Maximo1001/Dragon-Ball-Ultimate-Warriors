@@ -3,12 +3,12 @@
 DB.Beam = class {
   constructor() { this.on = false; }
   init(owner, sk) {
-    this.on = true; this.arena = !!(owner.world0 && owner.world0.arena); this.boomT = 0; this.owner = owner; this.team = owner.team; this.sk = sk; this.dir = owner.facing; this.len = 0; this.t = 0; this.tickT = 0; this.ticks = 0;
+    this.on = true; this.arena = !!(owner.world0 && owner.world0.arena); this.kfx = this.arena || DB.isZL3(owner);   /* kfx: rayo de KiFx (1 VS 1 y luchadores de Z Legends 3 en todos los modos) */ this.boomT = 0; this.owner = owner; this.team = owner.team; this.sk = sk; this.dir = owner.facing; this.len = 0; this.t = 0; this.tickT = 0; this.ticks = 0;
     if (sk.proc) { this.pieces = { proc: sk.proc }; this.set = null; }   // haz dibujado por código (estilo anime) cuando la hoja no trae un rayo limpio
     else { const k0 = sk.sprite[owner.form.spriteSet] ? owner.form.spriteSet : Object.keys(sk.sprite)[0]; this.pieces = Object.assign({ set: k0 }, sk.sprite[k0]); this.set = this.pieces.set; }
-    if (owner.world0 && owner.world0.arena && !sk.proc) {   // 1 VS 1: rayo dibujado por código (grosor = su zona de impacto, color de la técnica): nunca se corta y los choques se ven exactos
+    if (this.kfx && !sk.proc) {   // 1 VS 1: rayo dibujado por código (grosor = su zona de impacto, color de la técnica): nunca se corta y los choques se ven exactos
       const f = this.pieces && DB.Assets.frame(this.set, this.pieces.tile); this.pieces = { proc: { c: f ? DB.Beam.tint(f) : (owner.auraColor || '120,200,255'), w: 0 } }; this.set = null; }
-    if (this.arena && this.pieces.proc) { this.style = DB.KiFx.beamStyle(sk); this.pieces.proc = { c: DB.KiFx.colorFor(sk, owner), w: this.style.w * 1.6 }; }
+    if (this.kfx && this.pieces.proc) { this.style = DB.KiFx.beamStyle(sk); this.pieces.proc = { c: DB.KiFx.colorFor(sk, owner), w: this.style.w * 1.6 }; }
     const h = owner.handPos(); this.ox = h.ox + ((sk.spawn && sk.spawn.inset) || 0); this.oy = h.oy + ((sk.spawn && sk.spawn.lift) || 0);   // el haz nace en la punta real de la mano
     this.damage = sk.damage * owner.stats.strength; this.tickT = 0; this.ky = 0; this.kz = 0; this.sync();
     const A = owner.aim; if (A && owner.world0 && owner.world0.arena) { const dx = Math.max(80, Math.abs(A.x - this.x0)); this.ky = Math.max(-1, Math.min(1, (A.y - this.y) / dx)); this.kz = Math.max(-1, Math.min(1, (A.z - this.z) / dx)); }   // 1 VS 1: el rayo sale inclinado hacia donde estaba el rival
@@ -38,11 +38,11 @@ DB.Beam = class {
       if (this.ticks === 0 && st.tier === 2) { world.effects.flash(0.35, DB.Beam.palette(P.c).pale); if (A) A.punch = Math.max(A.punch || 0, 0.1); }
     } else this.len = Math.min(sk.maxLen, this.len + sk.growSpeed * dt);
     this.tickT -= dt;
-    if (this.tickT <= 0) { this.tickT = sk.tick; this.ticks++; world.combat.beamHit(this, this.t + sk.tick >= sk.life); if (this.arena) this.arenaHitFx(world); }
-    if (this.t >= sk.life) { this.on = false; if (this.arena && this.pieces.proc) { const L = this.len; world.effects.kiBoom(this.x0 + this.dir * L, this.y + this.ky * L - (this.z + this.kz * L), this.pieces.proc.w * 2.2, this.pieces.proc.c); } }
+    if (this.tickT <= 0) { this.tickT = sk.tick; this.ticks++; world.combat.beamHit(this, this.t + sk.tick >= sk.life); if (this.kfx) this.arenaHitFx(world); }
+    if (this.t >= sk.life) { this.on = false; if (this.kfx && this.pieces.proc) { const L = this.len; world.effects.kiBoom(this.x0 + this.dir * L, this.y + this.ky * L - (this.z + this.kz * L), this.pieces.proc.w * 2.2, this.pieces.proc.c); } }
   }
   draw(ctx, camX) {
-    if (this.pieces && this.pieces.proc) { if (this.arena) this.drawArena(ctx, camX); else this.drawProc(ctx, camX); return; }
+    if (this.pieces && this.pieces.proc) { if (this.kfx) this.drawArena(ctx, camX); else this.drawProc(ctx, camX); return; }
     const A = DB.Assets, P = this.pieces, fs = A.frame(this.set, P.start), ft = A.frame(this.set, P.tile), fh = A.frame(this.set, P.head), S = ((fs && fs.s) || DB.Config.SCALE) * (this.sk.scale ? this.sk.scale / DB.Config.SCALE : 1);   // escala del set × multiplicador de la técnica
     if (!fs || !ft || !fh) return; const L = this.len, ws = fs.w * S, wt = ft.w * S, wh = fh.w * S, cy = Math.round(this.y - this.z);
     ctx.save(); ctx.translate(Math.round(this.x0 - camX), cy); ctx.scale(this.dir, 1);

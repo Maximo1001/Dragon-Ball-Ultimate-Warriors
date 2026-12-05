@@ -276,8 +276,15 @@ DB.Fighter = class {
       if (e.start) world.skillStart(this, this.currentSkill);
       if (e.blink) world.blink(this, this.currentSkill);
       if (e.fire) world.skillFire(this, this.currentSkill);
+      if (e.zfx) this.skillZfx(e, world);
       if (e.end) { if (sk.type === 'melee' && sk.aoe) world.combat.aoe(this, this.x + this.facing * 90, sk.aoe); this.toIdle(); return; }   // remate en área (Guadaña divina, etc.)
     }
+  }
+  /** Efecto en sprite de una técnica (Z Legends 3, DB.ZFX): at 'foe' = sobre el rival más cercano de delante (si no, delante), si no delante del luchador.
+      e = { zfx: clave, at, ox: adelante, oy: altura, sc: tamaño }. Sin tope de cantidad: son parte de la propia técnica. */
+  skillZfx(e, world) {
+    let x = this.x + this.facing * (e.ox || 70), y = this.y; if (e.at === 'foe') { const f = world.nearestEnemy(this, 650); if (f && Math.sign(f.x - this.x) === this.facing) { x = f.x; y = f.y; } else x = this.x + this.facing * 260; }
+    world.effects.ground((e.byForm && e.byForm[this.formId]) || e.zfx, x, y - (e.oy || 0) - (e.at === 'foe' ? 0 : this.z), this.facing, e.sc || 1);
   }
   // ---------- Carga de Ki ----------
   /** BLOQUEO + ATAQUE = ROMPEGUARDIA: golpe pesado que atraviesa la defensa y derriba (cuesta 12 de Ki). */
@@ -435,7 +442,7 @@ DB.Fighter = class {
     const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : this.state === 'idle' ? Math.sin(this.stateTime * 3.2 + this.x * 0.01) * 1.6 : this.state === 'walk' ? -Math.abs(Math.sin(this.stateTime * 9)) * 2.5 : this.flying ? Math.sin(this.stateTime * 2.4) * 4 : 0;   // respiración, paso y flotación    // rebote suave: un solo sprite fijo por estado
     this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha });
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, false, this.auraBolts);
-    if (this.world0 && this.world0.arena && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos
+    if (this.world0 && (this.world0.arena || DB.isZL3(this)) && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos
   }
   /** Relámpagos en el aura: formas tipo SSJ2 / Legendario / Ego / Bestia (o form.aura.bolts). */
   get auraBolts() { const a = this.form.aura; if (a && a.bolts != null) return a.bolts; return /SSJ ?2|SUPER SAIYAN 2|LEGENDARIO|EGO|BESTIA|ULTRA|KEFLA|ROS[EÉ]/i.test(this.form.name || '') ? true : false; }

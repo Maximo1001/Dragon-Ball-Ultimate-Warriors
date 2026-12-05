@@ -76,7 +76,13 @@
       mods: { strength: 1.34, speed: 1.08, defense: 1.35, kiRegen: 1.0 }, anims: ba };
     C.freezer.desc = 'El emperador del universo: rayos mortales, el Kienzan Mortal y la Death Ball. Se transforma en BLACK FREEZER.';
     const i = DB.PLAYABLE.indexOf('bfreezer'); if (i >= 0) DB.PLAYABLE.splice(i, 1); }
-  for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
+  C.brolys = { id: 'brolys', name: 'BROLY (SUPER)', defaultForm: 'base', startKi: 60, ai: 'duelist', color: '#5fd030',
+    desc: 'El Broly de Dragon Ball Super: fuerza descomunal, una furia que no para de crecer, carga en cometa verde y el Impacto Gigante.',
+    stats: { maxHp: 270, maxKi: 120, speed: 225, strength: 1.3, defense: 1.2, kiRegen: 1.6, hurtW: 50, hurtH: 170 }, jump: 620, dash: DASH,
+    attacks: atk('brolys', [[13, 100, 100, 0.28], [15, 104, 110, 0.3], [17, 108, 130, 0.32], [29, 130, 480, 0.65, true]]), airAttack: AIR, runAttack: RUN,
+    skills: { skill: ['brolySBlast'], skillAlt: ['meteorShower'], special: ['gigaFury'], special2: ['teleport'], special2Alt: ['gigaCharge'], ultimate: ['gigaImpact'] },
+    forms: { base: { name: 'BROLY (SUPER)', spriteSet: 'brolys', next: null, mods: {}, aura: { color: '140,255,70', bolts: true }, anims: anims('brolys') } } };
+  for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby', 'brolys']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();
 /* SUSTITUCIONES: formas que ahora usan los sprites de Z Legends 3 (más detallados y, sobre todo, con muchas más animaciones).
    - Completas (otro dibujo distinto al nuestro): Goku base, Kaio-ken, Super Saiyan y Blue; Vegeta base; Raditz; Bardock (base y SSJ); Androides 17 y 18.

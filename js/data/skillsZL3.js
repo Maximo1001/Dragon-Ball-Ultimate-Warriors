@@ -74,3 +74,18 @@
   for (const id of ['galick', 'bigBang', 'finalFlash']) use(id, 'vegeta_ssj', K[id] && K[id].sprite && K[id].sprite.vegeta ? 'vegeta' : 'vegeta_blue');
   use('kamehameha', 'gohan_ssj2', 'goku_base');
 })();
+/* ---------------- BROLY (SUPER): técnicas de su paquete de Z Legends 3 (Gigantic Fury, Gigantic Charge, Meteor Shower y Gigantic Impact). */
+(function () {
+  const K = DB.Skills;
+  K.brolySBlast = Object.assign({}, K.kiBlast, { name: 'KI SALVAJE', damage: 21, sprite: null, orb: { c: '150,255,60', core: '240,255,220', r: 15 }, desc: 'Lanza de un puñetazo una bola de Ki verde.' });
+  K.meteorShower = Object.assign({}, K.kiBarrage, { name: 'LLUVIA DE METEOROS', cost: 32, sprite: null, orb: { c: '150,255,60', core: '240,255,220', r: 15 }, homing: 160, desc: 'Una lluvia de bolas de Ki verde que persiguen al rival.' });
+  K.gigaFury = { type: 'melee', name: 'FURIA GIGANTE', cost: 22, requireAnim: 'fury', desc: 'Avanza repartiendo golpes brutales que arrancan la roca del suelo.',
+    timeline: [{ t: 0, anim: 'furyWind' }, { t: 0.18, anim: 'fury', fire: true }, { t: 0.36, fire: true }, { t: 0.56, fire: true }, { t: 0.9, end: true }], slide: { from: 0.18, to: 0.65, speed: 210 },
+    attack: { damage: 16, hitbox: { ox: 10, w: 210 }, knockback: 280, stun: 0.5, hitstop: 0.07, shake: 4 } };
+  K.gigaCharge = { type: 'melee', name: 'CARGA GIGANTE', cost: 24, requireAnim: 'rush', desc: 'Se lanza convertido en un cometa de energía verde.', invuln: 0.5,
+    timeline: [{ t: 0, anim: 'rush' }, { t: 0.1, fire: true }, { t: 0.24, fire: true }, { t: 0.38, fire: true }, { t: 0.6, end: true }], slide: { from: 0, to: 0.5, speed: 900 },
+    attack: { damage: 14, hitbox: { ox: -20, w: 170 }, knockback: 320, stun: 0.5, hitstop: 0.06, shake: 4 } };
+  K.gigaImpact = Object.assign({}, K.gigaRoar, { name: 'IMPACTO GIGANTE', cost: 80, requireAnim: 'impactCharge', flash: '170,255,90', desc: 'Concentra su furia y estalla en una esfera de energía verde que lo arrasa todo.',
+    timeline: [{ t: 0, anim: 'impactCharge', sfx: 'genkiCharge' }, { t: 1.0, anim: 'impact', fire: true }, { t: 1.5, end: true }] });
+  DB.ZKB_SKILL && Object.assign(DB.ZKB_SKILL, { brolySBlast: 'lime', meteorShower: 'lime' });
+})();

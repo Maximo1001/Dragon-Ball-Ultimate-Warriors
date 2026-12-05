@@ -67,6 +67,10 @@
     font(ctx, 9, 800, false); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(mine ? '1P' : 'CPU', X(px + 15), py + ph - 1);
     font(ctx, 19, 900); ctx.textAlign = 'center'; outlined(ctx, String(full), X(dx + dw / 2 + 7), ky + 15, '#ffffff', 4); ctx.font = `900 11px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`; outlined(ctx, '気', X(dx + 9), ky + 6, spark ? '#fff2a0' : '#d8f4ff', 3);   // kanji del Ki
     const kxEnd = dx + dw + 6 + n * (cw + cg) + 4; font(ctx, 11, 800); ctx.textAlign = al; shadowText(ctx, spark ? 'SPARKING!' : `KI ${Math.floor(f.ki)}`, X(kxEnd), ky + 11, spark ? (Math.floor(t * 10) % 2 ? '#ffd23c' : '#fff6c0') : '#9fe6ff');
+    { const us = f.skillFor && f.skillFor('ultimate'), uc = us ? Math.round(us.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0;   // ★ DEFINITIVA LISTA: hay Ki para la definitiva
+      if (us && f.ki >= uc && (!f.skillAvailable || f.skillAvailable(us))) { const tw = ctx.measureText(spark ? 'SPARKING!' : `KI ${Math.floor(f.ki)}`).width, lbl = '★ DEFINITIVA', cx0 = kxEnd + tw + 10; font(ctx, 10, 900); const cw2 = ctx.measureText(lbl).width + 16, x0 = L ? cx0 : W - cx0 - cw2, pu = 0.6 + 0.4 * Math.sin(t * 7);
+        ctx.save(); slant(ctx, x0, ky - 1, cw2, 15, 5, 2); const ug = ctx.createLinearGradient(x0, 0, x0 + cw2, 0); ug.addColorStop(0, '#ffd23c'); ug.addColorStop(1, '#ff9a1a'); ctx.fillStyle = ug; ctx.globalAlpha = 0.75 + 0.25 * pu; ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(255,240,170,${0.5 * pu})`; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+        ctx.textAlign = 'center'; ctx.fillStyle = '#1a1000'; ctx.fillText(lbl, x0 + cw2 / 2, ky + 10); } }
     const name = (f.character.name || f.name).toUpperCase(), nx = L ? bx + 2 : W - bx - 2, ny = 86;
     font(ctx, 19, 900); ctx.textAlign = al; if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; outlined(ctx, name, nx, ny, '#ffffff', 4); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     const nw = ctx.measureText(name).width + 10, fn = (f.form.name || '').replace((f.character.name || '') + ' ', '');
@@ -74,6 +78,10 @@
       slant(ctx, fx, ny - 14, fw, 16, 6, 2); const tg = ctx.createLinearGradient(fx, 0, fx + fw, 0); tg.addColorStop(0, `rgb(${aura})`); tg.addColorStop(1, `rgba(${aura},0.55)`); ctx.fillStyle = tg; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.stroke();
       ctx.textAlign = 'center'; outlined(ctx, label, fx + fw / 2, ny - 2, '#ffffff', 3); }
     const pa = f.pas; if (pa && pa.name) { font(ctx, 10, 700); ctx.textAlign = al; shadowText(ctx, '◆ ' + pa.name, nx, 101, 'rgba(190,255,205,0.95)'); }
+    const nf = f.form && f.form.next, NF = nf && f.character.forms[nf]; if (NF && mine) {   // siguiente transformación y lo que cuesta (se ilumina cuando hay Ki)
+      const ready = f.ki >= (NF.cost || 0), lbl = `E ▸ ${(NF.name || '').replace((f.character.name || '') + ' ', '').toUpperCase()}${NF.cost ? '  ' + NF.cost + ' KI' : ''}`; font(ctx, 9, 800); const lw2 = ctx.measureText(lbl).width + 16, ex = L ? bx + 4 : W - bx - 4 - lw2;
+      slant(ctx, ex, 113, lw2, 14, 5, 2); ctx.fillStyle = ready ? `rgba(${(NF.aura && NF.aura.color) || '200,150,255'},${0.55 + 0.25 * Math.sin(t * 5)})` : 'rgba(255,255,255,0.08)'; ctx.fill(); ctx.strokeStyle = ready ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.fillStyle = ready ? '#ffffff' : 'rgba(220,225,235,0.6)'; ctx.fillText(lbl, ex + lw2 / 2, 123.5); }
   };
   /** Contador de combo de cada lado (golpes seguidos que encaja el rival) con el daño total. */
   const combo = (ctx, world) => {
@@ -137,12 +145,15 @@
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
     if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(230,235,245,0.75)'; ctx.fillText('SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  G agarre  ·  H golpe fuerte', W / 2, DB.Config.VIEW_H - 50); }
   };
-  DB.HUD.plate = (ctx, f, dir, key, world) => { W = DB.Config.VIEW_W; side(ctx, f, dir, key, world); };   // también la usan los modos de campaña
+  /** Peligro: con menos del 25 % de vida los bordes de la pantalla laten en rojo. */
+  const danger = (ctx, f, world) => { const k = f.hp / f.stats.maxHp; if (!f.alive || k >= 0.25) return; const H = DB.Config.VIEW_H, a = (0.25 - k) / 0.25 * 0.35 + 0.15 + 0.12 * Math.sin((world.time || 0) * 6);
+    const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.58); g.addColorStop(0, 'rgba(255,20,40,0)'); g.addColorStop(0.6, `rgba(255,20,40,${Math.max(0, a * 0.35)})`); g.addColorStop(1, `rgba(255,20,40,${Math.min(0.75, Math.max(0, a * 1.6))})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
+  DB.HUD.plate = (ctx, f, dir, key, world) => { W = DB.Config.VIEW_W; if (f === world.player) danger(ctx, f, world); side(ctx, f, dir, key, world); };   // también la usan los modos de campaña
   DB.HUD.skillBar = (ctx, p) => { W = DB.Config.VIEW_W; skills(ctx, p); };
   DB.HUD.drawIn = function (ctx, world) {
     if (world.mode !== 'versus') return old.call(this, ctx, world); W = DB.Config.VIEW_W;
     const v = world.v, p = world.player, o = world.opp;
-    side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
+    danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
     banner(ctx, world);
     if (world.arena) world.arena.drawUI(ctx);

@@ -40,7 +40,7 @@ DB.Combat = class {
       const r = t.takeHit({ damage: p.damage * this.dm(p.owner), dir: p.dir, knockback: p.sk.knockback, stun: p.sk.stun, knockdown: p.sk.knockdown, kind: 'ki', src2: p.owner });
       if (r === 'dodged') { this.onHit(p.owner, t, 0, 0, 0, 0, r); (p.hitIds || (p.hitIds = new Set())).add(t); continue; }
       if (r) {
-        this.onHit(p.owner, t, p.sk.shake, p.sk.hitstop, 3, p.damage, r); this.world.effects.shockwave(t.x, t.y - 60, 70, '255,210,90'); if (p.sk.pierce) { (p.hitIds || (p.hitIds = new Set())).add(t); continue; } p.on = false; if (p.sk.boomFx) this.world.effects.spriteFx(p.sk.boomFx.set, p.sk.boomFx.frames, p.x, t.y, { fd: p.sk.boomFx.fd || 0.09 }); if (p.sk.aoe) this.aoe(p.owner, p.x, p.sk.aoe); return;
+        this.onHit(p.owner, t, p.sk.shake, p.sk.hitstop, 3, p.damage, r); this.world.effects.shockwave(t.x, t.y - 60, 70, '255,210,90'); if (p.sk.pierce) { (p.hitIds || (p.hitIds = new Set())).add(t); continue; } p.on = false; if (p.sk.boomFx && !p.zk) this.world.effects.spriteFx(p.sk.boomFx.set, p.sk.boomFx.frames, p.x, t.y, { fd: p.sk.boomFx.fd || 0.09 }); if (p.sk.aoe) this.aoe(p.owner, p.x, p.sk.aoe); return;
       }
     }
   }
