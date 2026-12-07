@@ -16,7 +16,7 @@ DB.Touch = {
     { id: 'jump', code: 'KeyK', r: 30, label: 'K', a: 294, d: 110 },
     { id: 'skill', code: 'KeyU', r: 32, label: 'U', slot: 'skill', a: 186, d: 188 }, { id: 'special', code: 'KeyI', r: 32, label: 'I', slot: 'special', a: 212, d: 188 },
     { id: 'special2', code: 'KeyO', r: 32, label: 'O', slot: 'special2', a: 238, d: 188 }, { id: 'ultimate', code: 'Space', r: 35, label: '★', slot: 'ultimate', a: 266, d: 188 },
-    { id: 'charge', code: 'KeyQ', r: 32, label: 'Ki', side: 'L', x: 46, y: 176 }, { id: 'transform', code: 'KeyE', r: 32, label: '⚡', side: 'L', x: 120, y: 176 },
+    { id: 'charge', code: 'KeyQ', r: 32, label: 'Ki', side: 'L', x: 46, y: 176 }, { id: 'transform', code: 'KeyE', r: 32, label: '⚡', side: 'L', x: 120, y: 176 }, { id: 'tag', code: 'KeyT', r: 26, label: '⇄', side: 'L', x: 83, y: 246, teamOnly: true },
     { id: 'pause', code: 'Escape', r: 20, label: 'II', side: 'C', y: 516 }
   ],
   buttons: [],
@@ -41,7 +41,7 @@ DB.Touch = {
   setActive() { if (DB.Settings.touchMode !== 2) this.active = true; },
   visible() { return DB.Settings.touchMode === 1 || (DB.Settings.touchMode === 0 && this.active); },
   inGame() { return DB.Game && DB.Game.state === 'playing'; },
-  hit(x, y) { this.place(); let best = null, bd = 1e9; for (const b of this.buttons) { const d = Math.hypot(x - b.x, y - b.y); if (d <= b.r + 6 && d < bd) { bd = d; best = b; } } return best; },
+  hit(x, y) { this.place(); let best = null, bd = 1e9; const tm = DB.Game && DB.Game.world && DB.Game.world.teams; for (const b of this.buttons) { if (b.teamOnly && !tm) continue; const d = Math.hypot(x - b.x, y - b.y); if (d <= b.r + 6 && d < bd) { bd = d; best = b; } } return best; },
   start(id, x, y) {
     const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true; m.clicked = true; m.down = true; m.sy = y; m.dragDY = 0; m.dragged = false; m.touch = true;   // en los menús: un toque = un clic (y arrastrar desplaza las listas)
     if (!this.inGame() || !this.visible()) return;
@@ -70,10 +70,10 @@ DB.Touch = {
     const ring = (x, y, r, w, col) => { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke(); };
     if (this.stick) { const s = this.stick; ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.beginPath(); ctx.arc(s.cx, s.cy, 66, 0, 6.283); ctx.fill(); ring(s.cx, s.cy, 66, 2, 'rgba(255,255,255,0.35)'); ctx.fillStyle = 'rgba(140,200,255,0.65)'; ctx.beginPath(); ctx.arc(s.cx + s.dx, s.cy + s.dy, 28, 0, 6.283); ctx.fill(); ring(s.cx + s.dx, s.cy + s.dy, 28, 2, 'rgba(255,255,255,0.7)'); }
     else { ctx.globalAlpha = 0.5; ring(100, 436, 56, 2, 'rgba(255,255,255,0.22)'); ctx.fillStyle = 'rgba(255,255,255,0.3)'; for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(100, 436); ctx.rotate(i * Math.PI / 2); ctx.beginPath(); ctx.moveTo(42, 0); ctx.lineTo(33, -7); ctx.lineTo(33, 7); ctx.fill(); ctx.restore(); } ctx.globalAlpha = 1; }
-    for (const b of this.buttons) {
+    for (const b of this.buttons) { if (b.teamOnly && !world.teams) continue;
       let cost = 0, ok = true, sk = null;
       if (b.slot) { sk = p.skillFor(b.slot); cost = sk ? Math.round(sk.cost * (p.sparkT > 0 ? 0.5 : 1)) : 0; ok = !!sk && p.skillAvailable(sk) && p.ki >= cost; }
-      if (b.id === 'transform') ok = !!p.form.next || p.canRevert;
+      if (b.id === 'transform') ok = !!p.form.next || p.canRevert; if (b.id === 'tag') { const T = world.teams; ok = T.pi + 1 < T.p.length && !(T.tagCd0 > 0); }
       const down = this.pressed.has(b.code), r = b.r * (down ? 0.93 : 1), col = { attack: '255,255,255', heavy: '255,90,110', grab: '255,200,90', dash: '120,220,255', guard: '110,170,255', jump: '170,210,255', charge: '120,230,255', transform: '255,215,80', ultimate: '255,215,80', pause: '200,200,210' }[b.id] || '120,200,255';
       ctx.globalAlpha = ok ? 1 : 0.4;
       const g = ctx.createRadialGradient(b.x - r * 0.3, b.y - r * 0.4, r * 0.1, b.x, b.y, r); g.addColorStop(0, down ? `rgba(${col},0.55)` : 'rgba(255,255,255,0.16)'); g.addColorStop(1, down ? `rgba(${col},0.25)` : 'rgba(8,12,22,0.55)');
@@ -96,6 +96,7 @@ DB.Touch = {
     switch (id) {
       case 'attack': fist(); break;
       case 'heavy': ctx.save(); ctx.scale(0.8, 0.8); ctx.translate(-0.2 * s, 0); fist(); ctx.restore(); ctx.lineWidth = Math.max(2, s * 0.13); for (const a of [-0.6, 0, 0.6]) P([[0.55 + Math.cos(a) * 0.25, Math.sin(a) * 0.25], [0.55 + Math.cos(a) * 0.7, Math.sin(a) * 0.7]]); break;
+      case 'tag': P([[-0.6, -0.25], [0.6, -0.25]]); P([[0.35, -0.5], [0.6, -0.25], [0.35, 0]]); P([[0.6, 0.3], [-0.6, 0.3]]); P([[-0.35, 0.05], [-0.6, 0.3], [-0.35, 0.55]]); break;   // CAMBIO de guerrero (equipos)
       case 'grab': ctx.beginPath(); ctx.arc(0, 0.25 * s, 0.42 * s, 0, 6.283); ctx.fill(); for (const x of [-0.36, -0.12, 0.12, 0.36]) P([[x, 0], [x * 1.1, -0.7]]); P([[-0.4, 0.2], [-0.8, -0.2]]); break;
       case 'dash': for (const x of [-0.45, 0.1]) P([[x, -0.55], [x + 0.4, 0], [x, 0.55]]); break;
       case 'guard': P([[0, -0.75], [0.6, -0.5], [0.55, 0.15], [0, 0.75], [-0.55, 0.15], [-0.6, -0.5]], true); break;

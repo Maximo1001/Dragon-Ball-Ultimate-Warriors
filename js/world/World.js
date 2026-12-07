@@ -40,6 +40,7 @@ DB.World = class {
     const oi = DB.Characters[this.oppId].intro; if (oi) this.opp.setForm(oi.to);
     this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
+    if (T && T.save) for (const [f, id] of [[this.player, this.charId], [this.opp, this.oppId]]) { const sv = T.save[id]; if (sv) { if (sv.form && f.character.forms[sv.form]) f.setForm(sv.form); f.hp = Math.min(f.stats.maxHp, sv.hp); f.ki = sv.ki; delete T.save[id]; } }   // vuelve quien salió con un CAMBIO: con lo que tenía
     this.inputLock = false; this.v.timer = this.vTime || 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
     if (this.practice) { this.v.phase = 'fight'; this.v.t = 2; this.opp.immortal = true; this.player.immortal = true; this.player.ki = this.player.stats.maxKi; }
   }
@@ -49,7 +50,29 @@ DB.World = class {
     this.newRound(); this.v.text = '¡RELEVO!';
     if (keep) { const f = w === 0 ? this.player : this.opp; if (st.form && f.character.forms[st.form]) f.setForm(st.form); f.hp = Math.min(f.stats.maxHp, st.hp + f.stats.maxHp * 0.25); f.ki = Math.min(f.stats.maxKi, st.ki + 25); }
   }
+  /** POR EQUIPOS — CAMBIO (T): el guerrero activo sale y entra el siguiente de la reserva cayendo desde arriba; el que sale guarda su vida,
+      su Ki y su forma para cuando vuelva. Enfriamiento de 6 s por bando. La IA cambia cuando va muy tocada. */
+  tagSwap(side) {
+    const T = this.teams; if (!T || !this.arena || this.v.phase !== 'fight') return false;
+    const arr = side ? T.o : T.p, idx = side ? T.oi : T.pi, cur = side ? this.opp : this.player, ck = 'tagCd' + side;
+    if (idx + 1 >= arr.length || !cur.alive || (T[ck] || 0) > 0 || !['idle', 'walk', 'guard', 'jump', 'fly'].includes(cur.state)) return false;
+    T.save = T.save || {}; T.save[arr[idx]] = { hp: cur.hp, ki: cur.ki, form: cur.formId };
+    [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]]; if (!side && T.lo) [T.lo[idx], T.lo[idx + 1]] = [T.lo[idx + 1], T.lo[idx]];
+    const id = arr[idx], d = this.diff, x = cur.x - cur.facing * 140, y = cur.y; let f;
+    if (!side) { f = new DB.Player(id, x, y, (T.lo && T.lo[idx]) || {}); f.hpMul = 2.1; f.recalc(); }
+    else { f = new DB.Enemy(id, x, y, { ai: 'duelist', boss: false, hpMul: [1.6, 2.05, 2.4][d], dmgMul: [0.6, 0.8, 1.0][d] }); }
+    const sv = T.save[id]; if (sv) { if (sv.form && f.character.forms[sv.form]) f.setForm(sv.form); f.hp = Math.min(f.stats.maxHp, sv.hp); f.ki = sv.ki; } else { const ci = f.character.intro; if (ci && f.character.forms[ci.to]) f.setForm(ci.to); f.hp = f.stats.maxHp; f.ki = f.stats.maxKi * 0.4; }
+    f.facing = cur.facing; f.z = 420; f.vz = -200; f.setState('jump'); f.play(f.form.anims.fall ? 'fall' : 'jump', true); f.invuln = 0.6; f.world0 = this;
+    this.fighters = this.fighters.filter(q => q !== cur); this.fighters.push(f); if (side) this.opp = f; else this.player = f;
+    this[side ? '_hudHp2' : '_hudHp'] = null; T[ck] = 6;
+    this.effects.flash(0.35); this.effects.shockwave(cur.x, cur.y - 60, 120, '255,255,255'); this.effects.popup(x, y - 200, '¡CAMBIO!', side ? '#ff8a8a' : '#ffd27a', 26); DB.Audio.play('swing'); DB.Audio.play('heavy'); this.cameraShake(4);
+    return true;
+  }
   updateVersus(dtReal) {
+    { const T = this.teams; if (T) { T.tagCd0 = Math.max(0, (T.tagCd0 || 0) - dtReal); T.tagCd1 = Math.max(0, (T.tagCd1 || 0) - dtReal);
+      if (DB.Input.wasPressed('tag')) this.tagSwap(0);
+      const o = this.opp, nx = T.o[T.oi + 1], sv = nx && T.save && T.save[nx], nk = sv ? sv.hp / Math.max(1, o.stats.maxHp) : 1;   // la IA solo cambia si quien entra está bastante mejor
+      if (nx && o.alive && o.hp < o.stats.maxHp * 0.35 && nk > o.hp / o.stats.maxHp + 0.25 && Math.random() < dtReal * 0.6) this.tagSwap(1); } }
     const v = this.v, p = this.player, o = this.opp, lane = this.lane; v.t += dtReal; this.time += dtReal;
     const dt = v.phase === 'ko' && v.t < 1.3 && v.text !== 'EMPATE' ? dtReal * 0.28 : dtReal;   // K.O. a cámara lenta
     const step = () => {

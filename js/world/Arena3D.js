@@ -8,7 +8,7 @@ DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
     this.theme = DB.ARENAS[world.stageKey] ? world.stageKey : 'tp'; this.N = 0; this.rx = this.ry = 1000; if (this.theme === 'cell') { this.rx = this.ry = 860; this.N = 1; }   // Torneo del Poder: plataforma CIRCULAR · Juegos de Cell: ring CUADRADO (N = 1)
-    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
+    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 235; this.FEET = 432; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
     this.pillars = []; if (this.theme !== 'cell') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
@@ -71,8 +71,11 @@ DB.Arena3D = class {
     const w = this.w, p = w.player, o = w.opp; this.t += dt; if (!p || !o) return; this.orbit(dt);
     const live = [p, o].filter(f => !f.ringOut), mx = live.length ? live.reduce((s, f) => s + f.x, 0) / live.length : this.cx, my = live.length ? live.reduce((s, f) => s + f.y, 0) / live.length : this.cy;
     const ady = Math.abs(p.y - o.y), dx = Math.abs(p.x - o.x) + ady * 1.7 + Math.abs(p.z - o.z) * 1.3, W = DB.Config.VIEW_W;
-    let zt = Math.max(0.62, Math.min(1.3, (W * 0.5) / Math.max(150, dx + 120))); if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v, kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.8, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
-    const k = Math.min(1, (this.punch > 0.02 ? 9 : 3.2) * dt); this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : mx) - this.camX) * k; this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
+    let zt = Math.max(0.62, Math.min(1.12, (W * 0.52) / Math.max(150, dx + 160)));   // zoom más contenido: siempre se ve el escenario alrededor
+    if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v, kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.8, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
+    const k = Math.min(1, (this.punch > 0.02 ? 9 : 2.4) * dt);   // cámara más suave
+    this.roll = (this.roll || 0) * Math.pow(0.0015, dt);   // inclinación de cámara (golpes fuertes): vuelve sola a cero
+    this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : mx) - this.camX) * k; this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
@@ -91,10 +94,13 @@ DB.Arena3D = class {
   // ---------- Dibujo ----------
   draw(ctx) {
     const w = this.w, C = DB.Config, cam = w.camera; ctx.save(); ctx.translate(-C.OX + (cam.ox | 0), (cam.oy | 0) + (this.lift || 0) * this.zoom * 0.9);
+    if (Math.abs(this.roll || 0) > 0.0005) { const cxs = C.VIEW_W / 2 + C.OX, cys = C.VIEW_H * 0.55, zs = 1 + Math.abs(this.roll) * 2.2; ctx.translate(cxs, cys); ctx.rotate(this.roll); ctx.scale(zs, zs); ctx.translate(-cxs, -cys); }   // plano holandés en los impactos
     if (this.theme === 'cell') this.drawSkyCell(ctx); else this.drawSky(ctx);
     const ents = []; for (const f of w.fighters) ents.push(f); for (const q of w.projectiles) if (q.on) ents.push(q); for (const b of w.beams) if (b.on) ents.push(b); if (w.genki.on) ents.push(w.genki);
     const cY = this.toS(this.cx, this.cy)[1];   // profundidad (en cámara) del centro del escenario
-    for (const pl of this.pillars) { const [qx, qy] = this.toS(pl.wx, pl.wy); pl.x = qx; pl.y = qy; if (qy < cY + 40) ents.push(pl); }   // los pilares del lado de la cámara no se dibujan (taparían el combate)
+    for (const pl of this.pillars) { const [qx, qy] = this.toS(pl.wx, pl.wy); pl.x = qx; pl.y = qy; const d = this.camY - qy + this.DIST;   // distancia a la cámara
+      pl.fadeA = qy <= cY ? 1 : Math.max(0, Math.min(1, (d - 230) / 420)) * Math.max(0.35, 1 - (qy - cY) / 900);   // los del lado de la cámara se DESVANECEN poco a poco (sin parpadeos) y quedan translúcidos para no tapar
+      if (pl.fadeA > 0.02) ents.push(pl); }
     const behind = ents.filter(e => (e.ringOut || e.pillar) && e.y < cY), front = ents.filter(e => !((e.ringOut || e.pillar) && e.y < cY));
     behind.sort((a, b) => a.y - b.y);
     for (const e of behind) this.drawEnt(ctx, e);
@@ -115,6 +121,7 @@ DB.Arena3D = class {
     }
     if (e.pillar) { const [qx, qy] = this.toS(e.wx, e.wy); e.x = qx; e.y = qy; }   // pilares y postes: viven en el mundo, se pasan a coordenadas de cámara
     const x0 = e instanceof DB.Beam ? e.x0 : e.x, [sx, sy, s] = this.proj(x0, e.y, 0); ctx.save(); ctx.translate(sx, sy + (e.rofall || 0) * s); ctx.scale(s, s); ctx.translate(0, -e.y);
+    if (e.pillar && e.fadeA < 1) ctx.globalAlpha = e.fadeA;
     if (e.ringOut && this.theme !== 'cell') ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
     e.draw(ctx, x0, this.w.effects); ctx.restore();
   }
@@ -329,7 +336,7 @@ DB.Arena3D = class {
   /** Decorado del páramo: postes en las esquinas del ring, rocas y peñascos alrededor, grietas. */
   cellInit() {
     const n = (i, k) => DB.Stage.n(i, k), cx = this.cx, cy = this.cy;
-    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.pillars.push(new DB.CellPost(cx + sx * this.rx * 0.985, cy + sy * this.ry * 0.985, sx));   // solo las esquinas del fondo (las de delante taparían el combate)
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.pillars.push(new DB.CellPost(cx + sx * this.rx * 0.985, cy + sy * this.ry * 0.985, sx));   // las 4 esquinas; las del lado de la cámara se desvanecen
     this.boulders = []; for (let i = 0; i < 46; i++) { const a = i * 2.39996 + 0.3, r = 1.18 + n(i, 5) * 1.6, x = cx + Math.cos(a) * this.rx * r, y = cy + Math.sin(a) * this.ry * r * 1.05; if (y > cy + this.ry * 1.1) continue; this.boulders.push({ x, y, s: 16 + n(i, 7) * 46, k: n(i, 9), ph: n(i, 13) }); }
     this.boulders.sort((a, b) => a.y - b.y);
     this.debris = []; this.rocks = Array.from({ length: 22 }, (_, i) => { const a = i * 2.39996, r = 0.3 + n(i, 4) * 0.6; return { x: cx + Math.cos(a) * this.rx * r, y: cy + Math.sin(a) * this.ry * r, s: 5 + n(i, 7) * 8 }; });
@@ -359,6 +366,9 @@ DB.Arena3D = class {
       if (snow) { ctx.fillStyle = snow; for (let i = 1; i < pts.length - 1; i++) { const [x, y] = pts[i]; if (y < pts[i - 1][1] && y < pts[i + 1][1]) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + step * 0.22, y + 18); ctx.lineTo(x - step * 0.22, y + 18); ctx.closePath(); ctx.fill(); } } }
       return pts; };
     range(31, 40, 90, 90, '#9ab8dc', 0.05, 'rgba(240,248,255,0.85)'); range(37, 18, 55, 70, '#86a6cc', 0.08);
+    { const hx = ((t * 22 + 300 - px(0.03)) % (W + 400) + W + 400) % (W + 400) - 200, hy = hor - 250 + Math.sin(t * 0.8) * 8;   // el helicóptero de la televisión que retransmite los Juegos de Cell
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(0.05 + Math.sin(t * 0.8) * 0.03); ctx.fillStyle = 'rgba(40,52,78,0.75)'; ctx.beginPath(); ctx.ellipse(0, 0, 16, 8, 0, 0, 6.283); ctx.fill(); ctx.fillRect(-36, -2, 24, 3); ctx.fillRect(-38, -7, 3, 9);
+      ctx.fillRect(-8, 8, 18, 1.5); ctx.fillRect(-1, -10, 2, 3); const rw = 30 * Math.abs(Math.cos(t * 40)); ctx.fillRect(-rw, -11, rw * 2, 1.5); ctx.fillStyle = 'rgba(180,220,255,0.6)'; ctx.beginPath(); ctx.ellipse(8, -1, 6, 4, 0, 0, 6.283); ctx.fill(); ctx.restore(); }
     { const o = px(0.14);   // MESETAS del páramo (rocas de cima plana, típicas de los Juegos de Cell)
       for (let i = 0; i < 9; i++) { const v = DB.Stage.n(i, 41), wdt = 60 + v * 120, h = 26 + DB.Stage.n(i, 43) * 60, x = ((i * 260 + 60 - o) % (W + 500) + W + 500) % (W + 500) - 250, y = hor + 4;
         ctx.fillStyle = '#b98a5c'; ctx.beginPath(); ctx.moveTo(x - wdt * 0.6, y); ctx.lineTo(x - wdt * 0.42, y - h); ctx.lineTo(x + wdt * 0.42, y - h); ctx.lineTo(x + wdt * 0.6, y); ctx.closePath(); ctx.fill();

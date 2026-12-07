@@ -13,7 +13,7 @@ DB.Config = {
     // MANO IZQUIERDA: moverse y estados          MANO DERECHA: acciones
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
     dash: ['ShiftLeft', 'ShiftRight'], charge: ['KeyQ'], transform: ['KeyE'],
-    attack: ['KeyJ'], jump: ['KeyK'], guard: ['KeyL'], heavy: ['KeyH'], grab: ['KeyG'],
+    attack: ['KeyJ'], jump: ['KeyK'], guard: ['KeyL'], heavy: ['KeyH'], grab: ['KeyG'], tag: ['KeyT'],
     skill: ['KeyU'], special: ['KeyI'], special2: ['KeyO'], ultimate: ['Space'],
     // Menús y sistema
     confirm: ['Enter', 'Space', 'KeyJ'], back: ['Escape', 'Backspace'], pause: ['Escape', 'KeyP'], mute: ['KeyM'], fullscreen: ['KeyF'], debug: ['F3']

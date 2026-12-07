@@ -25,6 +25,7 @@ Arena 3D con dos escenarios (Torneo del Poder y Juegos de Cell, con ring out), f
 | K | Saltar · en el 1 VS 1, K dos veces = volar, K otra vez = bajar |
 | L | Bloquear · L + J = rompeguardia |
 | G | Agarre y lanzamiento (1 VS 1, pegado al rival) |
+| T | Por equipos (2 VS 2 / 3 VS 3): CAMBIO de guerrero (entra el siguiente; el que sale guarda su vida, Ki y forma) |
 | H | Golpe fuerte: empuja lejos; contra la barrera hace daño extra · justo antes de que te llegue una bola de Ki: **la desvías** |
 | Shift | Esquiva · L + Shift justo antes del golpe = Esquiva Z |
 | Q | Cargar Ki · con el Ki lleno, sigue cargando = **SPARKING** (9 s: +15% fuerza, +12% velocidad, técnicas a mitad de Ki) · Q + J = explosión de Ki · recibiendo un combo, L + Q = Estallido (1 VS 1) |

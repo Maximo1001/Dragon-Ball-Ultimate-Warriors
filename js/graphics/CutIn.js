@@ -7,7 +7,7 @@ DB.CutIn = {
     'bardock.ssj': 'spiritCannonS', 'vegito.blue': 'vegitoFinalB', 'gogeta.blue': 'ggBigBang', 'kefla.ssj': 'keflaBeam', 'bills.base': 'destructionSphere',
     'raditz.base': 'saturdayCrush', 'gokublack.rose': 'roseDivine', 'moro.base': 'moroSphere', 'trunks.base': 'swordOfHope', 'vegeta.base': 'bigBang', 'gohan2.base': 'fatherSonKame', 'gogeta4.base': 'x100Kame', 'janemba.base': 'needleShower', 'zamasu.base': 'lightningAbs', 'nappa.base': 'breakCannon', 'ginyu.base': 'bodyChange', 'tien.base': 'shinKikoho',
     'hit.base': 'timeCage', 'kidbuu.base': 'buuBeam', 'jiren.base': 'magnetron', 'a17.base': 'a17Barrier', 'piccolo.base': 'makankosappo', 'freezer.base': 'freezaBall', 'broly.lssj': 'gigaRoar', 'brolys.base': 'gigaImpact' },
-  FPS: 15, MAX: 1.5, img: {},
+  FPS: 15, MAX: 1.65, img: {},
   key(f, sk) { const k = f.character.id + '.' + f.formId; return this.SKILL[k] === (sk && sk.id) && DB.CUTINS && DB.CUTINS[k] ? k : null; },
   image(k) { if (!this.img[k]) { const im = new Image(); im.src = DB.CUTINS[k].src; this.img[k] = im; } return this.img[k]; },
   /** Se llama al lanzar una técnica: si tiene primer plano, empieza la presentación y congela el combate mientras dura. */

@@ -10,7 +10,7 @@
   // ------------------------------------------------------------- KRILLIN / MORO / BLACK FREEZER
   K.krillinBlast = Object.assign({}, K.kiBlast, { name: 'KI DE KRILLIN', damage: 16, orb: undefined, sprite: { krillin: { head: 50 } }, desc: 'Un disparo de Ki rápido.' });
   K.krillinBarrage = Object.assign({}, K.kiBarrage, { name: 'RÁFAGA DE KI', orb: undefined, sprite: { krillin: { head: 48 } }, desc: 'Varias bolas de Ki seguidas.' });
-  K.kienzan = Object.assign({}, K.kiBlast, { name: 'KIENZAN', pierce: true, cost: 30, damage: 52, speed: 640, range: 1000, radius: 30, orb: undefined, sprite: { krillin: { head: 55 } }, requireAnim: 'kienzanRaise',
+  K.kienzan = Object.assign({}, K.kiBlast, { name: 'KIENZAN', pierce: true, cost: 30, damage: 52, speed: 640, range: 1000, radius: 46, scale: 4.2, orb: undefined, sprite: { krillin: { head: 55 } }, requireAnim: 'kienzanRaise',
     timeline: [{ t: 0, anim: 'kienzanRaise', sfx: 'kameCharge' }, { t: 0.65, anim: 'kienzanThrow', fire: true }, { t: 1.05, end: true }], desc: 'El Disco Destructor: corta y ATRAVIESA a todos los rivales de la línea.' });
   K.taiyoken = { type: 'nova', name: 'TAIYOKEN', cost: 20, requireAnim: 'flare', flash: '255,255,255', desc: 'Un destello cegador: aturde a todos los rivales cercanos.',
     timeline: [{ t: 0, anim: 'flare' }, { t: 0.25, fire: true }, { t: 0.65, end: true }], aoe: { damage: 6, radius: 340, depth: 160, knockback: 40, stun: 1.6, hitstop: 0.05, shake: 2 } };

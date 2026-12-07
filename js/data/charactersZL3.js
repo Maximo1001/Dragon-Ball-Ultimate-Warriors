@@ -101,7 +101,7 @@
   for (const [id, f, set] of [['raditz', 'base', 'raditz_z'], ['bardock', 'base', 'bardock_z'], ['bardock', 'ssj', 'bardock_ssj_z'], ['a17', 'base', 'a17_z'], ['a18', 'base', 'a18_z'],
     ['goku', 'base', 'goku_z'], ['goku', 'kaioken', 'goku_z'], ['goku', 'ssj1', 'goku_ssj_z'], ['goku', 'blue', 'goku_blue_z'], ['vegeta', 'base', 'vegeta_z'],
     ['hit', 'base', 'hit_z'], ['kidbuu', 'base', 'kidbuu_z'], ['cell', 'perfect', 'cell3_z'], ['bills', 'base', 'bills_z'], ['moro', 'base', 'moro_z'], ['kefla', 'ssj', 'kefla_z'],
-    ['gogeta', 'blue', 'gogeta_z'], ['vegito', 'blue', 'vegito_blue_z'], ['goku', 'ui', 'goku_ui_z'], ['vegeta', 'ue', 'ue_z'], ['gohan', 'beast', 'beast_z'], ['gokublack', 'rose', 'rose_z'], ['broly', 'lssj', 'broly_lssj_z']]) swap(id, f, set);
+    ['gogeta', 'blue', 'gogeta_z'], ['vegito', 'blue', 'vegito_blue_z'], ['goku', 'ui', 'goku_ui_z'], ['vegeta', 'ue', 'ue_z'], ['gohan', 'beast', 'beast_z'], ['gokublack', 'rose', 'rose_z'], ['broly', 'lssj', 'broly_lssj_z'], ['piccolo', 'base', 'piccolo_z']]) swap(id, f, set);
   // Kaio-ken con los sprites del Goku base: aura roja, su carga y su embestida propias y su animación de transformarse
   const K = C.goku.forms.kaioken.anims, Z = 'goku_z';
   K.charge = Object.assign(conv(Z, 'kk_charge'), { set: Z }); K.taunt = K.charge; K.comet = Object.assign(conv(Z, 'kk_comet'), { set: Z }); K.transformIn = Object.assign(conv(Z, 'kk_tf'), { set: Z });

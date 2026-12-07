@@ -49,7 +49,7 @@ DB.KiFx = {
     else if (big || /ESFERA|CAÑÓN|BOLA DE|STARDUST|SATURDAY|ERASER|ESPÍRITU/.test(n)) kind = 'sphere';
     else if (/RÁFAGA|LLUVIA/.test(n) || sk.spread) kind = 'small';
     else if (/COMETA|TELEDIRIGIDO/.test(n) || sk.homing) kind = 'comet';
-    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'dragon' ? 44 : kind === 'small' ? 15 : kind === 'needle' ? 14 : kind === 'disc' ? 26 : kind === 'comet' ? 28 : 25;
+    const r = kind === 'sphere' ? Math.min(64, (sk.radius || 60) * 0.9) : kind === 'hakai' ? 40 : kind === 'dragon' ? 44 : kind === 'small' ? 15 : kind === 'needle' ? 14 : kind === 'disc' ? 50 : kind === 'comet' ? 28 : 25;
     return { kind, r, tier: kind === 'sphere' || kind === 'hakai' || kind === 'dragon' ? 2 : kind === 'small' ? 0 : 1 };
   },
   /** Rejilla de paradas de un degradado transversal: blanco en el centro → pálido → claro → saturado → borde oscuro transparente. */
@@ -177,11 +177,11 @@ DB.KiFx = {
     const st = q.style || (q.style = this.orbStyle(q.sk)), P = DB.Beam.palette(q.orb.c), t = q.age || 0, d = q.dir;
     const R = st.r * (1 + 0.07 * Math.sin(t * 38) + 0.04 * Math.sin(t * 91)) * Math.min(1, 0.4 + t * 6), tl = Math.min(q.travel, (st.kind === 'comet' ? 2.2 : st.kind === 'small' ? 0.7 : 1) * (q.sk.trail || st.r * 8));
     ctx.save(); ctx.translate(Math.round(sx), Math.round(sy)); ctx.scale(d, 1); ctx.lineCap = 'round';
+    if (st.kind === 'disc') { ctx.save(); ctx.scale(1, 0.3); const hg = ctx.createRadialGradient(0, 0, R, 0, 0, R * 2.6); hg.addColorStop(0, `rgba(${P.sat},0.35)`); hg.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, 0, R * 2.6, 0, 6.283); ctx.fill(); ctx.restore(); this.disc(ctx, R, tl, t, P); ctx.restore(); return; }   // disco: halo plano, sin bola
     const halo = ctx.createRadialGradient(0, 0, R * 0.3, 0, 0, R * (st.tier === 2 ? 3.6 : 3)); halo.addColorStop(0, `rgba(${P.sat},0.5)`); halo.addColorStop(0.4, `rgba(${P.sat},0.16)`); halo.addColorStop(1, `rgba(${P.sat},0)`);
     ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(0, 0, R * 3.6, 0, 6.283); ctx.fill();
     if (st.kind === 'dragon') { this.dragon(ctx, R, Math.max(tl, Math.min(q.travel + 60, 140)), t, P); ctx.restore(); return; }
     if (st.kind === 'needle') { this.needle(ctx, R, tl, t, P); ctx.restore(); return; }
-    if (st.kind === 'disc') { this.disc(ctx, R, tl, t, P); ctx.restore(); return; }
     // estela
     const tail = (len, w, col, a) => { if (len < 4) return; const g = ctx.createLinearGradient(0, 0, -len, 0); g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(0.55, `rgba(${col},${a * 0.4})`); g.addColorStop(1, `rgba(${col},0)`);
       const wob = Math.sin(t * 25) * w * 0.15; ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(R * 0.1, -w); ctx.bezierCurveTo(-len * 0.3, -w * 0.95 + wob, -len * 0.7, -w * 0.4 + wob, -len, wob * 0.6); ctx.bezierCurveTo(-len * 0.7, w * 0.4 + wob, -len * 0.3, w * 0.95 + wob, R * 0.1, w); ctx.closePath(); ctx.fill(); };
@@ -241,9 +241,9 @@ DB.KiFx = {
     const hg = ctx.createRadialGradient(R, 0, 0, R, 0, R * 1.6); hg.addColorStop(0, 'rgba(255,255,255,1)'); hg.addColorStop(0.4, `rgba(${P.light},0.6)`); hg.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(R, 0, R * 1.6, 0, 6.283); ctx.fill();
   },
   disc(ctx, R, tl, t, P) {   // Kienzan: disco giratorio afilado
-    ctx.fillStyle = `rgba(${P.sat},0.25)`; for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.ellipse(-i * R * 0.7, 0, R * 1.7, R * 0.4, 0, 0, 6.283); ctx.fill(); }
+    ctx.fillStyle = `rgba(${P.sat},0.25)`; if (tl > 0) for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.ellipse(-i * R * 0.7, 0, R * 1.7, R * 0.4, 0, 0, 6.283); ctx.fill(); }   // estela (no mientras se carga)
     const g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 1.8); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, `rgba(${P.pale},1)`); g.addColorStop(0.85, `rgba(${P.sat},0.95)`); g.addColorStop(1, `rgba(${P.sat},0)`);
-    ctx.save(); ctx.scale(1, 0.26); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.8, 0, 6.283); ctx.fill();
+    ctx.save(); ctx.scale(1, 0.34); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, R * 1.8, 0, 6.283); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, R * 1.65, 0, 6.283); ctx.stroke();
     ctx.strokeStyle = `rgba(${P.sat},0.9)`; ctx.lineWidth = 3; for (let i = 0; i < 3; i++) { const a = t * 30 + i * 2.09; ctx.beginPath(); ctx.arc(0, 0, R * 1.1, a, a + 1.2); ctx.stroke(); }
     ctx.restore();
@@ -259,6 +259,9 @@ DB.KiFx = {
     const sk = f.currentSkill, w = f.world0; if (w.beams.some(b => b.on && b.owner === f)) return; if (sk.type === 'projectile' && (sk.cost || 0) < 30) return;
     if (w.projectiles.some(q => q.on && q.owner === f && q.age < 0.2 && f.stateTime > 0.25)) return;
     const P = DB.Beam.palette(this.skillColor(sk, f)), t = f.stateTime, big = (sk.cost || 0) >= 60, h = f.handPos(), x = sx + f.facing * h.ox, y = sy - f.z - h.oy;
+    if (this.orbStyle(sk).kind === 'disc') {   // Kienzan: el disco crece GIRANDO sobre la cabeza, como en el anime
+      if (w.projectiles.some(q => q.on && q.owner === f)) return; const g0 = Math.min(1, t / 0.55), R = 50 * g0, hy = sy - f.z - f.stats.hurtH - 20 - R * 0.1;
+      ctx.save(); ctx.translate(sx + f.facing * 14, hy); this.disc(ctx, R, 0, performance.now() / 1000, P); ctx.restore(); return; }
     const R = Math.min(1, t / (big ? 1.0 : 0.7)) * (big ? 30 : 20) * (1 + 0.08 * Math.sin(t * 40));
     ctx.save(); ctx.lineCap = 'round';
     for (let i = 0; i < (big ? 16 : 10); i++) { const ph = (t * 1.8 + this.rnd(i + 3)) % 1, a = this.rnd(i + 7) * 6.283 + t * 0.6, d = (1 - ph) * R * 5 + R;   // partículas que convergen
