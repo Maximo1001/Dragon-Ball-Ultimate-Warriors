@@ -15,3 +15,13 @@
       { t: 1.5, anim: 'scytheThrust', zfx: 'roseFin', at: 'foe', sc: 1 }, { t: 1.68, fire: true }, { t: 2.0, end: true }],
     slide: null, invuln: 2.0, attack: { damage: 21, hitbox: { ox: 0, w: 600 }, knockback: 200, stun: 0.7, hitstop: 0.06, shake: 5 } });
 })();
+/* Efectos de pixelfx (DB.PFX) dentro de técnicas: { t, pfx, at, ox, oy, sc }. */
+(function () {
+  const K = DB.Skills, add = (id, ev) => { const s = K[id]; if (s) s.timeline = s.timeline.concat(ev).sort((a, b) => a.t - b.t); };
+  add('timeSkip', [{ t: 0, pfx: 'timeStop', ox: 0, oy: 95, sc: 2.2 }]);                              // Hit: el reloj del tiempo detenido
+  add('hitCounter', [{ t: 0.05, pfx: 'timeStop', ox: 0, oy: 95, sc: 2.2 }]);
+  add('timeCage', [{ t: 0.1, pfx: 'timeStop', ox: 0, oy: 100, sc: 3.4 }, { t: 1.1, pfx: 'timeStop', at: 'foe', oy: 90, sc: 2.4 }]);
+  add('swordOfHope', [{ t: 0.92, pfx: 'sword', ox: 90, oy: 40, sc: 3 }, { t: 1.04, pfx: 'sword', ox: 140, oy: 70, sc: 3 }, { t: 1.16, pfx: 'sword', ox: 180, oy: 50, sc: 3.4 }]);   // Trunks: tajos de su espada
+  add('gigaFury', [{ t: 0.2, pfx: 'slam', ox: 110, oy: 0, sc: 1.8 }, { t: 0.58, pfx: 'slam', ox: 170, oy: 0, sc: 2 }]);   // Broly (Super): el suelo revienta
+  add('gigaImpact', [{ t: 1.02, pfx: 'slam', ox: 0, oy: 0, sc: 3 }]);
+})();

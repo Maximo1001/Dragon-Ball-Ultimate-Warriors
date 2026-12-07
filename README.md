@@ -59,3 +59,5 @@ tools/        importación de sprites, anclajes, build de un solo archivo (build
 tests/        validador, pruebas automáticas (fuzz, partidas completas), hojas de revisión
 docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
 ```
+
+- Efectos de **pixelfx** (patch-gg/pixelfx, MIT, © 2026 Patch y Hugo Duprez) y el dragón dorado del Puño del Dragón de **Jeff-FX-forge** (jeffstudio-dev/Jeff-FX-forge, MIT, © 2026 Jeff Studio).

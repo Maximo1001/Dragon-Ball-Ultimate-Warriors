@@ -33,6 +33,9 @@ DB.Effects = class {
   /** Polvo / rocas de Z Legends 3 a ras de suelo (saltos, caídas, esquivas, golpes contra el suelo). No cuentan en el tope de zfx. */
   ground(k, x, y, face, sc) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return; let n = 0; for (const q of this.sprites) if (q.g) n++; if (n >= 12) return;
     const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('zfx', fr, x, y, { fd: 1 / z.fps, scale: 3 * (sc || 1), face: face || 1 }); this.sprites[this.sprites.length - 1].g = true; }
+  /** Efecto de pixelfx (set pfx, DB.PFX): x, y = su origen (suelo o centro, según el efecto); sc = escala (3 = la del pixel art de los luchadores). Tope de 10 a la vez. */
+  pfx(k, x, y, face, sc) { const z = DB.PFX && DB.PFX[k]; if (!z || !DB.Assets.frame('pfx', z.a)) return; let n = 0; for (const q of this.sprites) if (q.set === 'pfx') n++; if (n >= 10) return;
+    const fr = []; for (let i = 0; i < z.n; i++) fr.push(z.a + i); this.spriteFx('pfx', fr, x, y, { fd: 1 / z.fps, scale: sc || 3, face: face || 1 }); }
   /** Familia de color de un "r,g,b": b azul · v violeta · p rosa · r rojo · o naranja · y amarillo · g verde · w blanco */
   hue(c) { const [r, g, b] = String(c || '255,255,255').split(',').map(Number), mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx - mn < 40) return 'w';
     let h = mx === r ? ((g - b) / (mx - mn)) % 6 : mx === g ? (b - r) / (mx - mn) + 2 : (r - g) / (mx - mn) + 4; h = (h * 60 + 360) % 360;

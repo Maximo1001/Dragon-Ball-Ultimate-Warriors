@@ -18,7 +18,7 @@ DB.Combat = class {
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       const cb = att.ctrBoost > 0 ? 1.5 : 1;   // CONTRAATAQUE tras guardia / esquiva perfecta: pega un 50 % más y aturde más
       const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, src: att });
-      if (cb > 1 && r === true) { att.ctrBoost = 0; this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 30, '¡CONTRAATAQUE!', '#ffe27a', 26); this.world.effects.flash(0.12, '255,240,200'); this.world.cameraShake(8); this.world.hitStop = Math.max(this.world.hitStop, 0.1); }
+      if (cb > 1 && r === true) { att.ctrBoost = 0; this.world.effects.pfx('crit', t.x, t.y - t.z - t.stats.hurtH * 0.5, att.facing, 2.4); this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 30, '¡CONTRAATAQUE!', '#ffe27a', 26); this.world.effects.flash(0.12, '255,240,200'); this.world.cameraShake(8); this.world.hitStop = Math.max(this.world.hitStop, 0.1); }
       if (r) {
         if (hitSet) hitSet.add(t); hits++; this.onHit(att, t, atk.shake, atk.hitstop, atk.knockdown ? 3 : 1, atk.damage, r);
         att.ki = Math.min(att.stats.maxKi, att.ki + (atk.kiGain || 0));
@@ -78,7 +78,7 @@ DB.Combat = class {
     if (result === 'vanished') {   // CONTRA DESVANECIMIENTO: el defensor ya está detrás del atacante
       DB.Audio.play('teleport'); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡ESQUIVA Z!', '#bff0ff', 26); w.effects.teleport(target.x, (target.y - target.z), target.auraColor || '200,230,255'); att.stun = Math.max(att.stun || 0, 0.35); return; }
     if (result === 'parried') {                                                      // parada perfecta: el atacante queda aturdido y el defensor recupera Ki
-      DB.Audio.play('heavy'); w.effects.flash(0.25, '200,230,255'); w.effects.impact(target.x + target.facing * 24, (target.y - target.z) - target.stats.hurtH * 0.6, 3); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡PARADA!', '#9fd0ff', 28);
+      DB.Audio.play('heavy'); w.effects.pfx('parry', target.x + target.facing * 30, (target.y - target.z) - target.stats.hurtH * 0.45, target.facing, 2.4); w.effects.flash(0.25, '200,230,255'); w.effects.impact(target.x + target.facing * 24, (target.y - target.z) - target.stats.hurtH * 0.6, 3); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡PARADA!', '#9fd0ff', 28);
       target.ki = Math.min(target.stats.maxKi, target.ki + 15); att.setState('hurt'); att.hitstun = 0.8; att.play('hurt', true); att.kbx = (att.x >= target.x ? 1 : -1) * 180; w.hitStop = Math.max(w.hitStop, 0.1);
       if (w.arena) target.counterBehind(w, att, true);   // 1 VS 1: GUARDIA PERFECTA = aparece a su espalda y le devuelve un golpe fuerte
       return;
@@ -92,7 +92,7 @@ DB.Combat = class {
       A.punch = Math.max(A.punch || 0, 0.02 + power * 0.012); w.hitStop = Math.max(w.hitStop, (hitstop || 0.04) * 1.25 + 0.015); w.effects.burst(target.x - att.facing * 6, hy, 22 + power * 8, '255,255,255'); w.effects.hitSpark(target.x - att.facing * 8, hy, 26 + power * 9, col, att.facing);
       w.effects.slash(target.x - att.facing * 10, hy, att.facing, 34 + power * 8, col);
       if (att.currentAttack && att.currentAttack.heavy && att.state === 'attack') {   // GOLPE FUERTE: cámara lenta, destello, ondas y el rival sale volando
-        w.slowT = 0.28; A.punch = 0.2; w.effects.flash(0.3, '255,240,220'); w.effects.shockwave(target.x, hy, 170, '255,255,255'); w.effects.shockwave(target.x, hy, 110, col); w.effects.kiBoom(target.x - att.facing * 10, hy, 46, col); w.effects.zfx('sonic', target.x + att.facing * 30, hy, 1.3, att.facing); w.cameraShake(12); DB.Audio.play('bigBoom');
+        w.slowT = 0.28; A.punch = 0.2; w.effects.flash(0.3, '255,240,220'); w.effects.shockwave(target.x, hy, 170, '255,255,255'); w.effects.shockwave(target.x, hy, 110, col); w.effects.kiBoom(target.x - att.facing * 10, hy, 46, col); w.effects.zfx('sonic', target.x + att.facing * 30, hy, 1.3, att.facing); if (att.auraBolts) w.effects.pfx('zap', target.x, hy, att.facing, 2.6); w.cameraShake(12); DB.Audio.play('bigBoom');
         w.effects.popup(target.x, hy - target.stats.hurtH * 0.6 - 20, '¡GOLPE BRUTAL!', '#3fa9ff', 28); A.addCrater && A.addCrater(target.x, target.y, 30); }
     }
     if (att.team === 'player') { this.combo++; this.comboT = 1.8; this.comboMax = Math.max(this.comboMax, this.combo); this.comboDmg += Math.round(dmg * att.stats.strength / (target.stats.defense || 1)) * 0 + Math.round(dmg); this.lastDmg = Math.round(dmg); }

@@ -103,7 +103,14 @@ DB.Fighter = class {
       case 'transform': this.updateTransform(dt, world); break;
       case 'powerup': this.updatePowerup(dt, world); break;
       case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (world.arena && this.escapeBlink(world)) break; if (this.stateTime >= this.hitstun) this.toIdle(); break;
-      case 'knockdown': if (this.stateTime >= 0.95 && this.z <= 0) { this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break;
+      case 'knockdown': {
+        // LEVANTARSE RÁPIDO (ukemi): ya en el suelo, SALTO o ESQUIVA entre 0,18 y 0,8 s te pone en pie al momento, con un instante de invulnerabilidad.
+        // La CPU lo intenta según la dificultad (fácil 10 %, normal 30 %, difícil 55 %), decidido una vez por derribo.
+        if (this.techRoll == null) this.techRoll = this.team === 'player' ? 0 : (this.ai && this.alive && Math.random() < [0.1, 0.3, 0.55][DB.Settings.difficulty | 0] ? 0.25 + Math.random() * 0.4 : -1);
+        const wants = this.team === 'player' ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && this.stateTime >= this.techRoll;
+        if (this.alive && this.z <= 0 && this.stateTime >= 0.18 && this.stateTime <= 0.8 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.45); this.toIdle();
+          world.effects.ground('jumpDust', this.x, this.y, 1, 0.9); world.effects.ground('jumpDust', this.x, this.y, -1, 0.9); world.effects.popup(this.x, this.y - this.stats.hurtH - 20, '¡EN PIE!', '#9fe6ff', 20); DB.Audio.play('swing'); break; }
+        if (this.stateTime >= 0.95 && this.z <= 0) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break; }
       case 'dying': this.updateDying(world); break;
     }
     if (this.world0 && this.world0.arena && (this.state === 'dash' || this.state === 'rush' || this.state === 'runAttack')) { this.dashTrailT = (this.dashTrailT || 0) - dt; if (this.dashTrailT <= 0) { this.dashTrailT = 0.03; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.16 }); } }   // estela al esquivar / embestir
@@ -278,7 +285,7 @@ DB.Fighter = class {
       if (e.start) world.skillStart(this, this.currentSkill);
       if (e.blink) world.blink(this, this.currentSkill);
       if (e.fire) world.skillFire(this, this.currentSkill);
-      if (e.zfx) this.skillZfx(e, world);
+      if (e.zfx || e.pfx) this.skillZfx(e, world);
       if (e.end) { if (sk.type === 'melee' && sk.aoe) world.combat.aoe(this, this.x + this.facing * 90, sk.aoe); this.toIdle(); return; }   // remate en área (Guadaña divina, etc.)
     }
   }
@@ -286,6 +293,7 @@ DB.Fighter = class {
       e = { zfx: clave, at, ox: adelante, oy: altura, sc: tamaño }. Sin tope de cantidad: son parte de la propia técnica. */
   skillZfx(e, world) {
     let x = this.x + this.facing * (e.ox || 70), y = this.y; if (e.at === 'foe') { const f = world.nearestEnemy(this, 650); if (f && Math.sign(f.x - this.x) === this.facing) { x = f.x; y = f.y; } else x = this.x + this.facing * 260; }
+    if (e.pfx) { world.effects.pfx(e.pfx, x, y - (e.oy || 0) - (e.at === 'foe' ? 0 : this.z), this.facing, e.sc || 3); return; }
     world.effects.ground((e.byForm && e.byForm[this.formId]) || e.zfx, x, y - (e.oy || 0) - (e.at === 'foe' ? 0 : this.z), this.facing, e.sc || 1);
   }
   // ---------- Carga de Ki ----------
@@ -375,7 +383,7 @@ DB.Fighter = class {
     if (Math.random() < 0.8) world.effects.energy(this.x, this.y, 90, 160, `rgb(${this.auraColor})`);
     if (this.stateTime > 0.2) world.cameraShake(1.2 + 2 * k);
     if (!this.tFlashed && this.anim.frame >= ((this.introing ? seq.introFlash : seq.flashFrame) || 0)) {            // cambio de pelo: destello y onda expansiva
-      this.tFlashed = true; world.effects.flash(0.95); world.effects.shockwave(this.x, this.y, 260, '255,235,140'); world.cameraShake(6); world.hitStop = Math.max(world.hitStop, 0.08); DB.Audio.play('transformBoom'); if (world.arena && DB.CutIn) DB.CutIn.tf(world, this, this.pendingForm);
+      this.tFlashed = true; if (DB.Fighter.boltsOf(this.character.forms[this.pendingForm])) world.effects.pfx('thunder', this.x, this.y, 1, 2.6); world.effects.flash(0.95); world.effects.shockwave(this.x, this.y, 260, '255,235,140'); world.cameraShake(6); world.hitStop = Math.max(world.hitStop, 0.08); DB.Audio.play('transformBoom'); if (world.arena && DB.CutIn) DB.CutIn.tf(world, this, this.pendingForm);
     }
     if (this.anim.done) {                                                        // fin de la secuencia: nuevo set de sprites y stats, y aura final de la nueva forma
       this.setForm(this.pendingForm); this.pendingForm = null; this.introing = false; this.invuln = 1; this.auraT = 3; this.auraK = 1;
@@ -426,7 +434,7 @@ DB.Fighter = class {
     if (this.hp <= 0) { this.alive = false; this.setState('dying'); this.play('death', true); this.kbx = h.dir * Math.max(h.knockback, 260); return true; }
     const arm = (PS.armor || 0) + (PS.dmgLow && PS.dmgLow.armor && this.hp / this.stats.maxHp < PS.dmgLow.hp ? PS.dmgLow.armor : 0);
     if (arm && !h.knockdown && !h.launch && h.damage < arm && this.state !== 'hurt') { this.kbx = h.dir * h.knockback * 0.25; this.facing = this.facing; return true; }   // PASIVA: superarmadura (recibe el daño pero no se inmuta)
-    if (h.knockdown) { this.setState('knockdown'); this.play('down', true); }
+    if (h.knockdown) { this.techRoll = null; this.setState('knockdown'); this.play('down', true); }
     else { this.hitstun = A ? h.stun * 1.35 + 0.12 : h.stun; this.setState('hurt'); this.play('hurt', true); }   // 1 VS 1: más aturdimiento para poder encadenar combos
     return true;
   }
@@ -441,6 +449,8 @@ DB.Fighter = class {
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(sx, sy, 38 * k, 10 * k, 0, 0, 6.283); ctx.fill();    // sombra en el suelo (se encoge con la altura)
     const auraI = this.auraT > 0 && this.auraColor ? Math.min(1, this.auraT) * (this.state === 'transform' ? (this.auraK || 1) : 0.8) : 0, auraH = this.stats.hurtH + 40;
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, true, this.auraBolts);
+    { const P = DB.PFX && DB.PFX.electro, bolts = this.auraBolts;   // rayos de pixelfx sobre el cuerpo: cargando Ki en las formas con relámpagos (SSJ2, Gohan Definitivo...)
+      if (P && bolts && (this.state === 'charge' || this.state === 'transform') && DB.Assets.frame('pfx', P.a)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; DB.drawFrame(ctx, 'pfx', P.a + Math.floor((this.age || this.stateTime) * P.fps) % P.n, sx, sy - this.z + 4, this.facing, { scale: Math.min(4, this.stats.hurtH / 40) }); ctx.restore(); } }
     let alpha = 1; if (this.invuln > 0 && this.invuln < 5 && this.state !== 'transform' && this.state !== 'powerup' && this.state !== 'cast') alpha = (Math.floor(this.invuln * 20) % 2) ? 0.5 : 1;
     if (this.state === 'cast' && this.currentSkill && this.currentSkill.type === 'blink') { const t = this.stateTime; alpha = t < 0.12 ? 1 - t / 0.12 : t < 0.22 ? 0 : Math.min(1, (t - 0.22) / 0.16); }   // teletransporte: el propio luchador se desvanece y reaparece (sin sprites ajenos)
     for (const g of this.ghosts) DB.drawFrame(ctx, g.set, g.n, g.x - camX, g.y - (g.z != null ? g.z : this.z), g.f, { alpha: Math.max(0, g.t / 0.22) * 0.38 });   // imágenes residuales de la esquiva
@@ -450,5 +460,7 @@ DB.Fighter = class {
     if (this.world0 && (this.world0.arena || DB.isZL3(this)) && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos
   }
   /** Relámpagos en el aura: formas tipo SSJ2 / Legendario / Ego / Bestia (o form.aura.bolts). */
-  get auraBolts() { const a = this.form.aura; if (a && a.bolts != null) return a.bolts; return /SSJ ?2|SUPER SAIYAN 2|LEGENDARIO|EGO|BESTIA|ULTRA|KEFLA|ROS[EÉ]/i.test(this.form.name || '') ? true : false; }
+  get auraBolts() { return DB.Fighter.boltsOf(this.form); }
 };
+/** ¿La forma lleva relámpagos en el aura? (SSJ2, Legendario, Ultra Ego, Bestia, Kefla, Rosé...) */
+DB.Fighter.boltsOf = f => { if (!f) return false; const a = f.aura; if (a && a.bolts != null) return a.bolts; return /SSJ ?2|SUPER SAIYAN 2|LEGENDARIO|EGO|BESTIA|ULTRA|KEFLA|ROS[EÉ]/i.test(f.name || ''); };
