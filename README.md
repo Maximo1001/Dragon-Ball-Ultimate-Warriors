@@ -7,7 +7,7 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 ## Modos
 - **Campaña arcade**: 5 escenarios con oleadas y jefes.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
-- **Combate 1 VS 1 · 3D**: duelo contra la CPU en la arena del Torneo del Poder (perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
+- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
 ## Personajes (33 jugables)
@@ -27,6 +27,7 @@ Arena 3D con dos escenarios (Torneo del Poder y Juegos de Cell, con ring out), f
 | G | Agarre y lanzamiento (1 VS 1, pegado al rival) |
 | T | Por equipos (2 VS 2 / 3 VS 3): CAMBIO de guerrero (entra el siguiente; el que sale guarda su vida, Ki y forma) |
 | H | Golpe fuerte: empuja lejos; contra la barrera hace daño extra · justo antes de que te llegue una bola de Ki: **la desvías** |
+| W + H / S + H | 1 VS 1: **IMPULSO** (lo lanza hacia arriba y le sigues) / **REBOTE** (lo estampa contra el suelo y rebota). H a un rival en el aire = **METEORO**, que también rebota una vez por combo |
 | Shift | Esquiva · L + Shift justo antes del golpe = Esquiva Z |
 | Q | Cargar Ki · con el Ki lleno, sigue cargando = **SPARKING** (9 s: +15% fuerza, +12% velocidad, técnicas a mitad de Ki) · Q + J = explosión de Ki · recibiendo un combo, L + Q = Estallido (1 VS 1) |
 | E | Transformarse |
@@ -62,3 +63,6 @@ docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
 ```
 
 - Efectos de **pixelfx** (patch-gg/pixelfx, MIT, © 2026 Patch y Hugo Duprez) y el dragón dorado del Puño del Dragón de **Jeff-FX-forge** (jeffstudio-dev/Jeff-FX-forge, MIT, © 2026 Jeff Studio).
+
+### Créditos añadidos
+- Fondos de los escenarios Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, voces de presentación / definitiva / transformación, sprites de Piccolo y vídeo de la definitiva de Broly (Super): **Dragon Ball Z Legends 3** (fangame), tomados del proyecto de javier132006 (`assets/zl3/s`, `assets/zl3/a`).

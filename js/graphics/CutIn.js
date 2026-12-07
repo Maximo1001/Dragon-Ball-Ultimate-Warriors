@@ -12,6 +12,7 @@ DB.CutIn = {
   image(k) { if (!this.img[k]) { const im = new Image(); im.src = DB.CUTINS[k].src; this.img[k] = im; } return this.img[k]; },
   /** Se llama al lanzar una técnica: si tiene primer plano, empieza la presentación y congela el combate mientras dura. */
   start(world, f, sk) {
+    if (DB.Voice && sk && (sk.cost || 0) >= 60) DB.Voice.play(f, 'ult');   // voz de la definitiva
     if (!world || !world.arena) return false; const k = this.key(f, sk); if (!k) return false; const n = DB.CUTINS[k].n, dur = Math.min(this.MAX, n / this.FPS) + 0.2;
     this.image(k); world.cutin = { k, n, t: 0, dur, name: sk.name, who: (f.character.name || '').toUpperCase(), col: (f.form.aura && f.form.aura.color) || f.auraColor || '120,190,255', side: f === world.player ? 1 : -1 };
     world.hitStop = Math.max(world.hitStop || 0, dur); return true;

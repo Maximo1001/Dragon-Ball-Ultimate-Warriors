@@ -3,18 +3,32 @@
    los luchadores rodean, esquivan de lado y si salen despedidos se estampan contra la BARRERA de energía (daño). Incluye el CHOQUE DE RAYOS (machacar teclas para ganar el pulso).
    Los sprites se dibujan como "billboards": cada entidad se escala según su distancia a la cámara. */
 /** Escenarios del 1 VS 1. tp: Torneo del Poder (plataforma elíptica en el vacío, barrera de energía). cell: Juegos de Cell (ring cuadrado de losas sobre el páramo; si un golpe fuerte te saca del ring, RING OUT). */
-DB.ARENAS = { tp: { name: 'TORNEO DEL PODER' }, cell: { name: 'JUEGOS DE CELL' } };
+/* Escenarios del 1 VS 1. tp y cell están dibujados a mano en código; el resto usa el fondo PIXEL ART de su escenario en «Z Legends 3»
+   (assets/backgrounds/px_*.png, sacados del fangame) como telón lejano con parallax y giro, y una plataforma 3D con su paleta:
+   hz = altura del horizonte en la imagen (0-1) · R = radio · N = 1 cuadrada · TH = grosor del canto · below = qué hay alrededor
+   (water: mar · ground: suelo · plane: suelo infinito · void: vacío) · ro = ring out al salir · deco = adornos alrededor. */
+DB.ARENAS = {
+  tp: { name: 'TORNEO DEL PODER' },
+  cell: { name: 'JUEGOS DE CELL', ro: true, fall: 46 },
+  namek: { name: 'PLANETA NAMEK', img: 'px_namek', hz: 0.8, R: 960, TH: 34, below: 'water', ro: true, fall: 140, top: ['#8ed27a', '#5fae5e'], rim: ['#8a6844', '#664a2e'], edge: 'rgba(225,255,210,0.85)', speck: '40,110,50', grass: '70,150,70', deco: 'ntree', water: ['#86e3cf', '#2c9f9c'], low: '#2c9f9c' },
+  kame: { name: 'ISLA KAME', img: 'px_kame', hz: 0.84, R: 900, TH: 24, below: 'water', ro: true, fall: 140, top: ['#fdeab3', '#e9c886'], rim: ['#dcb672', '#b58e4c'], edge: 'rgba(255,250,225,0.9)', speck: '170,130,70', deco: 'palm', water: ['#7fd8ff', '#1478d8'], low: '#1680e0' },
+  time: { name: 'SALA DEL TIEMPO', img: 'px_time', hz: 0.8, R: 1050, N: 1, TH: 0, below: 'plane', ro: false, top: ['#fdfdfe', '#e4e9f1'], tile: [150, 110], joint: 'rgba(140,155,185,0.45)', low: '#c7cbd2' },
+  space: { name: 'ÓRBITA TERRESTRE', img: 'px_space', hz: 0.7, R: 900, TH: 120, below: 'void', ro: true, top: ['#a79a8c', '#7d7064'], rim: ['#6e6259', '#4b423b'], edge: 'rgba(230,225,215,0.7)', speck: '60,52,45', deco: 'debris', low: '#0605a8' },
+  hell: { name: 'INFIERNO', img: 'px_hell', hz: 0.76, R: 920, TH: 90, below: 'void', ro: true, top: ['#b06a52', '#7e4434'], rim: ['#6e3328', '#4f2219'], edge: 'rgba(255,210,170,0.7)', speck: '70,30,20', deco: 'debris', low: '#f2eb98' },
+  desert: { name: 'PÁRAMO', img: 'px_desert', hz: 0.72, R: 940, N: 1, TH: 22, below: 'ground', ro: true, fall: 22, top: ['#e2be86', '#c79e66'], rim: ['#b98c58', '#94693c'], tile: [170, 120], joint: 'rgba(120,85,45,0.35)', edge: 'rgba(255,240,205,0.85)', speck: '120,85,45', deco: 'boulders', low: '#f0cb6a' },
+  rnd: { name: 'ALEATORIO', random: true },
+};
 DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
-    this.theme = DB.ARENAS[world.stageKey] ? world.stageKey : 'tp'; this.N = 0; this.rx = this.ry = 1000; if (this.theme === 'cell') { this.rx = this.ry = 860; this.N = 1; }   // Torneo del Poder: plataforma CIRCULAR · Juegos de Cell: ring CUADRADO (N = 1)
+    this.theme = DB.ARENAS[world.stageKey] && !DB.ARENAS[world.stageKey].random ? world.stageKey : 'tp'; this.G = DB.ARENAS[this.theme]; this.N = 0; this.rx = this.ry = 1000; if (this.theme === 'cell') { this.rx = this.ry = 860; this.N = 1; } if (this.G.img) { this.rx = this.ry = this.G.R; this.N = this.G.N || 0; }   // Torneo del Poder: plataforma CIRCULAR · Juegos de Cell: ring CUADRADO (N = 1)
     this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 235; this.FEET = 432; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
-    this.pillars = []; if (this.theme !== 'cell') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
+    this.pillars = []; if (this.theme === 'tp') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
     this.rocks = Array.from({ length: 64 }, (_, i) => { const a = i * 2.39996, r = 0.35 + DB.Stage.n(i, 4) * 0.55; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, s: 6 + DB.Stage.n(i, 7) * 12 }; });
     this.cracks = Array.from({ length: 30 }, (_, i) => { const a = i * 1.7 + 0.4, r = 0.2 + DB.Stage.n(i, 9) * 0.7; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, a: DB.Stage.n(i, 3) * 6.28, l: 40 + DB.Stage.n(i, 5) * 70 }; });
-    if (this.theme === 'cell') this.cellInit();
+    if (this.theme === 'cell') this.cellInit(); else if (this.G.img) this.genInit();
     this.resetFrame();
   }
   // ---------- Geometría ----------
@@ -28,7 +42,7 @@ DB.Arena3D = class {
       rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
   constrain(f) {
     if (f.ringOut) return; const k = this.edgeK(f.x, f.y); if (k <= 1) return;
-    if (this.theme === 'cell' && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
+    if (this.G.ro && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
     { const [wx, wy] = this.toW(f.x, f.y); [f.x, f.y] = this.toS(this.cx + (wx - this.cx) / k, this.cy + (wy - this.cy) / k); }
     const sp = Math.abs(f.kbx || 0), v = this.w.v;
     if (sp > 260 && (f.state === 'hurt' || f.state === 'knockdown') && !(f.wallCd > 0) && v && v.phase === 'fight') {
@@ -41,7 +55,7 @@ DB.Arena3D = class {
     }
   }
   ringOut(f) {
-    const w = this.w; f.ringOut = true; f.rofall = 0; f.rovz = this.theme === 'cell' ? -60 : -120; f.kbx = 0; w.effects.flash(0.35); w.cameraShake(5); DB.Audio.play('bigBoom');
+    const w = this.w; f.ringOut = true; f.rofall = 0; f.rovz = this.G.fall ? -60 : -120; f.splashed = false; f.kbx = 0; w.effects.flash(0.35); w.cameraShake(5); DB.Audio.play('bigBoom');
     w.msgRO = { t: 1.6, who: f };
   }
   // ---------- Cámara que gira ----------
@@ -84,7 +98,9 @@ DB.Arena3D = class {
     for (const f of [p, o]) if ((f.state === 'charge' || f.state === 'transform' || f.state === 'powerup') && f.z < 10 && this.lifts.length < 40 && Math.random() < dt * 14)   // al cargar Ki se levantan piedrecitas
       this.lifts.push({ ...(([x, y]) => ({ x, y }))(this.toW(f.x + (Math.random() - 0.5) * 150, f.y + (Math.random() - 0.5) * 60)), z: 0, vz: 40 + Math.random() * 90, s: 3 + Math.random() * 6, r: Math.random() * 6, t: 0, life: 1.2 + Math.random() * 0.8 });
     for (let i = this.lifts.length - 1; i >= 0; i--) { const L = this.lifts[i]; L.t += dt; L.z += L.vz * dt; L.r += dt * 3; if (L.t > L.life) this.lifts.splice(i, 1); }
-    for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; if (this.theme === 'cell' && f.rofall > 46) { f.rofall = 46; f.rovz = 0; } }   // en los Juegos de Cell cae al suelo del páramo (el ring está algo elevado)
+    for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; const G = this.G;
+      if (G.below === 'water' && !f.splashed && f.rofall > (G.TH || 0) + 10) { f.splashed = true; const c = G.water[0].match(/\w\w/g).map(h => parseInt(h, 16)).join(','); w.effects.kiBoom(f.x, f.y - 20, 70, c); w.effects.shockwave(f.x, f.y - 10, 160, '255,255,255'); w.effects.ground('landDust', f.x, f.y, 1, 1.4); w.effects.ground('landDust', f.x, f.y, -1, 1.4); DB.Audio.play('bigBoom'); }   // ¡al agua!
+      if (G.fall && f.rofall > G.fall) { f.rofall = G.fall; f.rovz = 0; } }   // cae al suelo (o se hunde en el agua)   // en los Juegos de Cell cae al suelo del páramo (el ring está algo elevado)
     if (w.msgRO && (w.msgRO.t -= dt) <= 0) w.msgRO = null;
   }
   sc(y) { return this.zoom * this.DIST / Math.max(160, this.camY - y + this.DIST); }   // mayor y = más cerca de la cámara
@@ -95,17 +111,20 @@ DB.Arena3D = class {
   draw(ctx) {
     const w = this.w, C = DB.Config, cam = w.camera; ctx.save(); ctx.translate(-C.OX + (cam.ox | 0), (cam.oy | 0) + (this.lift || 0) * this.zoom * 0.9);
     if (Math.abs(this.roll || 0) > 0.0005) { const cxs = C.VIEW_W / 2 + C.OX, cys = C.VIEW_H * 0.55, zs = 1 + Math.abs(this.roll) * 2.2; ctx.translate(cxs, cys); ctx.rotate(this.roll); ctx.scale(zs, zs); ctx.translate(-cxs, -cys); }   // plano holandés en los impactos
-    if (this.theme === 'cell') this.drawSkyCell(ctx); else this.drawSky(ctx);
+    if (this.theme === 'cell') this.drawSkyCell(ctx); else if (this.G.img) this.drawSkyImg(ctx); else this.drawSky(ctx);
     const ents = []; for (const f of w.fighters) ents.push(f); for (const q of w.projectiles) if (q.on) ents.push(q); for (const b of w.beams) if (b.on) ents.push(b); if (w.genki.on) ents.push(w.genki);
     const cY = this.toS(this.cx, this.cy)[1];   // profundidad (en cámara) del centro del escenario
-    for (const pl of this.pillars) { const [qx, qy] = this.toS(pl.wx, pl.wy); pl.x = qx; pl.y = qy; const d = this.camY - qy + this.DIST;   // distancia a la cámara
-      pl.fadeA = qy <= cY ? 1 : Math.max(0, Math.min(1, (d - 230) / 420)) * Math.max(0.35, 1 - (qy - cY) / 900);   // los del lado de la cámara se DESVANECEN poco a poco (sin parpadeos) y quedan translúcidos para no tapar
-      if (pl.fadeA > 0.02) ents.push(pl); }
-    const behind = ents.filter(e => (e.ringOut || e.pillar) && e.y < cY), front = ents.filter(e => !((e.ringOut || e.pillar) && e.y < cY));
+    const pls = []; for (const pl of this.pillars) { const [qx, qy] = this.toS(pl.wx, pl.wy); pl.x = qx; pl.y = qy; const d = this.camY - qy + this.DIST;   // distancia a la cámara
+      pl.fadeA = qy <= cY ? 1 : Math.max(0, Math.min(1, (d - 230) / 420)) * Math.max(0.35, 1 - (qy - cY) / 900);   // los del lado de la cámara se DESVANECEN poco a poco y quedan translúcidos
+      pl.den = Math.max(160, d); pl.camH = this.CAMH; pl.th = this.th || 0; if (pl.fadeA > 0.02) pls.push(pl); }
+    pls.sort((a, b) => a.y - b.y);
+    const behind = ents.filter(e => e.ringOut && e.y < cY), front = ents.filter(e => !(e.ringOut && e.y < cY));
     behind.sort((a, b) => a.y - b.y);
+    for (const pl of pls) { pl.part = 'all'; this.drawEnt(ctx, pl); }   // 1.ª pasada: pilares enteros (la parte que se hunde en el vacío queda DEBAJO de la plataforma)
     for (const e of behind) this.drawEnt(ctx, e);
-    if (this.theme === 'cell') this.drawPlatformCell(ctx); else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
-    if (this.theme === 'cell') for (const b of this.boulders) if (this.toS(b.x, b.y)[1] >= cY) this.boulder(ctx, b);
+    if (this.theme === 'cell') this.drawPlatformCell(ctx); else if (this.G.img) { this.drawDebris(ctx, false); this.drawPlatformCell(ctx, this.G); this.drawDebris(ctx, true); } else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
+    if (this.boulders) for (const b of this.boulders) if (this.toS(b.x, b.y)[1] >= cY) this.boulder(ctx, b);
+    for (const pl of pls) { pl.part = 'up'; front.push(pl); }   // 2.ª pasada: solo lo que está por ENCIMA del suelo, ordenado con los luchadores (nunca «salta» de detrás a delante)
     front.sort((a, b) => a.y - b.y); for (const e of front) this.drawEnt(ctx, e);
     if (this.clash) this.drawClash(ctx);
     // efectos (partículas, ondas): se proyectan a la profundidad media del combate
@@ -122,7 +141,7 @@ DB.Arena3D = class {
     if (e.pillar) { const [qx, qy] = this.toS(e.wx, e.wy); e.x = qx; e.y = qy; }   // pilares y postes: viven en el mundo, se pasan a coordenadas de cámara
     const x0 = e instanceof DB.Beam ? e.x0 : e.x, [sx, sy, s] = this.proj(x0, e.y, 0); ctx.save(); ctx.translate(sx, sy + (e.rofall || 0) * s); ctx.scale(s, s); ctx.translate(0, -e.y);
     if (e.pillar && e.fadeA < 1) ctx.globalAlpha = e.fadeA;
-    if (e.ringOut && this.theme !== 'cell') ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
+    if (e.ringOut && this.G.below === 'water') ctx.globalAlpha = Math.max(0.15, 1 - Math.max(0, (e.rofall || 0) - (this.G.TH || 0)) / 110); else if (e.ringOut && this.theme !== 'cell' && this.G.below !== 'ground') ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
     e.draw(ctx, x0, this.w.effects); ctx.restore();
   }
   /** Lienzo del cosmos (se genera una sola vez): nebulosas de colores, polvo estelar y estrellas con destello. */
@@ -342,6 +361,39 @@ DB.Arena3D = class {
     this.debris = []; this.rocks = Array.from({ length: 22 }, (_, i) => { const a = i * 2.39996, r = 0.3 + n(i, 4) * 0.6; return { x: cx + Math.cos(a) * this.rx * r, y: cy + Math.sin(a) * this.ry * r, s: 5 + n(i, 7) * 8 }; });
     this.cracks = this.cracks.slice(0, 16);
   }
+  /** Escenarios con fondo pixel art: adornos alrededor de la plataforma (árboles de Namek, palmeras, rocas, escombros flotantes). */
+  genInit() {
+    const G = this.G, n = (i, k) => DB.Stage.n(i, k), cx = this.cx, cy = this.cy;
+    this.debris = G.deco === 'debris' ? this.debris : []; this.rocks = this.rocks.slice(0, G.tile ? 10 : 26); this.cracks = this.cracks.slice(0, G.below === 'plane' ? 0 : 14);
+    if (G.deco === 'ntree' || G.deco === 'palm') for (let i = 0; i < 11; i++) { const a = i / 11 * 6.2832 + 0.35 + n(i, 3) * 0.3, r = 1.22 + n(i, 5) * 0.3; this.pillars.push(new DB.StageTree(cx + Math.cos(a) * this.rx * r, cy + Math.sin(a) * this.ry * r, G.deco, i, G)); }
+    if (G.deco === 'boulders') { this.boulders = []; for (let i = 0; i < 40; i++) { const a = i * 2.39996 + 0.3, r = 1.2 + n(i, 5) * 1.6, x = cx + Math.cos(a) * this.rx * r, y = cy + Math.sin(a) * this.ry * r * 1.05; if (y > cy + this.ry * 1.1) continue; this.boulders.push({ x, y, s: 16 + n(i, 7) * 46, k: n(i, 9), ph: n(i, 13) }); } }
+  }
+  /** Telón de fondo: la imagen del escenario (pixel art nítido), espejada en mosaico para que el giro de cámara no tenga costuras,
+      con el horizonte de la imagen pegado al horizonte de la cámara; por debajo, su suelo / mar / vacío. */
+  drawSkyImg(ctx) {
+    const G = this.G, C = DB.Config, W = C.VIEW_W, H = C.VIEW_H, hor = this.hor, t = this.t, im = DB.Stage.img('assets/backgrounds/' + G.img + '.png');
+    ctx.fillStyle = G.low; ctx.fillRect(0, -900, W, H + 1800); if (!im || !im.width) return;
+    const sc = W * 1.12 / im.width, w = im.width * sc, h = im.height * sc, top = hor - h * G.hz, period = 2 * w, off = ((this.panA * 0.6 + (this.camX - this.cx) * 0.06 + w * 0.3) % period + period) % period;
+    ctx.save(); ctx.imageSmoothingEnabled = false;
+    for (let i = 0, x = -off; x < W; i++, x += w) { ctx.save(); if (i % 2) { ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, top, w, h); if (top > -900) ctx.drawImage(im, 0, 0, im.width, 1, 0, top - 900, w, 900); } else { ctx.drawImage(im, x, top, w, h); if (top > -900) ctx.drawImage(im, 0, 0, im.width, 1, x, top - 900, w, 900); } ctx.restore(); }
+    ctx.restore();
+    const yb = top + h, gl = ctx.createLinearGradient(0, yb - 2, 0, H); gl.addColorStop(0, G.low); gl.addColorStop(1, G.low); if (yb < H) { ctx.fillStyle = gl; ctx.fillRect(0, yb - 1, W, H - yb + 400); }
+    if (G.below === 'water') {   // destellos del agua que se mueven hacia la cámara
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 46; i++) { const r = DB.Stage.n(i, 61), q = DB.Stage.n(i, 67), d = ((q + t * 0.05) % 1), y = hor + 3 + d * d * (H - hor + 80), L = (20 + r * 60) * (0.3 + d * 1.6), x = ((r * 4000 - this.panA * (0.6 + d) - (this.camX - this.cx) * (0.1 + d)) % (W + 200) + W + 200) % (W + 200) - 100;
+        ctx.fillStyle = `rgba(255,255,255,${0.1 + 0.2 * Math.sin(t * 2 + i) ** 2})`; ctx.fillRect(x, y, L, 1 + d * 2.5); } ctx.restore(); }
+    if (G.below === 'plane') {   // suelo infinito de baldosas (Sala del Tiempo): la rejilla sigue la perspectiva y el giro
+      ctx.strokeStyle = 'rgba(120,135,160,0.35)'; ctx.lineWidth = 1.2; const T = G.tile[0] * 1.5, X0 = this.cx - 6000, X1 = this.cx + 6000;
+      for (let x = X0; x <= X1; x += T) { const a = this.projW(x, this.cy - 6000, 0), b = this.projW(x, this.cy + 2500, 0); if (a[1] < hor && b[1] < hor) continue; ctx.beginPath(); ctx.moveTo(a[0], Math.max(hor, a[1])); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      for (let y = this.cy - 6000; y <= this.cy + 2500; y += T) { const a = this.projW(X0, y, 0), b = this.projW(X1, y, 0); if (a[1] < hor + 1 || b[1] < hor + 1) continue; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+      const fog = ctx.createLinearGradient(0, hor, 0, hor + 90); fog.addColorStop(0, 'rgba(235,240,245,1)'); fog.addColorStop(1, 'rgba(235,240,245,0)'); ctx.fillStyle = fog; ctx.fillRect(0, hor - 2, W, 92); }
+    if (G.below === 'void') { const fy = Math.max(hor, this.farNear()[0] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H); glow.addColorStop(0, 'rgba(0,0,0,0)'); glow.addColorStop(1, this.theme === 'hell' ? 'rgba(255,120,40,0.25)' : 'rgba(80,140,255,0.25)'); ctx.fillStyle = glow; ctx.fillRect(0, fy - 40, W, H - fy + 40); }
+  }
+  /** Mar alrededor de la isla: reflejo oscuro bajo el canto y espuma que late en la orilla. */
+  drawWaterRing(ctx, P) {
+    const t = this.t; ctx.save(); ctx.fillStyle = 'rgba(0,40,70,0.22)'; this.path(ctx, 1.06, 0, 96); ctx.fill();
+    for (let k = 0; k < 3; k++) { const kk = 1.02 + k * 0.035 + 0.012 * Math.sin(t * 1.6 + k * 2); ctx.strokeStyle = `rgba(255,255,255,${0.55 - k * 0.16})`; ctx.lineWidth = 3 - k; this.path(ctx, kk, 0, 96); ctx.stroke(); }
+    ctx.restore();
+  }
   /** Lienzo de nubes (una sola vez): cúmulos de dibujo animado con su cara en sombra. */
   buildClouds() {
     const c = document.createElement('canvas'), W = c.width = 2400, H = c.height = 420, x = c.getContext('2d'); let seed = 23; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -390,34 +442,41 @@ DB.Arena3D = class {
     ctx.fillStyle = '#c69d6f'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y - h * 0.6); ctx.lineTo(x - w * 0.3, y - h); ctx.lineTo(x + w * 0.1, y - h * 0.95); ctx.lineTo(x - w * 0.45, y - h * 0.62); ctx.closePath(); ctx.fill();
   }
   /** RING de los Juegos de Cell: losas blancas, borde con escalón y canto visible, grietas y cráteres del combate. */
-  drawPlatformCell(ctx) {
-    { const cY = this.toS(this.cx, this.cy)[1]; for (const b of this.boulders.slice().sort((a, c) => this.toS(a.x, a.y)[1] - this.toS(c.x, c.y)[1])) if (this.toS(b.x, b.y)[1] < cY) this.boulder(ctx, b); }
-    const TH = 46;
-    { const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); void sh; ctx.fillStyle = 'rgba(80,55,30,0.35)'; ctx.beginPath(); for (let i = 0; i <= 64; i++) { const [x, y] = this.ring(i / 64 * 6.2832, 1.04, -TH); i ? ctx.lineTo(x, y + 6) : ctx.moveTo(x, y + 6); } ctx.closePath(); ctx.fill(); }   // sombra del ring en el suelo
-    { const segs = this.rim(ctx, TH, 1, '#c3bdae', '#a59f90', 128); ctx.strokeStyle = 'rgba(90,82,66,0.55)'; ctx.lineWidth = 1.2; segs.forEach(([a0], i) => { if (i % 4) return; const p = this.ring(a0, 1, 0), q = this.ring(a0, 1, -TH); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); });   // canto con juntas
+  drawPlatformCell(ctx, P) {
+    const CELL = !P; P = P || { TH: 46, top: ['#f6f3ea', '#d9d5c8'], rim: ['#c3bdae', '#a59f90'], tile: [128, 92], joint: 'rgba(120,110,92,0.55)', edge: 'rgba(255,255,250,0.8)', below: 'ground' };
+    if (P.below === 'water') this.drawWaterRing(ctx, P);
+    if (this.boulders) { const cY = this.toS(this.cx, this.cy)[1]; for (const b of this.boulders.slice().sort((a, c) => this.toS(a.x, a.y)[1] - this.toS(c.x, c.y)[1])) if (this.toS(b.x, b.y)[1] < cY) this.boulder(ctx, b); }
+    const TH = P.TH;
+    if (P.below === 'ground' || P.below === 'plane') { ctx.fillStyle = 'rgba(80,55,30,0.3)'; ctx.beginPath(); for (let i = 0; i <= 64; i++) { const [x, y] = this.ring(i / 64 * 6.2832, 1.04, -TH); i ? ctx.lineTo(x, y + 6) : ctx.moveTo(x, y + 6); } ctx.closePath(); ctx.fill(); }   // sombra del ring en el suelo
+    if (TH > 0) { const segs = this.rim(ctx, TH, 1, P.rim[0], P.rim[1], 128); ctx.strokeStyle = 'rgba(90,82,66,0.55)'; ctx.lineWidth = 1.2; segs.forEach(([a0], i) => { if (i % 4) return; const p = this.ring(a0, 1, 0), q = this.ring(a0, 1, -TH); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); });   // canto con juntas
       ctx.fillStyle = 'rgba(60,50,35,0.22)'; for (const [a0, a1] of segs) { const p0 = this.ring(a0, 1, -TH * 0.5), p1 = this.ring(a1, 1, -TH * 0.5), p2 = this.ring(a1, 1, -TH), p3 = this.ring(a0, 1, -TH); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.fill(); } }
-    const [yFar, yNear] = this.farNear(), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#d9d5c8'); g.addColorStop(1, '#f6f3ea');
+    const [yFar, yNear] = this.farNear(), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, P.top[1]); g.addColorStop(1, P.top[0]);
     this.path(ctx, 1, 0, 96); ctx.fillStyle = g; ctx.fill();
     ctx.save(); this.path(ctx, 1, 0, 96); ctx.clip();
-    const TW = 128, TD = 92, quad = (x0, y0, x1, y1) => { const a = this.projW(x0, y0, 0), b = this.projW(x1, y0, 0), c = this.projW(x1, y1, 0), d = this.projW(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
+    if (P.tile) { const TW = P.tile[0], TD = P.tile[1], quad = (x0, y0, x1, y1) => { const a = this.projW(x0, y0, 0), b = this.projW(x1, y0, 0), c = this.projW(x1, y1, 0), d = this.projW(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
     for (let y = this.cy - this.ry, j = 0; y < this.cy + this.ry; y += TD, j++) for (let x = this.cx - this.rx, i = 0; x < this.cx + this.rx; x += TW, i++) {   // losas con tono propio y motas de piedra
       const v = DB.Stage.n(i * 7 + j * 13, 3); quad(x + 3, y + 3, x + TW - 3, y + TD - 3); ctx.fillStyle = v > 0.5 ? `rgba(255,255,250,${(v - 0.5) * 0.35})` : `rgba(120,110,90,${(0.5 - v) * 0.22})`; ctx.fill();
       for (let k = 0; k < 3; k++) { const mx = x + 14 + DB.Stage.n(i * 31 + j * 17 + k, 7) * (TW - 28), my = y + 10 + DB.Stage.n(i * 11 + j * 29 + k, 9) * (TD - 20), [sx, sy, s] = this.projW(mx, my, 0); ctx.fillStyle = 'rgba(110,100,82,0.28)'; ctx.fillRect(sx, sy, 3 * s, 1.6 * s); } }
-    ctx.strokeStyle = 'rgba(120,110,92,0.55)'; ctx.lineWidth = 1.4;   // juntas
+    ctx.strokeStyle = P.joint; ctx.lineWidth = 1.4;   // juntas
     for (let x = this.cx - this.rx; x <= this.cx + this.rx + 1; x += TW) { const [a, b] = this.projW(x, this.cy - this.ry, 0), [c, d] = this.projW(x, this.cy + this.ry, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
-    for (let y = this.cy - this.ry; y <= this.cy + this.ry + 1; y += TD) { const [a, b] = this.projW(this.cx - this.rx, y, 0), [c, d] = this.projW(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); }
+    for (let y = this.cy - this.ry; y <= this.cy + this.ry + 1; y += TD) { const [a, b] = this.projW(this.cx - this.rx, y, 0), [c, d] = this.projW(this.cx + this.rx, y, 0); ctx.beginPath(); ctx.moveTo(a, b); ctx.lineTo(c, d); ctx.stroke(); } }
+    else { const sp = P.speck || '0,0,0', gr = P.grass;   // suelo natural (sin losas): manchas de tono, piedrecitas y matas de hierba
+      for (let i = 0; i < 70; i++) { const a = i * 2.39996, r = Math.sqrt((i + 0.5) / 70) * 0.97, wx = this.cx + Math.cos(a) * this.rx * r, wy = this.cy + Math.sin(a) * this.ry * r, [x, y, s] = this.projW(wx, wy, 0), v = DB.Stage.n(i, 23);
+        ctx.fillStyle = `rgba(${sp},${0.06 + v * 0.08})`; ctx.beginPath(); ctx.ellipse(x, y, (50 + v * 90) * s, (16 + v * 28) * s, 0, 0, 6.283); ctx.fill();
+        if (gr && v > 0.45) { ctx.strokeStyle = `rgba(${gr},0.8)`; ctx.lineWidth = 1.6 * s; for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.moveTo(x + k * 4 * s, y); ctx.lineTo(x + k * 6 * s + 2 * s, y - (10 + Math.abs(k) * -2 + v * 8) * s); ctx.stroke(); } } } }
     ctx.strokeStyle = 'rgba(95,85,68,0.6)'; ctx.lineWidth = 2; for (const k of this.cracks) { ctx.beginPath(); let x = k.x, y = k.y, a = k.a; let [px, py] = this.projW(x, y, 0); ctx.moveTo(px, py); for (let j = 0; j < 4; j++) { a += (DB.Stage.n(j, k.l) - 0.5) * 1.4; x += Math.cos(a) * k.l / 4; y += Math.sin(a) * k.l / 8; [px, py] = this.projW(x, y, 0); ctx.lineTo(px, py); } ctx.stroke(); }
     const lg = ctx.createLinearGradient(0, yFar, 0, yNear); lg.addColorStop(0, 'rgba(60,70,90,0.18)'); lg.addColorStop(0.5, 'rgba(60,70,90,0)'); lg.addColorStop(1, 'rgba(255,250,230,0.1)'); ctx.fillStyle = lg; ctx.fillRect(0, yFar - 10, DB.Config.VIEW_W, yNear - yFar + 20);
     ctx.restore();
-    ctx.lineWidth = 1; this.path(ctx, 1, 0, 96); for (let i = 96; i >= 0; i--) { const [x, y] = this.ring(i / 96 * 6.2832, 0.955, 0); ctx.lineTo(x, y); } ctx.fillStyle = 'rgba(150,140,118,0.35)'; ctx.fill('evenodd');   // escalón del borde
-    ctx.strokeStyle = 'rgba(255,255,250,0.8)'; ctx.lineWidth = 2; this.path(ctx, 1, 0, 96); ctx.stroke(); ctx.strokeStyle = 'rgba(110,100,80,0.5)'; ctx.lineWidth = 1.5; this.path(ctx, 0.955, 0, 96); ctx.stroke();
+    if (P.tile && TH > 0) { ctx.lineWidth = 1; this.path(ctx, 1, 0, 96); for (let i = 96; i >= 0; i--) { const [x, y] = this.ring(i / 96 * 6.2832, 0.955, 0); ctx.lineTo(x, y); } ctx.fillStyle = 'rgba(150,140,118,0.35)'; ctx.fill('evenodd');   // escalón del borde
+      ctx.strokeStyle = 'rgba(110,100,80,0.5)'; ctx.lineWidth = 1.5; this.path(ctx, 0.955, 0, 96); ctx.stroke(); }
+    if (P.edge) { ctx.strokeStyle = P.edge; ctx.lineWidth = 2; this.path(ctx, 1, 0, 96); ctx.stroke(); }
     for (const c of this.craters) { const [x, y, s] = this.projW(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = c.r * s * 0.42 * k;
       ctx.fillStyle = 'rgba(120,104,80,0.5)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(80,66,48,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(255,252,240,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
     for (const c of this.scorch) { const [x, y, s] = this.projW(c.x, c.y, 0), a = Math.min(1, c.t * 6) * Math.max(0, 1 - c.t / 14), rx = c.r * s * 1.5, ry = c.r * s * 0.45;
       ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g2.addColorStop(0, `rgba(40,30,22,${0.5 * a})`); g2.addColorStop(1, 'rgba(60,44,30,0)'); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill(); ctx.restore(); }
-    for (const r of this.rocks) { const [x, y, s] = this.projW(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = '#c9c2b0'; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); }
-    for (const L of this.lifts) { const [x, y, s] = this.projW(L.x, L.y, L.z), w = L.s * s; ctx.fillStyle = '#d9d2c0'; ctx.save(); ctx.translate(x, y); ctx.rotate(L.r); ctx.fillRect(-w / 2, -w / 2, w, w * 0.7); ctx.restore(); }
+    for (const r of this.rocks) { const [x, y, s] = this.projW(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = CELL ? '#c9c2b0' : (P.rim || ['#d8dde6'])[0]; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); }
+    for (const L of this.lifts) { const [x, y, s] = this.projW(L.x, L.y, L.z), w = L.s * s; ctx.fillStyle = CELL ? '#d9d2c0' : (P.rim || ['#d8dde6'])[0]; ctx.save(); ctx.translate(x, y); ctx.rotate(L.r); ctx.fillRect(-w / 2, -w / 2, w, w * 0.7); ctx.restore(); }
   }
   // ---------- CHOQUE DE RAYOS ----------
   /** Si los dos rayos se encuentran de frente, empieza el pulso: ambos quedan bloqueados y gana quien machaque más rápido. */
@@ -492,31 +551,91 @@ DB.Arena3D = class {
 };
 
 /** Pilar de piedra con anillos dorados y una esfera de energía en lo alto (decoración de la arena; se dibuja como billboard). */
+/** Cilindros y prismas en 3D «de verdad» sobre un billboard: una circunferencia horizontal a la altura z, vista desde la cámara,
+    se aplasta en una elipse de semieje r·(CAMH − z)/distancia (positivo: se ve por encima; negativo: por debajo).
+    Así los aros, el capitel y la base siguen la perspectiva y la cara de arriba solo se ve cuando la cámara está por encima. */
+DB.Solid = {
+  tilt(e, z) { return ((e.camH || 235) - z) / (e.den || 800); },
+  /** Lateral de un cilindro entre z0 y z1 (contorno: arco delantero arriba y abajo), con sombreado cilíndrico y estrías opcionales. */
+  side(ctx, e, x, y, r, z0, z1, cols, flutes) {
+    const t1 = this.tilt(e, z1), t0 = this.tilt(e, z0); ctx.beginPath(); ctx.moveTo(x - r, y - z1);
+    for (let i = 0; i <= 20; i++) { const a = Math.PI - i / 20 * Math.PI; ctx.lineTo(x + Math.cos(a) * r, y - z1 + Math.sin(a) * r * t1); }
+    for (let i = 0; i <= 20; i++) { const a = i / 20 * Math.PI; ctx.lineTo(x + Math.cos(a) * r, y - z0 + Math.sin(a) * r * t0); } ctx.closePath();
+    const g = ctx.createLinearGradient(x - r, 0, x + r, 0); g.addColorStop(0, cols[0]); g.addColorStop(0.22, cols[1]); g.addColorStop(0.38, cols[2]); g.addColorStop(0.75, cols[1]); g.addColorStop(1, cols[3] || cols[0]); ctx.fillStyle = g; ctx.fill();
+    if (flutes) { ctx.save(); ctx.clip(); for (let k = 1; k < flutes; k++) { const a = Math.PI - k / flutes * Math.PI, fx = x + Math.cos(a) * r, sh = 0.08 + 0.12 * Math.abs(Math.cos(a));   // estrías: más juntas hacia los bordes (siguen la curva)
+        ctx.strokeStyle = `rgba(60,50,35,${sh})`; ctx.lineWidth = 2.2 * Math.max(0.35, Math.sin(a)); ctx.beginPath(); ctx.moveTo(fx, y - z1 + Math.sin(a) * r * t1); ctx.lineTo(fx, y - z0 + Math.sin(a) * r * t0); ctx.stroke();
+        ctx.strokeStyle = `rgba(255,255,255,${sh * 0.8})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(fx + 2, y - z1 + Math.sin(a) * r * t1); ctx.lineTo(fx + 2, y - z0 + Math.sin(a) * r * t0); ctx.stroke(); } ctx.restore(); }
+  },
+  /** Cara superior (solo si la cámara la ve). */
+  cap(ctx, e, x, y, r, z, col, edge) { const t = this.tilt(e, z); if (t <= 0.01) return; ctx.beginPath(); ctx.ellipse(x, y - z, r, r * t, 0, 0, 6.283); ctx.fillStyle = col; ctx.fill(); if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke(); } },
+  /** Aro (anillo dorado, plinto, capitel): cilindro corto con su cara de arriba. */
+  ring(ctx, e, x, y, r, z0, z1, cols, top) { this.side(ctx, e, x, y, r, z0, z1, cols); if (top) this.cap(ctx, e, x, y, r, z1, top); },
+};
+/** Árbol de Namek (tronco fino y copa redonda azulada) o palmera de la Isla Kame, sobre su islote: volumen con DB.Solid y copa sombreada. */
+DB.StageTree = class {
+  constructor(x, y, kind, i, G) { this.x = this.wx = x; this.y = this.wy = y; this.kind = kind; this.i = i; this.G = G; this.pillar = true; this.h = kind === 'palm' ? 230 + DB.Stage.n(i, 31) * 90 : 200 + DB.Stage.n(i, 33) * 160; }
+  draw(ctx, camX) {
+    const S = DB.Solid, x = this.x - camX, y = this.y, h = this.h, G = this.G, t = performance.now() / 1000;
+    ctx.save(); if (this.part === 'up') { ctx.beginPath(); ctx.rect(x - 600, y - 2000, 1200, 2000 + 60 * Math.max(0, S.tilt(this, 0))); ctx.clip(); }
+    if (this.part !== 'up') { const tl = Math.max(0.08, S.tilt(this, 0)); ctx.fillStyle = G.rim[1]; ctx.beginPath(); ctx.ellipse(x, y + 8, 78, 78 * tl + 8, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = G.top[1]; ctx.beginPath(); ctx.ellipse(x, y, 74, 74 * tl, 0, 0, 6.283); ctx.fill();   // islote
+      ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 6, 84 + Math.sin(t * 2 + this.i) * 3, (84 * tl + 9), 0, 0.1, Math.PI - 0.1); ctx.stroke(); }
+    if (this.kind === 'ntree') {
+      S.side(ctx, this, x, y, 7, 0, h, ['#4f3a24', '#8a6a42', '#b4915e', '#40301e']);
+      const cy = y - h - 36, R = 52 + DB.Stage.n(this.i, 35) * 16, g = ctx.createRadialGradient(x - R * 0.35, cy - R * 0.35, R * 0.1, x, cy, R);   // copa: esfera azulada con brillo y sombra
+      g.addColorStop(0, '#bfe6ff'); g.addColorStop(0.45, '#5c9ad6'); g.addColorStop(1, '#27507e'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, cy, R, 0, 6.283); ctx.fill();
+      ctx.strokeStyle = 'rgba(20,40,70,0.45)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, cy, R, 0, 6.283); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.18)'; for (let k = 0; k < 7; k++) { const a = k * 2.4 + this.i, rr = R * (0.3 + DB.Stage.n(k, this.i + 3) * 0.5); ctx.beginPath(); ctx.arc(x + Math.cos(a) * rr, cy + Math.sin(a) * rr, R * 0.16, 0, 6.283); ctx.fill(); }
+    } else {   // palmera: tronco curvo por segmentos y abanico de hojas que se mece
+      const bend = (DB.Stage.n(this.i, 37) - 0.5) * 120, sw = Math.sin(t * 1.2 + this.i) * 6, pts = []; for (let k = 0; k <= 10; k++) { const u = k / 10; pts.push([x + bend * u * u + sw * u * u, y - h * u]); }
+      for (let k = 0; k < 10; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], r = 11 - k * 0.5, g = ctx.createLinearGradient(ax - r, 0, ax + r, 0); g.addColorStop(0, '#6e4f2c'); g.addColorStop(0.35, '#c39a5f'); g.addColorStop(1, '#5a3f22');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(ax - r, ay); ctx.lineTo(bx - r + 0.5, by); ctx.lineTo(bx + r - 0.5, by); ctx.lineTo(ax + r, ay); ctx.closePath(); ctx.fill(); ctx.fillStyle = 'rgba(70,45,20,0.4)'; ctx.fillRect(Math.min(ax, bx) - r, by - 1, r * 2, 2.5); }
+      const [tx, ty] = pts[10]; for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + (k - 3.5) * 0.42 + Math.sin(t * 1.5 + k + this.i) * 0.05, L = 95 + (k % 3) * 18, ex = tx + Math.cos(a) * L * 1.15, ey = ty + Math.sin(a) * L * 0.55 + L * 0.55, mx = tx + Math.cos(a) * L * 0.6, my = ty + Math.sin(a) * L * 0.5 - 6;
+        ctx.fillStyle = k % 2 ? '#2f9a46' : '#3fb85a'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(mx, my - 14, ex, ey); ctx.quadraticCurveTo(mx, my + 12, tx, ty + 4); ctx.fill(); ctx.strokeStyle = 'rgba(20,70,30,0.6)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(mx, my - 2, ex, ey); ctx.stroke(); }
+      ctx.fillStyle = '#7a5a2e'; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(tx - 8 + k * 8, ty + 8, 6, 0, 6.283); ctx.fill(); }   // cocos
+    }
+    ctx.restore();
+  }
+};
+/** Columna del Torneo del Poder: fuste estriado de mármol que se hunde en la bruma del vacío, aros dorados, capitel y una esfera de energía
+    flotando encima (las rotas acaban en un corte irregular). Se dibuja en dos pasadas: entera bajo la plataforma y solo su parte alta delante. */
 DB.ArenaPillar = class {
   constructor(x, y, h, i) { this.x = this.wx = x; this.y = this.wy = y; this.h = h; this.i = i; this.pillar = true; this.broken = i % 3 === 1; }
   draw(ctx, camX) {
-    const x = this.x - camX, y = this.y, h = this.broken ? this.h * 0.62 : this.h, w = 58, top = y - h, base = y + 140;
-    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#8d8572'); g.addColorStop(0.35, '#ece5cf'); g.addColorStop(0.7, '#c9c0a7'); g.addColorStop(1, '#7c7462');
-    ctx.fillStyle = g; ctx.fillRect(x - w / 2, top, w, base - top);   // fuste (baja por debajo de la plataforma, como si flotara en el vacío)
-    ctx.fillStyle = 'rgba(0,0,0,0.12)'; for (let k = -1; k <= 1; k++) ctx.fillRect(x + k * 15 - 2, top, 4, base - top);   // estrías
-    const ring = (yy, hh) => { const rg = ctx.createLinearGradient(x - w / 2 - 8, 0, x + w / 2 + 8, 0); rg.addColorStop(0, '#9a6a10'); rg.addColorStop(0.4, '#ffe27a'); rg.addColorStop(1, '#8a5a08'); ctx.fillStyle = rg; ctx.fillRect(x - w / 2 - 8, yy, w + 16, hh); };
-    ring(y - 26, 18); ring(top + 30, 12);
-    if (this.broken) { ctx.fillStyle = '#ece5cf'; ctx.beginPath(); ctx.moveTo(x - w / 2, top); ctx.lineTo(x - 10, top - 26); ctx.lineTo(x + 6, top - 8); ctx.lineTo(x + w / 2, top - 30); ctx.lineTo(x + w / 2, top); ctx.closePath(); ctx.fill(); }
-    else { ring(top - 18, 20); ctx.fillStyle = '#d8d0b8'; ctx.fillRect(x - w / 2 - 14, top - 30, w + 28, 12);   // capitel
-      const t = performance.now() / 1000, r = 20 + Math.sin(t * 3 + this.i) * 2, oy = top - 64 + Math.sin(t * 1.5 + this.i) * 6;   // esfera de energía flotante
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const og = ctx.createRadialGradient(x, oy, 2, x, oy, r * 2.4); og.addColorStop(0, 'rgba(255,255,255,0.95)'); og.addColorStop(0.35, 'rgba(160,210,255,0.7)'); og.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, oy, r * 2.4, 0, 6.283); ctx.fill(); ctx.restore(); }
-    const fade = ctx.createLinearGradient(0, y + 40, 0, base); fade.addColorStop(0, 'rgba(236,234,246,0)'); fade.addColorStop(1, 'rgba(236,234,246,1)'); ctx.fillStyle = fade; ctx.fillRect(x - w / 2 - 1, y + 40, w + 2, base - y - 40);   // la base se pierde en la bruma
+    const S = DB.Solid, x = this.x - camX, y = this.y, h = this.broken ? this.h * 0.62 : this.h, R = 30, zb = -170;
+    ctx.save(); if (this.part === 'up') { ctx.beginPath(); ctx.rect(x - 400, y - 2000, 800, 2000 + R * Math.max(0, S.tilt(this, 0))); ctx.clip(); }   // 2.ª pasada: recorta lo que queda bajo el suelo
+    const marble = ['#6f6858', '#d9d1b8', '#f6f0dc', '#5e5848'], gold = ['#7a4f08', '#e9b83a', '#fff0a0', '#6a4206'];
+    S.side(ctx, this, x, y, R, zb, h, marble, 9);
+    S.ring(ctx, this, x, y, R + 7, 10, 30, gold, '#ffe07a'); S.ring(ctx, this, x, y, R + 4, h - 52, h - 40, gold);
+    if (this.broken) {   // corte irregular: cara de rotura y esquirlas
+      S.cap(ctx, this, x, y, R, h, '#b7ae95', 'rgba(80,70,50,0.6)'); ctx.fillStyle = '#e8e1ca';
+      ctx.beginPath(); ctx.moveTo(x - R, y - h); ctx.lineTo(x - R * 0.4, y - h - 28); ctx.lineTo(x - R * 0.1, y - h - 10); ctx.lineTo(x + R * 0.35, y - h - 34); ctx.lineTo(x + R, y - h - 6); ctx.lineTo(x + R, y - h); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(90,80,60,0.35)'; ctx.beginPath(); ctx.moveTo(x + R * 0.35, y - h - 34); ctx.lineTo(x + R, y - h - 6); ctx.lineTo(x + R, y - h); ctx.lineTo(x + R * 0.2, y - h); ctx.closePath(); ctx.fill();
+    } else {
+      S.ring(ctx, this, x, y, R + 8, h, h + 16, gold, '#ffe07a'); S.ring(ctx, this, x, y, R + 15, h + 16, h + 30, marble, '#efe8d2');   // capitel
+      const t = performance.now() / 1000, r = 18 + Math.sin(t * 3 + this.i) * 2, oy = y - h - 70 + Math.sin(t * 1.5 + this.i) * 6;   // esfera de energía flotante
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; const og = ctx.createRadialGradient(x, oy, 2, x, oy, r * 2.6); og.addColorStop(0, 'rgba(255,255,255,0.95)'); og.addColorStop(0.3, 'rgba(170,215,255,0.75)'); og.addColorStop(1, 'rgba(120,160,255,0)'); ctx.fillStyle = og; ctx.beginPath(); ctx.arc(x, oy, r * 2.6, 0, 6.283); ctx.fill();
+      ctx.fillStyle = 'rgba(150,200,255,0.25)'; ctx.beginPath(); ctx.ellipse(x, y - h - 30, (R + 15) * 0.9, (R + 15) * 0.9 * Math.max(0.05, S.tilt(this, h + 30)), 0, 0, 6.283); ctx.fill(); ctx.restore(); }   // reflejo de la esfera en el capitel
+    if (this.part !== 'up') { const fade = ctx.createLinearGradient(0, y + 20, 0, y - zb); fade.addColorStop(0, 'rgba(226,222,240,0)'); fade.addColorStop(1, 'rgba(226,222,240,1)'); ctx.fillStyle = fade; ctx.fillRect(x - R - 10, y + 20, R * 2 + 20, -zb); }   // la base se pierde en la bruma
+    ctx.restore();
   }
 };
 
-/** Poste de esquina del ring de los Juegos de Cell: columna blanca con remate (billboard). */
+/** Poste de esquina del ring de los Juegos de Cell: prisma de piedra blanca con plinto y remate piramidal, en 3D (las caras visibles dependen del giro). */
 DB.CellPost = class {
   constructor(x, y, side) { this.x = this.wx = x; this.y = this.wy = y; this.side = side; this.pillar = true; }
   draw(ctx, camX) {
-    const x = this.x - camX, y = this.y, w = 30, h = 120, top = y - h;
-    ctx.fillStyle = 'rgba(70,55,40,0.3)'; ctx.beginPath(); ctx.ellipse(x + 10, y + 2, 34, 8, 0, 0, 6.283); ctx.fill();
-    const g = ctx.createLinearGradient(x - w / 2, 0, x + w / 2, 0); g.addColorStop(0, '#a8a293'); g.addColorStop(0.35, '#fbf8ef'); g.addColorStop(1, '#9d9788'); ctx.fillStyle = g; ctx.fillRect(x - w / 2, top, w, h);
-    ctx.fillStyle = '#e8e3d6'; ctx.fillRect(x - w / 2 - 8, y - 14, w + 16, 14); ctx.fillRect(x - w / 2 - 6, top - 10, w + 12, 12);
-    ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(x + w / 2 - 8, top, 8, h); ctx.fillStyle = '#d7d1c1'; ctx.beginPath(); ctx.moveTo(x - w / 2 - 6, top - 10); ctx.lineTo(x, top - 30); ctx.lineTo(x + w / 2 + 6, top - 10); ctx.closePath(); ctx.fill();
+    const S = DB.Solid, x = this.x - camX, y = this.y, th = this.th || 0;
+    ctx.save(); if (this.part === 'up') { ctx.beginPath(); ctx.rect(x - 300, y - 1000, 600, 1000 + 40); ctx.clip(); }
+    const P = (ox, oy, z) => [x + ox, y - z + oy * S.tilt(this, z)];   // punto con desplazamiento en planta (ox lateral, oy hacia la cámara)
+    const prism = (hw, z0, z1, light, dark, top) => { const cs = []; for (let k = 0; k < 4; k++) { const a = th + Math.PI / 4 + k * Math.PI / 2; cs.push([Math.cos(a) * hw * 1.414, -Math.sin(a) * hw * 1.414]); }
+      const faces = []; for (let k = 0; k < 4; k++) { const A = cs[k], B = cs[(k + 1) % 4], ny = (A[1] + B[1]) / 2, nx = (A[0] + B[0]) / 2; if (ny <= 0) continue; faces.push([A, B, nx]); }
+      for (const [A, B, nx] of faces) { const p = [P(A[0], A[1], z0), P(B[0], B[1], z0), P(B[0], B[1], z1), P(A[0], A[1], z1)]; ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+        const k = 0.5 + 0.5 * Math.max(-1, Math.min(1, -nx / hw)); ctx.fillStyle = k > 0.5 ? light : dark; ctx.fill(); ctx.strokeStyle = 'rgba(90,80,65,0.35)'; ctx.lineWidth = 1; ctx.stroke(); }
+      if (top && S.tilt(this, z1) > 0) { ctx.beginPath(); cs.forEach((c, i) => { const q = P(c[0], c[1], z1); i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]); }); ctx.closePath(); ctx.fillStyle = top; ctx.fill(); } return cs; };
+    if (this.part !== 'up') { ctx.fillStyle = 'rgba(70,55,40,0.28)'; ctx.beginPath(); ctx.ellipse(x + 12, y + 2, 36, 36 * Math.max(0.1, S.tilt(this, 0)), 0, 0, 6.283); ctx.fill(); }
+    prism(24, 0, 16, '#efe9da', '#bdb6a5', '#fbf8ef'); prism(16, 16, 128, '#fbf8ef', '#c9c2b1'); prism(21, 128, 140, '#efe9da', '#bdb6a5', '#fbf8ef');
+    const ap = P(0, 0, 166), cs = prism(19, 140, 141, '#efe9da', '#bdb6a5'); for (let k = 0; k < 4; k++) { const A = cs[k], B = cs[(k + 1) % 4]; if ((A[1] + B[1]) / 2 <= 0) continue; const a = P(A[0], A[1], 141), b = P(B[0], B[1], 141);   // remate piramidal
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(ap[0], ap[1]); ctx.closePath(); ctx.fillStyle = (A[0] + B[0]) < 0 ? '#f4efe2' : '#cfc8b7'; ctx.fill(); }
+    ctx.restore();
   }
 };

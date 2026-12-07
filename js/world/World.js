@@ -21,7 +21,7 @@ DB.World = class {
     this.wave = 0; this.waveT = 1.5; this.trainT = 0; this.pickups = []; this.boss = null;
     if (this.mode === 'training') this.spawnDummies();
     if (this.mode === 'versus') { if (opts.practice) this.practice = { dummy: 'quieto', infKi: true, maxDmg: 0, maxHits: 0, regenT: 0 };
-      this.oppId = opts.oppId; this.diff = DB.Settings.difficulty; const VS = DB.Settings.vs || {}; this.stageKey = VS.stage || 'tp'; this.vTime = opts.practice ? 99 : (VS.time || Infinity);
+      this.oppId = opts.oppId; this.diff = DB.Settings.difficulty; const VS = DB.Settings.vs || {}; this.stageKey = VS.stage || 'tp'; if (this.stageKey === 'rnd') { const ks = Object.keys(DB.ARENAS).filter(k => k !== 'rnd'); this.stageKey = ks[Math.floor(Math.random() * ks.length)]; } this.vTime = opts.practice ? 99 : (VS.time || Infinity);
       this.teams = !opts.practice && opts.teams ? Object.assign({ pi: 0, oi: 0 }, opts.teams) : null; this.arena = new DB.Arena3D(this); this.v = { round: 1, wins: [0, 0], timer: 99, phase: 'intro', t: 0, text: '' }; this.newRound(); }   // 1 contra 1: rondas, cuenta atrás y K.O.
   }
   // ===== MODO 1 VS 1 (arena fija de una pantalla, una sola línea de combate, al mejor de 3 rondas, 99 s) =====
@@ -69,6 +69,9 @@ DB.World = class {
     return true;
   }
   updateVersus(dtReal) {
+    { const S = this.vsStats || (this.vsStats = { maxCombo: 0, maxDmg: 0, dealt: 0, taken: 0, t: 0 }), p = this.player, o = this.opp;   // estadísticas para el RANGO final
+      if (this.v.phase === 'fight') S.t += dtReal; S.maxCombo = Math.max(S.maxCombo, o.comboTaken || 0); S.maxDmg = Math.max(S.maxDmg, (o.comboTaken || 0) >= 2 ? o.comboDmg || 0 : 0);
+      if (S.o === o && o.hp < S.oh) S.dealt += S.oh - o.hp; if (S.p === p && p.hp < S.ph) S.taken += S.ph - p.hp; S.o = o; S.oh = o.hp; S.p = p; S.ph = p.hp; }
     { const T = this.teams; if (T) { T.tagCd0 = Math.max(0, (T.tagCd0 || 0) - dtReal); T.tagCd1 = Math.max(0, (T.tagCd1 || 0) - dtReal);
       if (DB.Input.wasPressed('tag')) this.tagSwap(0);
       const o = this.opp, nx = T.o[T.oi + 1], sv = nx && T.save && T.save[nx], nk = sv ? sv.hp / Math.max(1, o.stats.maxHp) : 1;   // la IA solo cambia si quien entra está bastante mejor
@@ -83,7 +86,10 @@ DB.World = class {
       if (Math.abs(p.x - o.x) < 46 && Math.abs(p.y - o.y) < 30) { const s = (p.x >= o.x ? 1 : -1) * 90 * dt; p.x += s; o.x -= s; }   // no se atraviesan
       this.arena.checkClash();
     };
-    if (v.phase === 'intro') { v.text = v.t < 1.4 ? (this.teams ? `COMBATE ${v.round}` : `ROUND ${v.round}`) : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
+    if (v.phase === 'intro' && v.round === 1 && !this.practice) {   // PRESENTACIÓN: voz y bocadillo de cada uno
+      if (!v._q) { v._q = { p: DB.quoteFor(this.player.character.id, this.opp.character.id), o: DB.quoteFor(this.opp.character.id, this.player.character.id) }; if (DB.Voice) { DB.Voice.preload(this.player); DB.Voice.preload(this.opp); } }
+      if (!v._vp && v.t > 0.1) { v._vp = 1; DB.Voice && DB.Voice.play(this.player, 'intro'); } if (!v._vo && v.t > 1.15) { v._vo = 1; DB.Voice && DB.Voice.play(this.opp, 'intro'); } }
+    if (v.phase === 'intro') { const QL = v.round === 1 && !this.practice ? 2.6 : 0; v.text = v.t < QL ? '' : v.t < QL + 1.4 ? (this.teams ? `COMBATE ${v.round}` : `ROUND ${v.round}`) : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2 + QL) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
     else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo
       const P = this.practice; step(); v.timer = 99; v.text = '';
       if (P.infKi) p.ki = p.stats.maxKi;

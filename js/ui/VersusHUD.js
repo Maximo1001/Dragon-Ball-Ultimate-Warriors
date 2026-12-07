@@ -58,27 +58,27 @@
     ctx.save(); if (!L) { ctx.translate(W, 0); ctx.scale(-1, 1); } ctx.translate(sh, sh * 0.5);
     // fondo: franja de trama que se desvanece hacia el centro (como el sombreado de una viñeta)
     ctx.save(); const fg = ctx.createLinearGradient(0, 0, bEnd + 30, 0); fg.addColorStop(0, 'rgba(0,0,0,0.6)'); fg.addColorStop(0.7, 'rgba(0,0,0,0.25)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bEnd + 30, 0); ctx.lineTo(bEnd - 30, 96); ctx.lineTo(0, 96); ctx.closePath(); ctx.fill(); ctx.clip(); ctx.globalAlpha = 0.18; ctx.fillStyle = tone(ctx, '#ffffff', 5); ctx.fillRect(0, 0, bEnd + 30, 96); ctx.restore();
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(bEnd + 30, 0); ctx.lineTo(bEnd - 30, 96); ctx.lineTo(0, 96); ctx.closePath(); ctx.fill(); ctx.restore();
     // ---- VIDA: pincelada con contorno de tinta
     brush(ctx, bx - 4, by - 4, bw + 8, bh + 8, 8, 14); ctx.fillStyle = INK; ctx.fill(); ink(ctx, 4);
-    ctx.save(); brush(ctx, bx, by, bw, bh, 8, 12); ctx.clip(); ctx.fillStyle = '#26262e'; ctx.fillRect(bx, by, bw, bh); ctx.fillStyle = tone(ctx, 'rgba(255,255,255,0.12)', 4); ctx.fillRect(bx, by, bw, bh);
-    ctx.fillStyle = '#ff2442'; ctx.fillRect(bx, by, bw * trK, bh); ctx.fillStyle = tone(ctx, 'rgba(120,0,20,0.5)', 3); ctx.fillRect(bx, by, bw * trK, bh);   // estela de daño (roja con trama)
+    ctx.save(); brush(ctx, bx, by, bw, bh, 8, 12); ctx.clip(); { const bg = ctx.createLinearGradient(0, by, 0, by + bh); bg.addColorStop(0, '#15151b'); bg.addColorStop(1, '#2c2c36'); ctx.fillStyle = bg; ctx.fillRect(bx, by, bw, bh); }
+    { const tg = ctx.createLinearGradient(0, by, 0, by + bh); tg.addColorStop(0, '#ff7a86'); tg.addColorStop(1, '#c8102e'); ctx.fillStyle = tg; ctx.fillRect(bx, by, bw * trK, bh); }   // estela de daño
     const g = ctx.createLinearGradient(0, by, 0, by + bh); if (low) { g.addColorStop(0, '#ffd0c8'); g.addColorStop(0.45, '#ff5a3c'); g.addColorStop(1, '#a8101e'); } else { g.addColorStop(0, '#fffbe0'); g.addColorStop(0.35, '#ffe94a'); g.addColorStop(1, '#ff9a10'); }
     ctx.fillStyle = g; ctx.fillRect(bx, by, bw * hpK, bh); if (hit) { ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(bx, by, bw * hpK, bh); }
-    { ctx.fillStyle = tone(ctx, low ? 'rgba(120,0,10,0.35)' : 'rgba(200,90,0,0.35)', 3); ctx.fillRect(bx, by + bh * 0.55, bw * hpK, bh * 0.45); ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(bx, by + 3, bw * hpK, 3); }   // trama en la sombra + brillo
-    ctx.fillStyle = INK; for (let i = 1; i < 10; i++) { const x = bx + bw * i / 10; ctx.beginPath(); ctx.moveTo(x + 9, by); ctx.lineTo(x + 12, by); ctx.lineTo(x + 2, by + bh); ctx.lineTo(x - 1, by + bh); ctx.fill(); }   // marcas de tinta cada 10 %
-    if (low && Math.floor(t * 5) % 2) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(bx, by, bw, bh); }
+    { const gl = ctx.createLinearGradient(0, by, 0, by + bh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.7)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(bx, by + 2, bw * hpK, bh * 0.45); }   // brillo limpio
+    if (low) { ctx.fillStyle = `rgba(255,60,60,${0.12 + 0.12 * Math.sin(t * 8)})`; ctx.fillRect(bx, by, bw * hpK, bh); }
     ctx.restore();
     // ---- KI: tramos del color del aura
     const seg = 25, n = Math.max(1, Math.round(f.stats.maxKi / seg)), ky = by + bh + 10, kh = 14, dx = bx - 6, dw = 40, cw = Math.min(56, (bw * 0.66 - dw - 6) / n), cg = 3, full = Math.floor(f.ki / seg + 1e-6), kc = spark ? '255,214,60' : aura;
     const kx0 = dx + dw + 10, kw = n * (cw + cg) - cg;
     brush(ctx, kx0 - 3, ky - 3, kw + 6, kh + 6, 4, 8); ctx.fillStyle = INK; ctx.fill(); ink(ctx, 3);
     ctx.save(); brush(ctx, kx0, ky, kw, kh, 4, 7); ctx.clip(); ctx.fillStyle = '#1d1d24'; ctx.fillRect(kx0, ky, kw, kh);
-    for (let i = 0; i < n; i++) { const x = kx0 + i * (cw + cg), k = Math.max(0, Math.min(1, (f.ki - i * seg) / seg)); if (k <= 0) continue;
-      const kg = ctx.createLinearGradient(0, ky, 0, ky + kh); kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.4, `rgb(${kc})`); kg.addColorStop(1, `rgba(${kc},0.75)`); ctx.fillStyle = kg; ctx.globalAlpha = k >= 1 ? 1 : 0.6; ctx.fillRect(x, ky, cw * k, kh); ctx.globalAlpha = 1;
-      if (k >= 1) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.12 + 0.12 * Math.sin(t * 7 + i)})`; ctx.fillRect(x, ky, cw, kh); ctx.globalCompositeOperation = 'source-over'; } }
-    ctx.fillStyle = INK; for (let i = 1; i < n; i++) { const x = kx0 + i * (cw + cg) - cg; ctx.beginPath(); ctx.moveTo(x + 5, ky); ctx.lineTo(x + 5 + cg, ky); ctx.lineTo(x + cg, ky + kh); ctx.lineTo(x, ky + kh); ctx.fill(); }   // cortes entre tramos
+    { const kk = Math.max(0, Math.min(1, f.ki / f.stats.maxKi)), fw = kw * kk, fullW = kw * Math.min(1, full * seg / f.stats.maxKi), kg = ctx.createLinearGradient(0, ky, 0, ky + kh);   // Ki: una sola barra limpia, sin rayas dentro
+      kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.35, `rgb(${kc})`); kg.addColorStop(1, `rgba(${kc},0.7)`); ctx.fillStyle = kg; ctx.globalAlpha = 0.55; ctx.fillRect(kx0, ky, fw, kh); ctx.globalAlpha = 1; ctx.fillRect(kx0, ky, fullW, kh);   // tramos llenos: opacos; lo que se está cargando: translúcido
+      if (fullW > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.1 + 0.1 * Math.sin(t * 6)})`; ctx.fillRect(kx0, ky, fullW, kh); ctx.globalCompositeOperation = 'source-over'; }
+      const gl = ctx.createLinearGradient(0, ky, 0, ky + kh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.6)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(kx0, ky + 1, fw, kh * 0.45); }
     ctx.restore();
+    for (let i = 1; i < n; i++) { const x = kx0 + kw * i / n - 2 * i / n; ctx.fillStyle = i <= full ? `rgb(${kc})` : 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.moveTo(x - 4, ky + kh + 7); ctx.lineTo(x + 4, ky + kh + 7); ctx.lineTo(x, ky + kh + 2); ctx.closePath(); ctx.fill(); }   // marcas de tramo FUERA de la barra
     // estallido con el número de tramos llenos
     { const bxx = dx + dw / 2 + 2, byy = ky + kh / 2 + 1, pu = full > 0 ? 1 + 0.06 * Math.sin(t * 8) : 1; ctx.save(); ctx.translate(bxx, byy); ctx.scale(pu, pu);
       burst(ctx, 0, 0, 25, 19, 10, 0.32, 3); ctx.fillStyle = full > 0 ? `rgb(${kc})` : '#5a5d66'; ctx.fill(); ink(ctx, 3); burst(ctx, 0, 0, 16, 12, 10, 0.25, 5); ctx.fillStyle = full > 0 ? '#ffffff' : '#9a9da6'; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.restore(); }
@@ -96,11 +96,10 @@
     manga(ctx, 11); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(mine ? '1P' : 'CPU', X(px + 15) + (L ? 0 : 0), py + ph - 1);
     sfx(ctx, String(full), X(dx + dw / 2 + 2), ky + kh / 2 + 9, 22, '#ffffff', 'center');
     ctx.font = `900 11px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`; ctx.textAlign = 'center'; outlined(ctx, '気', X(dx + 2), ky - 2, spark ? '#fff2a0' : `rgb(${kc})`, 3);   // kanji del Ki
-    const kxEnd = kx0 + kw + 8; manga(ctx, 13); ctx.textAlign = al; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = INK; const kt = spark ? '¡SPARKING!' : `KI ${Math.floor(f.ki)}`; ctx.strokeText(kt, X(kxEnd), ky + 12); ctx.fillStyle = spark ? (Math.floor(t * 10) % 2 ? GOLD : '#fff6c0') : `rgb(${kc})`; ctx.fillText(kt, X(kxEnd), ky + 12);
-    { const us = f.skillFor && f.skillFor('ultimate'), uc = us ? Math.round(us.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0;   // ★ DEFINITIVA LISTA: hay Ki para la definitiva
-      if (us && f.ki >= uc && (!f.skillAvailable || f.skillAvailable(us))) { const tw = ctx.measureText(kt).width, lbl = '★ DEFINITIVA', cx0 = kxEnd + tw + 10; manga(ctx, 12); const cw2 = ctx.measureText(lbl).width + 18, x0 = L ? cx0 : W - cx0 - cw2, pu = 0.6 + 0.4 * Math.sin(t * 6);
-        ctx.save(); slant(ctx, x0, ky - 2, cw2, 17, 6, 2); ctx.fillStyle = GOLD; ctx.globalAlpha = 0.8 + 0.2 * pu; ctx.fill(); ctx.globalAlpha = 1; ink(ctx, 2.5, false); ctx.restore();
-        ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, x0 + cw2 / 2, ky + 11); } }
+    const kxEnd = kx0 + kw + 8, us = f.skillFor && f.skillFor('ultimate'), uc = us ? Math.round(us.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0, ultOk = us && f.ki >= uc && (!f.skillAvailable || f.skillAvailable(us));
+    if (ultOk && !spark) { const lbl = '★ DEFINITIVA'; manga(ctx, 13); const cw2 = ctx.measureText(lbl).width + 18, x0 = L ? kxEnd - 2 : W - kxEnd + 2 - cw2, pu = 0.6 + 0.4 * Math.sin(t * 6);   // hay Ki para la definitiva: la etiqueta de Ki pasa a ser este aviso dorado
+      slant(ctx, x0, ky - 3, cw2, 19, 6, 2); ctx.fillStyle = GOLD; ctx.globalAlpha = 0.8 + 0.2 * pu; ctx.fill(); ctx.globalAlpha = 1; ink(ctx, 2.5, false); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, x0 + cw2 / 2, ky + 11.5); }
+    else { manga(ctx, 13); ctx.textAlign = al; ctx.lineJoin = 'round'; ctx.lineWidth = 3; ctx.strokeStyle = INK; const kt = spark ? '¡SPARKING!' : `KI ${Math.floor(f.ki)}`; ctx.strokeText(kt, X(kxEnd), ky + 12); ctx.fillStyle = spark ? (Math.floor(t * 10) % 2 ? GOLD : '#fff6c0') : `rgb(${kc})`; ctx.fillText(kt, X(kxEnd), ky + 12); }
     const name = (f.character.name || f.name).toUpperCase(), nx = L ? bx + 4 : W - bx - 4, ny = 84;
     sfx(ctx, name, nx, ny, 23, '#ffffff', al);
     manga(ctx, 23); if ('letterSpacing' in ctx) ctx.letterSpacing = '1px'; const nw = ctx.measureText(name).width + 12; if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
@@ -162,6 +161,18 @@
     sfx(ctx, v.text, 0, 0, v.text.length > 8 ? 64 : 86, ko ? ['#ffffff', '#ff8a8a'] : fight ? ['#fffbd8', '#ffb21a'] : ['#ffffff', '#bfe0ff'], 'center', col);
     ctx.restore();
   };
+  /** Bocadillos de manga de la presentación: globo blanco con tinta, cola hacia el personaje y texto que se escribe solo. */
+  const quotes = (ctx, world) => {
+    const v = world.v, q = v._q; if (!q || v.phase !== 'intro' || v.round !== 1) return; const t = v.t;
+    for (const [txt, t0, t1, L] of [[q.p, 0.1, 2.5, true], [q.o, 1.15, 2.6, false]]) { if (t < t0 || t > t1) continue; const k = Math.min(1, (t - t0) * 6), out = Math.max(0, 1 - (t1 - t) * 6), n = Math.min(txt.length, Math.floor((t - t0) * 45));
+      font(ctx, 17, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 250 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
+      const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 44, bh = lines.length * 22 + 26, x0 = L ? 70 : W - 70 - bw, y0 = 150, sc = (0.6 + 0.4 * k) * (1 - out * 0.3);
+      ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5) * (1 - out); ctx.translate(x0 + bw / 2, y0 + bh / 2); ctx.scale(sc, sc); ctx.rotate(L ? -0.03 : 0.03); ctx.translate(-(x0 + bw / 2), -(y0 + bh / 2));
+      const tx = L ? x0 + 60 : x0 + bw - 60; ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 8, bh / 2 + 6, 0, 0, 6.283); ctx.moveTo(tx - 14, y0 + bh - 2); ctx.lineTo(tx + (L ? 20 : -20), y0 + bh + 34); ctx.lineTo(tx + 14, y0 + bh - 2);
+      ctx.fillStyle = PAPER; ctx.fill(); ink(ctx, 3.5); ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 4, bh / 2 + 2, 0, 0, 6.283); ctx.fillStyle = PAPER; ctx.fill();
+      ctx.fillStyle = INK; ctx.textAlign = 'center'; let left = n; lines.forEach((l, i) => { const s2 = l.slice(0, Math.max(0, left)); left -= l.length + 1; ctx.fillText(s2, x0 + bw / 2, y0 + 30 + i * 22); });
+      manga(ctx, 14); ctx.fillStyle = L ? P1 : P2; ctx.textAlign = L ? 'left' : 'right'; ctx.fillText((L ? world.player : world.opp).character.name, L ? x0 + 6 : x0 + bw - 6, y0 - 4); ctx.restore(); }
+  };
   /** Barra de técnicas (solo con teclado): U I O ESPACIO y transformación, en fichas de tinta. */
   const skills = (ctx, p) => {
     if (DB.Touch && DB.Touch.visible()) return; const list = [], ck = (p.pas.costMul || 1) * (p.sparkT > 0 ? 0.5 : 1), aura = (p.form.aura && p.form.aura.color) || '120,190,255';
@@ -185,7 +196,7 @@
     const rk = { x: x0 + 434, y: y0 + 8, w: 62, h: 20, ki: true }, rres = { x: x0 + 502, y: y0 + 8, w: 62, h: 20, reset: true }; rects.push(rk, rres); chip(rk, '0 KI ∞', P.infKi, GOLD); chip(rres, 'R RESET', false);
     manga(ctx, 15); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(`COMBO  ${P.curHits || 0} GOLPES · ${Math.round(P.curDmg || 0)} DAÑO`, W / 2 - 120, y0 + 48); ctx.fillStyle = GOLD; ctx.fillText(`RÉCORD  ${P.maxHits} GOLPES · ${Math.round(P.maxDmg)} DAÑO`, W / 2 + 130, y0 + 48);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro  ·  G agarre  ·  H golpe fuerte';
+    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote';
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeText(s, W / 2, DB.Config.VIEW_H - 52); ctx.fillStyle = 'rgba(240,242,248,0.9)'; ctx.fillText(s, W / 2, DB.Config.VIEW_H - 52); }
   };
   /** Peligro: con menos del 25 % de vida los bordes de la pantalla laten en rojo. */
@@ -198,11 +209,11 @@
     const v = world.v, p = world.player, o = world.opp;
     danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
-    banner(ctx, world);
+    banner(ctx, world); quotes(ctx, world);
     if (world.arena) world.arena.drawUI(ctx);
-    if (v.phase === 'intro' && v.round === 1) { const touch = DB.Touch && DB.Touch.visible(); slant(ctx, W / 2 - 340, 122, 680, 54, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
+    if (v.phase === 'intro' && v.round === 1 && v.t > 2.6) { const touch = DB.Touch && DB.Touch.visible(); slant(ctx, W / 2 - 340, 122, 680, 54, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
       font(ctx, 13, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(touch ? 'Joystick: moverte (en profundidad y en altura al volar)  ·  SALTO dos veces = ¡VOLAR!' : 'W / S: profundidad (volando: altura)  ·  K dos veces = ¡VOLAR!  ·  K otra vez = bajar', W / 2, 144);
-      ctx.fillStyle = GOLD; ctx.fillText('G agarre  ·  H golpe fuerte  ·  J J + K lanzador  ·  las técnicas van a donde estaba el rival', W / 2, 165); }
+      ctx.fillStyle = GOLD; ctx.fillText('H golpe fuerte  ·  W + H impulso  ·  S + H rebote  ·  J J + K lanzador  ·  G agarre', W / 2, 165); }
     if (!(world.arena && world.arena.clash)) skills(ctx, p);
   };
 })();

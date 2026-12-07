@@ -32,14 +32,14 @@
     if (bg) this.bgName = bg; const im = DB.Stage.img(BG + (this.bgName || 'montanas_bg') + '.jpg');
     if (im && im.complete && im.width) { const b = toned(im); ctx.save(); ctx.globalAlpha = 0.55; ctx.imageSmoothingEnabled = true; const sc = Math.max(H / im.height, W / im.width) * 1.1, w = im.width * sc, off = (Math.sin(t * 0.04) * 0.5 + 0.5) * (w - W);
       ctx.drawImage(b, (off / w) * b.width, 0, b.width * W / w, b.height, 0, 0, W, H * 1.04); ctx.restore(); }
-    ctx.fillStyle = tone(ctx, 'rgba(0,0,0,0.38)', 4); ctx.fillRect(0, 0, W, H);   // trama
+    ctx.fillStyle = tone(ctx, 'rgba(0,0,0,0.16)', 5); ctx.fillRect(0, 0, W, H);   // trama suave
     const lg = ctx.createLinearGradient(0, 0, W, 0); lg.addColorStop(0, 'rgba(10,9,14,0.9)'); lg.addColorStop(0.5, 'rgba(10,9,14,0.45)'); lg.addColorStop(1, 'rgba(10,9,14,0.2)'); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
     // líneas de concentración desde la derecha (giran despacio)
     ctx.save(); ctx.translate(W * 0.78, H * 0.55); ctx.rotate(t * 0.02); ctx.fillStyle = 'rgba(255,240,215,0.06)';
     for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283, w2 = 0.008 + 0.01 * ((i * 5) % 3); ctx.beginPath(); ctx.moveTo(Math.cos(a) * 90, Math.sin(a) * 90); ctx.lineTo(Math.cos(a - w2) * 1400, Math.sin(a - w2) * 1400); ctx.lineTo(Math.cos(a + w2) * 1400, Math.sin(a + w2) * 1400); ctx.fill(); }
     ctx.restore();
     // franja diagonal naranja con trama (como una viñeta de acción)
-    ctx.save(); ctx.beginPath(); ctx.moveTo(W * 0.56, 0); ctx.lineTo(W * 0.72, 0); ctx.lineTo(W * 0.5, H); ctx.lineTo(W * 0.34, H); ctx.closePath(); ctx.fillStyle = 'rgba(255,138,30,0.13)'; ctx.fill(); ctx.clip(); ctx.fillStyle = tone(ctx, 'rgba(255,150,40,0.35)', 6); ctx.fillRect(0, 0, W, H); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.moveTo(W * 0.56, 0); ctx.lineTo(W * 0.72, 0); ctx.lineTo(W * 0.5, H); ctx.lineTo(W * 0.34, H); ctx.closePath(); ctx.fillStyle = 'rgba(255,138,30,0.1)'; ctx.fill(); ctx.restore();
     // líneas cinéticas horizontales que pasan
     ctx.fillStyle = 'rgba(255,255,255,0.07)'; for (let i = 0; i < 14; i++) { const r = Math.sin(i * 51.3) * 43758.5, q = r - Math.floor(r), y = q * H, L = 160 + q * 420, x = ((q * 5000 + t * (260 + q * 400)) % (W + L)) - L; ctx.fillRect(x, y, L, 1 + q * 2.5); }
     // motas de tinta / chispas
@@ -57,7 +57,7 @@
   /** Panel: viñeta de tinta (negro con trama tenue), contorno negro grueso con filo blanco y pestaña naranja. */
   U.panel = function (ctx, x, y, w, h, alpha) {
     const sk = Math.min(12, h * 0.15); ctx.save(); S(ctx, x, y, w, h, sk, 2); ctx.fillStyle = `rgba(14,13,18,${alpha == null ? 0.92 : alpha})`; ctx.fill(); ink(ctx, 3);
-    S(ctx, x, y, w, h, sk, 2); ctx.clip(); ctx.fillStyle = tone(ctx, 'rgba(255,255,255,0.05)', 4); ctx.fillRect(x, y, w, h);
+    S(ctx, x, y, w, h, sk, 2); ctx.clip();
     ctx.fillStyle = ORANGE; ctx.beginPath(); ctx.moveTo(x + sk, y); ctx.lineTo(x + sk + 6, y); ctx.lineTo(x + 6, y + h); ctx.lineTo(x, y + h); ctx.fill(); ctx.restore();
     for (let i = 0; i < 3; i++) { ctx.fillStyle = i === 0 ? RED : i === 1 ? ORANGE : GOLD; S(ctx, x + w - 50 + i * 12, y - 4, 8, 10, 3, 1); ctx.fill(); }   // marcas de color en la esquina
   };
@@ -66,10 +66,9 @@
   U.button = function (ctx, x, y, w, h, label, selected, value, t) {
     t = t || performance.now() / 1000; ctx.save(); const fs = Math.max(16, Math.min(28, h * 0.5)), sk = Math.min(16, h * 0.3), off = selected ? 10 + Math.sin(t * 6) * 1.5 : 0; x += off;
     if (selected) {
-      S(ctx, x + 6, y + 6, w, h, sk, 2); ctx.fillStyle = ORANGE; ctx.fill(); ctx.save(); S(ctx, x + 6, y + 6, w, h, sk, 2); ctx.clip(); ctx.fillStyle = tone(ctx, 'rgba(160,40,0,0.5)', 4); ctx.fillRect(x, y, w + 10, h + 10); ctx.restore(); S(ctx, x + 6, y + 6, w, h, sk, 2); ink(ctx, 3, false);   // sombra con trama
+      S(ctx, x + 6, y + 6, w, h, sk, 2); ctx.fillStyle = ORANGE; ctx.fill(); S(ctx, x + 6, y + 6, w, h, sk, 2); ink(ctx, 3, false);   // sombra con trama
       ctx.fillStyle = 'rgba(255,255,255,0.5)'; for (let i = 0; i < 4; i++) { const ly = y + 6 + i * (h - 12) / 3, L = 30 + i * 12; ctx.fillRect(x - 12 - L, ly, L, 2); }   // líneas de movimiento
       S(ctx, x, y, w, h, sk, 2); ctx.fillStyle = PAPER; ctx.fill(); ctx.save(); S(ctx, x, y, w, h, sk, 2); ctx.clip();
-      ctx.fillStyle = tone(ctx, 'rgba(11,11,16,0.12)', 4); ctx.fillRect(x + w * 0.55, y, w * 0.45, h);
       const sx = x - 80 + ((t * 320) % (w + 160)); ctx.fillStyle = 'rgba(255,207,31,0.35)'; ctx.beginPath(); ctx.moveTo(sx, y + h); ctx.lineTo(sx + 26, y + h); ctx.lineTo(sx + 26 + h * 0.6, y); ctx.lineTo(sx + h * 0.6, y); ctx.fill(); ctx.restore();
       S(ctx, x, y, w, h, sk, 2); ink(ctx, 3.5);
       U.dragonBall(ctx, x + sk + 12, y + h / 2, Math.min(11, h * 0.26) + Math.sin(t * 8) * 1, 4);
@@ -85,7 +84,6 @@
   U.bar = function (ctx, x, y, w, h, k, c1, c2) {
     ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, h + 4); ctx.fillStyle = '#2a2830'; ctx.fillRect(x, y, w, h); const kw = Math.round(w * Math.max(0, Math.min(1, k)));
     const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, c1); g.addColorStop(1, c2 || c1); ctx.fillStyle = g; ctx.fillRect(x, y, kw, h);
-    ctx.fillStyle = INK; for (let i = 1; i < 10; i++) ctx.fillRect(x + Math.round(w * i / 10), y, 1.5, h);
     ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1; ctx.strokeRect(x - 2.5, y - 2.5, w + 5, h + 5);
   };
   /** Tecla: ficha de papel con tinta. */

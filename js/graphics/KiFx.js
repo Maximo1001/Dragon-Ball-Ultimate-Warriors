@@ -146,9 +146,14 @@ DB.KiFx = {
         let x = this.rnd(sd + k) * (L - 60), sgn = this.rnd(sd * 3 + k) < 0.5 ? -1 : 1, y = sgn * W * (1.3 + this.rnd(sd + k * 7) * 0.8); const ex = x + 50 + this.rnd(sd + k * 5) * 130;
         ctx.beginPath(); ctx.moveTo(x, y); while (x < ex) { x += 7 + this.rnd(x + k) * 12; ctx.lineTo(x, y + (this.rnd(x * 1.7 + sd) - 0.5) * W * 1.1); }
         ctx.strokeStyle = `rgba(${P.sat},0.5)`; ctx.lineWidth = 6; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 1.8; ctx.stroke(); } }
-    if (K === 'spiral') {   // Makankosappo
-      for (let s2 = 0; s2 < 2; s2++) { ctx.beginPath(); for (let x = 0; x <= L; x += 5) { const a = x * 0.021 - t * 22 + s2 * Math.PI, y = Math.sin(a) * W * 2.4; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-        ctx.strokeStyle = `rgba(${P.sat},0.45)`; ctx.lineWidth = 9; ctx.stroke(); ctx.strokeStyle = `rgba(${P.pale},0.95)`; ctx.lineWidth = 3; ctx.stroke(); } }
+    if (K === 'spiral') {   // MAKANKOSAPPO: hélice 3D de dos hebras que se enrosca al rayo (la mitad de atrás queda tenue tras el núcleo, la de delante brilla encima) y anillos de energía
+      const R = W * 2.5, kf = 0.026, sp = t * 24;
+      for (const front of [false, true]) for (let s2 = 0; s2 < 2; s2++) { ctx.beginPath(); let pen = false;
+        for (let x = 0; x <= L; x += 4) { const a = x * kf - sp + s2 * Math.PI, fr = Math.cos(a) > 0, rr = R * Math.min(1, 0.35 + x / 120), y = Math.sin(a) * rr; if (fr === front) { if (pen) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pen = true; } } else pen = false; }
+        if (front) { ctx.strokeStyle = `rgba(${P.sat},0.55)`; ctx.lineWidth = W * 0.9; ctx.stroke(); ctx.strokeStyle = `rgba(${P.pale},1)`; ctx.lineWidth = W * 0.38; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = W * 0.14; ctx.stroke(); }
+        else { ctx.strokeStyle = `rgba(${P.deep || P.sat},0.35)`; ctx.lineWidth = W * 0.6; ctx.stroke(); ctx.strokeStyle = `rgba(${P.light},0.35)`; ctx.lineWidth = W * 0.22; ctx.stroke(); } }
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let x = ((t * 900) % 90); x < L - 20; x += 90) { const k = Math.min(1, x / 160); ctx.strokeStyle = `rgba(${P.pale},${0.35 * k})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(x, 0, W * 0.55, R * 1.05 * k, 0, 0, 6.283); ctx.stroke(); } ctx.restore();   // anillos que viajan por el rayo
+    }
     // CABEZA: bulbo de pinchos en capas cel
     const HR = W * (1.75 + 0.16 * Math.sin(t * 38)) * st.head * (T2 ? 1.25 : 1) * (K === 'flash' ? 1.25 : 1), hx = L, hy = 0;
     const hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, HR * 2.6); hg.addColorStop(0, `rgba(${P.pale},0.9)`); hg.addColorStop(0.35, `rgba(${P.sat},0.45)`); hg.addColorStop(1, `rgba(${P.sat},0)`);

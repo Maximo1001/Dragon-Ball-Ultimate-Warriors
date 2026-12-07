@@ -268,7 +268,11 @@
       U.button(ctx, 700, 440, 235, 58, '¡COMBATE!', true, null, t);
       if (this.vsOpts(g)) for (let i = 0; i < 4; i++) { const r = this.opt(i), [k, v] = this.optLabel(i);   // ajustes del combate
         ctx.save(); rr(ctx, r.x, r.y, r.w, r.h, 7); ctx.fillStyle = 'rgba(18,14,16,0.88)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,138,30,0.75)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
-        U.key(ctx, r.x + 6, r.y + 5, String(i + 1), 18); U.plain(ctx, k, r.x + 30, r.y + 18, 10, '#ffe08a', 'left', true); U.plain(ctx, v + '  ▸', r.x + r.w - 10, r.y + 19, 13, '#ffffff', 'right', true); }
+        U.key(ctx, r.x + 6, r.y + 5, String(i + 1), 18); U.plain(ctx, k, r.x + 30, r.y + 18, 10, '#ffe08a', 'left', true); U.plain(ctx, v + '  ▸', r.x + r.w - 10, r.y + 19, 13, '#ffffff', 'right', true);
+          if (i === 2) { const G = DB.ARENAS[DB.Settings.vs.stage] || DB.ARENAS.tp, im = G.img && DB.Stage.img('assets/backgrounds/' + G.img + '.png'), px = r.x + 40, py = r.y - 82, pw = 144, ph = 78;   // miniatura del escenario
+            ctx.save(); U.slant(ctx, px, py, pw, ph, 10, 3); ctx.save(); ctx.clip(); if (im && im.width) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, 0, im.width, im.height, px - 10, py, pw + 20, ph); }
+              else { const gg = ctx.createLinearGradient(0, py, 0, py + ph); const c = G.random ? ['#ff8a1e', '#3a1608'] : DB.Settings.vs.stage === 'cell' ? ['#5aa2ea', '#d8b98c'] : ['#1a0b38', '#8a7f6a']; gg.addColorStop(0, c[0]); gg.addColorStop(1, c[1]); ctx.fillStyle = gg; ctx.fillRect(px, py, pw, ph); U.sfx(ctx, G.random ? '?' : G.name.split(' ').pop(), px + pw / 2, py + ph / 2 + 12, G.random ? 44 : 22, '#ffffff', 'center'); }
+              ctx.restore(); U.slant(ctx, px, py, pw, ph, 10, 3); U.ink(ctx, 3); ctx.restore(); } }
       else hint(ctx, DB.Touch && DB.Touch.visible() ? 'Arrastra para ver más guerreros · toca para elegir y otra vez para confirmar' : '← → ↑ ↓ elegir · ENTER confirmar · ESC volver');
     }
   };

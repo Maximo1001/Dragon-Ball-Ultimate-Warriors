@@ -17,7 +17,7 @@ DB.Combat = class {
       if (hitSet && hitSet.has(t)) continue;
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       const cb = att.ctrBoost > 0 ? 1.5 : 1;   // CONTRAATAQUE tras guardia / esquiva perfecta: pega un 50 % más y aturde más
-      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, src: att });
+      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, bounce: atk.bounce, upper: atk.upper, src: att });
       if (cb > 1 && r === true) { att.ctrBoost = 0; this.world.effects.pfx('crit', t.x, t.y - t.z - t.stats.hurtH * 0.5, att.facing, 2.4); this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 30, '¡CONTRAATAQUE!', '#ffe27a', 26); this.world.effects.flash(0.12, '255,240,200'); this.world.cameraShake(8); this.world.hitStop = Math.max(this.world.hitStop, 0.1); }
       if (r) {
         if (hitSet) hitSet.add(t); hits++; this.onHit(att, t, atk.shake, atk.hitstop, atk.knockdown ? 3 : 1, atk.damage, r);
