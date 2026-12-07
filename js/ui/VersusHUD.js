@@ -145,7 +145,7 @@
     const rk = { x: x0 + 434, y: y0 + 8, w: 62, h: 20, ki: true }, rres = { x: x0 + 502, y: y0 + 8, w: 62, h: 20, reset: true }; rects.push(rk, rres); chip(rk, '0 KI ∞', P.infKi, th.acc2); chip(rres, 'R RESET', false);
     font(ctx, 12, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#e8ecf4'; ctx.fillText(`COMBO  ${P.curHits || 0} golpes · ${Math.round(P.curDmg || 0)} daño`, W / 2 - 120, y0 + 47); ctx.fillStyle = th.acc; ctx.fillText(`RÉCORD  ${P.maxHits} golpes · ${Math.round(P.maxDmg)} daño`, W / 2 + 130, y0 + 47);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(230,235,245,0.75)'; ctx.fillText('SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  G agarre  ·  H golpe fuerte', W / 2, DB.Config.VIEW_H - 50); }
+    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(230,235,245,0.75)'; ctx.fillText('SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro  ·  G agarre  ·  H golpe fuerte', W / 2, DB.Config.VIEW_H - 50); }
   };
   /** Peligro: con menos del 25 % de vida los bordes de la pantalla laten en rojo. */
   const danger = (ctx, f, world) => { const k = f.hp / f.stats.maxHp; if (!f.alive || k >= 0.25) return; const H = DB.Config.VIEW_H, a = (0.25 - k) / 0.25 * 0.35 + 0.15 + 0.12 * Math.sin((world.time || 0) * 6);

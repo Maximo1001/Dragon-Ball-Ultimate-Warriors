@@ -423,6 +423,9 @@ DB.Fighter = class {
     if (this.world0 && this.world0.arena && ((this.state === 'attack' && !this.attackHitDone) || (this.state === 'cast' && this.castIdx < 1) || this.state === 'runAttack')) {   // GOLPE DE CONTRA: cazar al rival mientras inicia un ataque
       h = Object.assign({}, h, { damage: h.damage * 1.2, stun: (h.stun || 0.3) * 1.5 }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡CONTRA!', '#ff6a4a', 20); }
     const A = this.world0 && this.world0.arena, juggled = this.state === 'hurt' || this.state === 'knockdown' || (this.z > 10 && !this.flying);
+    const spike = A && h.heavy && this.z > 50 && this.state !== 'knockdown';   // METEORO: golpe fuerte a un rival en el aire = lo estrella contra el suelo (+25 %)
+    if (spike) h = Object.assign({}, h, { damage: h.damage * 1.25, launch: 0, knockdown: true });
+    if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 9 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.invuln = Math.max(this.invuln, 0.2); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares: a los 9 golpes en el aire cae y se zafa
     if (A) { this.comboTaken = juggled ? (this.comboTaken || 0) + 1 : 1; this.comboDmg = juggled ? (this.comboDmg || 0) : 0; }
     const scale = A ? Math.max(0.35, 1 - 0.07 * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos (como en los juegos de lucha)
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
@@ -430,7 +433,8 @@ DB.Fighter = class {
     if (A && !h.launch && !this.flying && this.z > 10 && !h.knockdown) { this.vz = Math.max(this.vz, 330); }   // malabar: los golpes en el aire lo mantienen arriba
     this.flash = 0.1; this.facing = -h.dir; this.kbx = h.dir * h.knockback; this.hpShown = 2.5;
     if (h.launch) { this.vz = h.launch; this.z = Math.max(this.z, 1); }
-    if (h.heavy && A) this.blownT = 0.8;          // golpe que lanza al aire
+    if (h.heavy && A && !spike) this.blownT = 0.8;          // golpe que lanza al aire
+    if (spike) { this.flying = false; this.vz = -1300; this.kbx *= 0.25; this.fallFrom = this.z + 220; this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡METEORO!', '#ffb02e', 24); this.world0.cameraShake(8); }
     if (this.hp <= 0) { this.alive = false; this.setState('dying'); this.play('death', true); this.kbx = h.dir * Math.max(h.knockback, 260); return true; }
     const arm = (PS.armor || 0) + (PS.dmgLow && PS.dmgLow.armor && this.hp / this.stats.maxHp < PS.dmgLow.hp ? PS.dmgLow.armor : 0);
     if (arm && !h.knockdown && !h.launch && h.damage < arm && this.state !== 'hurt') { this.kbx = h.dir * h.knockback * 0.25; this.facing = this.facing; return true; }   // PASIVA: superarmadura (recibe el daño pero no se inmuta)

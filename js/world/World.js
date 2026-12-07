@@ -27,11 +27,11 @@ DB.World = class {
   // ===== MODO 1 VS 1 (arena fija de una pantalla, una sola línea de combate, al mejor de 3 rondas, 99 s) =====
   /** (Re)crea a los dos luchadores en sus posiciones de inicio. Cada ronda empieza de cero (forma base, vida y Ki completos). */
   /** Práctica: vuelve a colocar a los dos luchadores (mantiene formas y opciones). */
-  practiceReset() { const A = this.arena, p = this.player, o = this.opp;
+  practiceReset() { const A = this.arena, p = this.player, o = this.opp; A.resetFrame();
     for (const [f, x, y, fc] of [[p, A.cx - 230, A.cy + 30, 1], [o, A.cx + 230, A.cy - 30, -1]]) { f.ringOut = false; f.rofall = 0; f.alive = true; f.hp = f.stats.maxHp; f.x = x; f.y = y; f.z = 0; f.vz = 0; f.flying = false; f.kbx = 0; f.facing = fc; f.toIdle(); }
     for (const q of this.projectiles) q.on = false; for (const b of this.beams) b.on = false; A.clash = null; A.craters = []; this.effects.flash(0.3); }
   newRound() { this.koFocus = null;
-    const A = this.arena, lane = this.lane = A.cy, d = this.diff; A.clash = null; A.craters = []; this.msgRO = null; this.vClashText = null;
+    const A = this.arena, lane = this.lane = A.cy, d = this.diff; A.resetFrame(); A.clash = null; A.craters = []; this.msgRO = null; this.vClashText = null;
     this.fighters = []; for (const q of this.projectiles) q.on = false; for (const b of this.beams) b.on = false; this.genki.on = false; this.effects.flash(0.4);
     const T = this.teams; if (T) { this.charId = T.p[T.pi]; this.loadout = (T.lo && T.lo[T.pi]) || {}; this.oppId = T.o[T.oi]; }
     this.player = new DB.Player(this.charId, A.cx - 230, lane + 30, this.loadout); this.fighters.push(this.player);
