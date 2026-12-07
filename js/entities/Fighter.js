@@ -102,15 +102,23 @@ DB.Fighter = class {
       case 'charge': this.updateCharge(dt, world); break;
       case 'transform': this.updateTransform(dt, world); break;
       case 'powerup': this.updatePowerup(dt, world); break;
-      case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (world.arena && this.escapeBlink(world)) break; if (this.stateTime >= this.hitstun) this.toIdle(); break;
+      case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (world.arena && this.escapeBlink(world)) break;
+        if (this.z > 12 && !this.flying && this.animName === 'hurt' && this.form.anims.airHurt) this.play('airHurt', true);   // golpeado en el aire: pose aérea, no la de pie
+        if (this.stateTime >= this.hitstun) { if (this.z > 12 && !this.flying && this.alive) { this.setState('jump'); this.airAttacked = true; this.play(this.form.anims.fall ? 'fall' : 'jump', true); } else this.toIdle(); } break;   // se recupera en el aire: cae en pose de caída
+
       case 'knockdown': {
         // LEVANTARSE RÁPIDO (ukemi): ya en el suelo, SALTO o ESQUIVA entre 0,18 y 0,8 s te pone en pie al momento, con un instante de invulnerabilidad.
         // La CPU lo intenta según la dificultad (fácil 10 %, normal 30 %, difícil 55 %), decidido una vez por derribo.
+        { const air = this.z > 4 || this.vz > 0, A = this.form.anims;   // EN EL AIRE: sale despedido de lado/hacia arriba; al TOCAR SUELO se queda tumbado
+          if (this.wallPose > 0) { this.wallPose -= dt; break; }   // un instante pegado a la barrera
+          if (air) { const want = this.vz > 120 && A.blownUp ? 'blownUp' : A.blown ? 'blown' : 'down'; if (this.animName !== want) this.play(want, true); this.kdGround = null; break; }
+          if (this.kdGround == null) { this.kdGround = this.stateTime; if (this.animName !== 'down') this.play('down', true); if (this.stateTime > 0.05) { world.effects.ground('landDust', this.x, this.y, 1, 0.7); world.effects.ground('landDust', this.x, this.y, -1, 0.7); } } }
+        const gT = this.stateTime - this.kdGround;   // tiempo ya tumbado en el suelo
         if (this.techRoll == null) this.techRoll = this.team === 'player' ? 0 : (this.ai && this.alive && Math.random() < [0.1, 0.3, 0.55][DB.Settings.difficulty | 0] ? 0.25 + Math.random() * 0.4 : -1);
-        const wants = this.team === 'player' ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && this.stateTime >= this.techRoll;
-        if (this.alive && this.z <= 0 && this.stateTime >= 0.18 && this.stateTime <= 0.8 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.45); this.toIdle();
+        const wants = this.team === 'player' ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && gT >= this.techRoll;
+        if (this.alive && gT >= 0.12 && gT <= 0.7 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.45); this.toIdle();
           world.effects.ground('jumpDust', this.x, this.y, 1, 0.9); world.effects.ground('jumpDust', this.x, this.y, -1, 0.9); world.effects.popup(this.x, this.y - this.stats.hurtH - 20, '¡EN PIE!', '#9fe6ff', 20); DB.Audio.play('swing'); break; }
-        if (this.stateTime >= 0.95 && this.z <= 0) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break; }
+        if (gT >= 0.8) { this.techRoll = null; this.kdGround = null; this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break; }
       case 'dying': this.updateDying(world); break;
     }
     if (this.world0 && this.world0.arena && (this.state === 'dash' || this.state === 'rush' || this.state === 'runAttack')) { this.dashTrailT = (this.dashTrailT || 0) - dt; if (this.dashTrailT <= 0) { this.dashTrailT = 0.03; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.16 }); } }   // estela al esquivar / embestir
@@ -438,8 +446,8 @@ DB.Fighter = class {
     if (this.hp <= 0) { this.alive = false; this.setState('dying'); this.play('death', true); this.kbx = h.dir * Math.max(h.knockback, 260); return true; }
     const arm = (PS.armor || 0) + (PS.dmgLow && PS.dmgLow.armor && this.hp / this.stats.maxHp < PS.dmgLow.hp ? PS.dmgLow.armor : 0);
     if (arm && !h.knockdown && !h.launch && h.damage < arm && this.state !== 'hurt') { this.kbx = h.dir * h.knockback * 0.25; this.facing = this.facing; return true; }   // PASIVA: superarmadura (recibe el daño pero no se inmuta)
-    if (h.knockdown) { this.techRoll = null; this.setState('knockdown'); this.play('down', true); }
-    else { this.hitstun = A ? h.stun * 1.35 + 0.12 : h.stun; this.setState('hurt'); this.play('hurt', true); }   // 1 VS 1: más aturdimiento para poder encadenar combos
+    if (h.knockdown) { this.techRoll = null; this.kdGround = null; this.setState('knockdown'); const F = this.form.anims; this.play(this.z > 4 || this.vz > 0 ? (this.vz > 120 && F.blownUp ? 'blownUp' : F.blown ? 'blown' : 'down') : 'down', true); }
+    else { this.hitstun = A ? h.stun * 1.35 + 0.12 : h.stun; this.setState('hurt'); const F = this.form.anims; this.play(this.z > 12 && !this.flying && F.airHurt ? (this.hurtAlt ^= 1) && F.airHurt2 ? 'airHurt2' : 'airHurt' : (this.hurtAlt ^= 1) && F.hurt2 ? 'hurt2' : 'hurt', true); }   // alterna dos poses de dolor; en el aire, las aéreas   // 1 VS 1: más aturdimiento para poder encadenar combos
     return true;
   }
   updateDying() {
@@ -450,7 +458,8 @@ DB.Fighter = class {
   // ---------- Dibujo ----------
   draw(ctx, camX, effects) {
     const sx = this.x - camX, sy = this.y, k = 1 / (1 + this.z / 160);
-    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(sx, sy, 38 * k, 10 * k, 0, 0, 6.283); ctx.fill();    // sombra en el suelo (se encoge con la altura)
+    { const f = DB.Assets.frame(this.anim.set, this.anim.frameNumber), S = (f && f.s) || DB.Config.SCALE, ox = f ? (f.w / 2 - f.ax) * S * this.facing : 0, hw = f ? Math.max(30, Math.min(110, f.w * S * 0.42)) : 38;   // sombra centrada en el cuerpo REAL del fotograma (tumbado = larga)
+      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx + ox * k, sy, hw * k, Math.max(8, hw * 0.24) * k, 0, 0, 6.283); ctx.fill(); }   // se encoge con la altura
     const auraI = this.auraT > 0 && this.auraColor ? Math.min(1, this.auraT) * (this.state === 'transform' ? (this.auraK || 1) : 0.8) : 0, auraH = this.stats.hurtH + 40;
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, true, this.auraBolts);
     { const P = DB.PFX && DB.PFX.electro, bolts = this.auraBolts;   // rayos de pixelfx sobre el cuerpo: cargando Ki en las formas con relámpagos (SSJ2, Gohan Definitivo...)

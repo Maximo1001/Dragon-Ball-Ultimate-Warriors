@@ -7,10 +7,10 @@ DB.ARENAS = { tp: { name: 'TORNEO DEL PODER' }, cell: { name: 'JUEGOS DE CELL' }
 DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
-    this.theme = DB.ARENAS[world.stageKey] ? world.stageKey : 'tp'; this.N = 0; if (this.theme === 'cell') { this.rx = 1150; this.ry = 520; this.N = 8; }   // N: superelipse (ring casi cuadrado)
+    this.theme = DB.ARENAS[world.stageKey] ? world.stageKey : 'tp'; this.N = 0; this.rx = this.ry = 1000; if (this.theme === 'cell') { this.rx = this.ry = 860; this.N = 1; }   // Torneo del Poder: plataforma CIRCULAR · Juegos de Cell: ring CUADRADO (N = 1)
     this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 330; this.FEET = 425; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
-    this.pillars = []; if (this.theme !== 'cell') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); if (s > 0.3) continue; this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
+    this.pillars = []; if (this.theme !== 'cell') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
     this.rocks = Array.from({ length: 64 }, (_, i) => { const a = i * 2.39996, r = 0.35 + DB.Stage.n(i, 4) * 0.55; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, s: 6 + DB.Stage.n(i, 7) * 12 }; });
     this.cracks = Array.from({ length: 30 }, (_, i) => { const a = i * 1.7 + 0.4, r = 0.2 + DB.Stage.n(i, 9) * 0.7; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, a: DB.Stage.n(i, 3) * 6.28, l: 40 + DB.Stage.n(i, 5) * 70 }; });
@@ -21,8 +21,8 @@ DB.Arena3D = class {
   /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
   /** Marca de quemadura en el suelo (explosiones de Ki). */
   addScorch(x, y, r, c) { if (!this.inside(x, y, 10)) return; if (this.scorch.length >= 18) this.scorch.shift(); [x, y] = this.toW(x, y); this.scorch.push({ x, y, r, c: c || '60,40,30', t: 0 }); }
-  inside(x, y, m) { [x, y] = this.toW(x, y); m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m * 0.36); return this.N ? Math.pow(Math.abs(a), this.N) + Math.pow(Math.abs(b), this.N) <= 1 : a * a + b * b <= 1; }
-  edgeK(x, y) { [x, y] = this.toW(x, y); const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return this.N ? Math.pow(Math.pow(Math.abs(a), this.N) + Math.pow(Math.abs(b), this.N), 1 / this.N) : Math.sqrt(a * a + b * b); }
+  inside(x, y, m) { [x, y] = this.toW(x, y); m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m); return this.N ? Math.max(Math.abs(a), Math.abs(b)) <= 1 : a * a + b * b <= 1; }
+  edgeK(x, y) { [x, y] = this.toW(x, y); const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return this.N ? Math.max(Math.abs(a), Math.abs(b)) : Math.sqrt(a * a + b * b); }
   /** Mantiene al luchador sobre la plataforma; si un golpe fuerte lo estampa contra la barrera, recibe daño. */
   /** BARRERA DE ENERGÍA en el borde de la plataforma: nadie sale (tampoco volando). Si un luchador sale despedido con fuerza contra ella,
       rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
@@ -36,7 +36,7 @@ DB.Arena3D = class {
       f.hp = Math.max(f.immortal ? 1 : 0, f.hp - dmg); f.kbx = -f.kbx * 0.35; f.wallCd = 0.5; if (f.hp <= 0 && f.alive) { f.alive = false; f.setState('dying'); f.play('death', true); }
       const [rwx, rwy] = this.toW(f.x, f.y), a = Math.atan2((rwy - this.cy) / this.ry, (rwx - this.cx) / this.rx); this.ripples.push({ a, t: 0, z: f.z });
       w.effects.impact(f.x, f.y - f.z - 70, 4); w.effects.shockwave(f.x, f.y - f.z - 70, 170, '150,220,255'); w.effects.kiBoom(f.x, f.y - f.z - 60, 40 + Math.min(40, sp / 30), '120,200,255'); w.effects.flash(0.22, '200,235,255'); w.cameraShake(11); w.hitStop = 0.12; this.punch = Math.max(this.punch || 0, 0.12); DB.Audio.play('bigBoom');
-      if (f.blownT > 0) { f.blownT = 0; f.vz = Math.max(f.vz || 0, 260); f.z = Math.max(f.z, 2); f.setState('knockdown'); f.play('down', true); }   // rebota contra la barrera y cae
+      if (f.blownT > 0) { f.blownT = 0; f.vz = Math.max(f.vz || 0, 260); f.z = Math.max(f.z, 2); f.setState('knockdown'); f.kdGround = null; f.play(f.form.anims.wallHit ? 'wallHit' : 'down', true); f.wallPose = 0.25; }   // se estampa contra la barrera (pose de impacto) y cae
       w.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 14, `¡CHOQUE! -${dmg}`, '#9fe0ff', 22);
     }
   }
@@ -72,9 +72,9 @@ DB.Arena3D = class {
     const live = [p, o].filter(f => !f.ringOut), mx = live.length ? live.reduce((s, f) => s + f.x, 0) / live.length : this.cx, my = live.length ? live.reduce((s, f) => s + f.y, 0) / live.length : this.cy;
     const ady = Math.abs(p.y - o.y), dx = Math.abs(p.x - o.x) + ady * 1.7 + Math.abs(p.z - o.z) * 1.3, W = DB.Config.VIEW_W;
     let zt = Math.max(0.62, Math.min(1.3, (W * 0.5) / Math.max(150, dx + 120))); if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v, kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.8, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
-    const k = Math.min(1, (this.punch > 0.02 ? 9 : 3.2) * dt); this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : mx) - this.camX) * k; this.camY += (Math.min(this.cy + 90, my + ady * 0.3) - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
+    const k = Math.min(1, (this.punch > 0.02 ? 9 : 3.2) * dt); this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : mx) - this.camX) * k; this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
-    for (const f of [p, o]) { const kd = f.state === 'knockdown'; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
+    for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
     for (const f of [p, o]) if (f.wallCd > 0) f.wallCd -= dt;
     for (let i = this.scorch.length - 1; i >= 0; i--) if ((this.scorch[i].t += dt) > 14) this.scorch.splice(i, 1);
@@ -232,10 +232,22 @@ DB.Arena3D = class {
       for (let i = 0; i < 26; i++) { const v = Math.sin((i + 7) * 12.9898) * 43758.5, r = v - Math.floor(v), x = ((r * 4000 - this.pan * 0.2) % W + W) % W, y = hor - 20 - ((r * 977 + t * (8 + r * 14)) % 380), a = 0.25 + 0.35 * Math.sin(t * 2 + i);   // motas de energía que suben
         ctx.fillStyle = `rgba(170,210,255,${Math.max(0, a)})`; ctx.beginPath(); ctx.arc(x, y, 1.2 + r * 1.8, 0, 6.283); ctx.fill(); }
       ctx.restore(); }
-    const fy = Math.max(hor, this.projW(this.cx, this.cy - this.ry, 0)[1] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H);   // resplandor de energía del vacío bajo la plataforma
+    const fy = Math.max(hor, this.farNear()[0] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H);   // resplandor de energía del vacío bajo la plataforma
     glow.addColorStop(0, 'rgba(120,80,255,0)'); glow.addColorStop(0.25, 'rgba(120,80,255,0.25)'); glow.addColorStop(1, 'rgba(60,200,255,0.35)'); ctx.fillStyle = glow; ctx.fillRect(0, fy - 40, W, H - fy + 40);
   }
-  ring(t, k, z) { let c = Math.cos(t), s = Math.sin(t); if (this.N) { const e = 2 / this.N; c = Math.sign(c) * Math.pow(Math.abs(c), e); s = Math.sign(s) * Math.pow(Math.abs(s), e); } const [x, y] = this.projW(this.cx + c * this.rx * k, this.cy + s * this.ry * k, z || 0); return [x, y]; }
+  /** Punto del borde en el MUNDO (t = ángulo 0..2π, k = fracción del radio). En el ring cuadrado recorre el perímetro del cuadrado (esquinas exactas). */
+  ringW(t, k) { let c, s; if (this.N) { let u = ((t / 6.2832) % 1 + 1) % 1 * 8; const P = [[1, 0], [1, 1], [-1, 1], [-1, -1], [1, -1], [1, 0]], L = [1, 2, 2, 2, 1]; let i = 0; while (i < 4 && u > L[i]) { u -= L[i]; i++; } const f = u / L[i]; c = P[i][0] + (P[i + 1][0] - P[i][0]) * f; s = P[i][1] + (P[i + 1][1] - P[i][1]) * f; } else { c = Math.cos(t); s = Math.sin(t); }
+    return [this.cx + c * this.rx * k, this.cy + s * this.ry * k]; }
+  ring(t, k, z) { const [wx, wy] = this.ringW(t, k), [x, y] = this.projW(wx, wy, z || 0); return [x, y]; }
+  /** Canto (grosor) del borde: solo los tramos que miran a la cámara, cada uno con su tono según cómo le da la luz. */
+  rim(ctx, TH, kBot, colA, colB, n) {
+    n = n || 96; const cS = this.toS(this.cx, this.cy), segs = [];
+    for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832, a1 = (i + 1) / n * 6.2832, [mx, my] = this.ringW((a0 + a1) / 2, 1), m = this.toS(mx, my); if (m[1] <= cS[1] + 4) continue; segs.push([a0, a1, (m[0] - cS[0]) / this.rx]); }
+    for (const [a0, a1, side] of segs) { const p0 = this.ring(a0, 1, 0), p1 = this.ring(a1, 1, 0), p2 = this.ring(a1, kBot, -TH), p3 = this.ring(a0, kBot, -TH);
+      ctx.fillStyle = side > 0.2 ? colB : colA; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.fill(); ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = 1; ctx.stroke(); }
+    return segs; }
+  /** Altura de pantalla del borde más lejano y del más cercano (para los degradados del suelo). */
+  farNear() { let a = 1e9, b = -1e9; for (let i = 0; i < 48; i++) { const y = this.ring(i / 48 * 6.2832, 1, 0)[1]; a = Math.min(a, y); b = Math.max(b, y); } return [a, b]; }
   path(ctx, k, z, n) { n = n || 72; ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = this.ring(i / n * 6.2832, k, z); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.closePath(); }
   /** Rocas que flotan en el vacío alrededor de la plataforma (suben y bajan despacio). */
   drawDebris(ctx, front) {
@@ -248,12 +260,11 @@ DB.Arena3D = class {
     this.drawDebris(ctx, false);
     const TH = 110;   // grosor de la plataforma (se ve más volumétrica)
     // canto (parte frontal visible) en dos tonos
-    ctx.fillStyle = '#6f6656'; ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 1, 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 36; i >= 0; i--) { const [x, y] = this.ring(i / 36 * Math.PI, 0.97, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(40,34,26,0.35)'; ctx.lineWidth = 1.2; for (const zz of [-TH * 0.33, -TH * 0.66]) { ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 0.99 - 0.02 * (-zz / TH), zz); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke(); }   // hiladas de piedra
-    ctx.strokeStyle = 'rgba(40,34,26,0.5)'; ctx.lineWidth = 1.5; for (let i = 1; i < 18; i++) { const a = i / 18 * Math.PI, [x1, y1] = this.ring(a, 1, 0), [x2, y2] = this.ring(a, 0.97, -TH); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); for (let i = 0; i <= 36; i++) { const [x, y] = this.ring(i / 36 * Math.PI, 0.985, -TH * 0.55); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 36; i >= 0; i--) { const [x, y] = this.ring(i / 36 * Math.PI, 0.97, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
+    { const segs = this.rim(ctx, TH, 0.97, '#7a705e', '#5f5748');
+      ctx.strokeStyle = 'rgba(40,34,26,0.35)'; ctx.lineWidth = 1.2; for (const zz of [-TH * 0.33, -TH * 0.66]) for (const [a0, a1] of segs) { const p = this.ring(a0, 0.99 - 0.02 * (-zz / TH), zz), q = this.ring(a1, 0.99 - 0.02 * (-zz / TH), zz); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }   // hiladas de piedra
+      ctx.strokeStyle = 'rgba(40,34,26,0.5)'; ctx.lineWidth = 1.5; segs.forEach(([a0], i) => { if (i % 5) return; const p = this.ring(a0, 1, 0), q = this.ring(a0, 0.97, -TH); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }); }
     // superficie: baldosas en perspectiva con dos tonos, sombreado por profundidad, borde de piedra y un CÍRCULO CENTRAL de losas azuladas
-    const [, yFar] = this.ring(-Math.PI / 2, 1), [, yNear] = this.ring(Math.PI / 2, 1), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#a39b84'); g.addColorStop(1, '#ddd5bb');
+    const [yFar, yNear] = this.farNear(), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#a39b84'); g.addColorStop(1, '#ddd5bb');
     this.path(ctx, 1, 0); ctx.fillStyle = g; ctx.fill();
     ctx.save(); this.path(ctx, 1, 0); ctx.clip();
     const TW = 100, TD = 70, quad = (x0, y0, x1, y1) => { const a = this.projW(x0, y0, 0), b = this.projW(x1, y0, 0), c = this.projW(x1, y1, 0), d = this.projW(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
@@ -275,8 +286,7 @@ DB.Arena3D = class {
       ctx.fillStyle = i % 2 ? '#7f93ad' : '#6d819c'; ctx.fill(); ctx.strokeStyle = 'rgba(30,40,60,0.45)'; ctx.stroke(); }
     this.path(ctx, K0, 0, 48); ctx.fillStyle = '#d9dfe8'; ctx.fill(); ctx.strokeStyle = 'rgba(40,50,70,0.5)'; ctx.lineWidth = 2; ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.5; this.path(ctx, K1, 0, 60); ctx.stroke(); ctx.strokeStyle = 'rgba(30,40,60,0.6)'; ctx.lineWidth = 1.5; this.path(ctx, K1 + 0.012, 0, 60); ctx.stroke();
-    { const [ex, ey, es] = this.projW(this.cx, this.cy, 0); ctx.save(); ctx.translate(ex, ey); ctx.scale(1, this.ry * 0.42 / this.rx * 2.2); ctx.fillStyle = 'rgba(70,95,130,0.32)';   // estrella de cuatro puntas grabada
-      ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = (i % 2 ? 0.018 : 0.07) * this.rx * es; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.restore(); }
+    { ctx.fillStyle = 'rgba(70,95,130,0.32)'; ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, r = (i % 2 ? 0.018 : 0.07) * this.rx, [x, y] = this.projW(this.cx + Math.cos(a) * r, this.cy + Math.sin(a) * r, 0); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill(); }   // estrella de cuatro puntas grabada (en perspectiva)
     // luz: zona lejana en sombra y un brillo diagonal que da volumen
     const lg = ctx.createLinearGradient(0, yFar, 0, yNear); lg.addColorStop(0, 'rgba(20,24,40,0.28)'); lg.addColorStop(0.45, 'rgba(20,24,40,0)'); lg.addColorStop(1, 'rgba(255,245,220,0.08)'); ctx.fillStyle = lg; ctx.fillRect(0, yFar - 10, DB.Config.VIEW_W, yNear - yFar + 20);
     ctx.strokeStyle = 'rgba(70,60,44,0.55)'; ctx.lineWidth = 2;   // grietas del combate
@@ -319,7 +329,7 @@ DB.Arena3D = class {
   /** Decorado del páramo: postes en las esquinas del ring, rocas y peñascos alrededor, grietas. */
   cellInit() {
     const n = (i, k) => DB.Stage.n(i, k), cx = this.cx, cy = this.cy;
-    for (const [sx, sy] of [[-1, -1], [1, -1]]) this.pillars.push(new DB.CellPost(cx + sx * this.rx * 0.985, cy + sy * this.ry * 0.985, sx));   // solo las esquinas del fondo (las de delante taparían el combate)
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.pillars.push(new DB.CellPost(cx + sx * this.rx * 0.985, cy + sy * this.ry * 0.985, sx));   // solo las esquinas del fondo (las de delante taparían el combate)
     this.boulders = []; for (let i = 0; i < 46; i++) { const a = i * 2.39996 + 0.3, r = 1.18 + n(i, 5) * 1.6, x = cx + Math.cos(a) * this.rx * r, y = cy + Math.sin(a) * this.ry * r * 1.05; if (y > cy + this.ry * 1.1) continue; this.boulders.push({ x, y, s: 16 + n(i, 7) * 46, k: n(i, 9), ph: n(i, 13) }); }
     this.boulders.sort((a, b) => a.y - b.y);
     this.debris = []; this.rocks = Array.from({ length: 22 }, (_, i) => { const a = i * 2.39996, r = 0.3 + n(i, 4) * 0.6; return { x: cx + Math.cos(a) * this.rx * r, y: cy + Math.sin(a) * this.ry * r, s: 5 + n(i, 7) * 8 }; });
@@ -374,10 +384,9 @@ DB.Arena3D = class {
     { const cY = this.toS(this.cx, this.cy)[1]; for (const b of this.boulders.slice().sort((a, c) => this.toS(a.x, a.y)[1] - this.toS(c.x, c.y)[1])) if (this.toS(b.x, b.y)[1] < cY) this.boulder(ctx, b); }
     const TH = 46;
     { const sh = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); void sh; ctx.fillStyle = 'rgba(80,55,30,0.35)'; ctx.beginPath(); for (let i = 0; i <= 64; i++) { const [x, y] = this.ring(i / 64 * 6.2832, 1.04, -TH); i ? ctx.lineTo(x, y + 6) : ctx.moveTo(x, y + 6); } ctx.closePath(); ctx.fill(); }   // sombra del ring en el suelo
-    ctx.fillStyle = '#b9b3a4'; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const [x, y] = this.ring(i / 48 * Math.PI, 1, 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 48; i >= 0; i--) { const [x, y] = this.ring(i / 48 * Math.PI, 1, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();   // canto
-    ctx.strokeStyle = 'rgba(90,82,66,0.55)'; ctx.lineWidth = 1.2; for (let i = 1; i < 26; i++) { const a = i / 26 * Math.PI, [x1, y1] = this.ring(a, 1, 0), [x2, y2] = this.ring(a, 1, -TH); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
-    ctx.fillStyle = 'rgba(60,50,35,0.22)'; ctx.beginPath(); for (let i = 0; i <= 48; i++) { const [x, y] = this.ring(i / 48 * Math.PI, 1, -TH * 0.5); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } for (let i = 48; i >= 0; i--) { const [x, y] = this.ring(i / 48 * Math.PI, 1, -TH); ctx.lineTo(x, y); } ctx.closePath(); ctx.fill();
-    const [, yFar] = this.ring(-Math.PI / 2, 1), [, yNear] = this.ring(Math.PI / 2, 1), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#d9d5c8'); g.addColorStop(1, '#f6f3ea');
+    { const segs = this.rim(ctx, TH, 1, '#c3bdae', '#a59f90', 128); ctx.strokeStyle = 'rgba(90,82,66,0.55)'; ctx.lineWidth = 1.2; segs.forEach(([a0], i) => { if (i % 4) return; const p = this.ring(a0, 1, 0), q = this.ring(a0, 1, -TH); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); });   // canto con juntas
+      ctx.fillStyle = 'rgba(60,50,35,0.22)'; for (const [a0, a1] of segs) { const p0 = this.ring(a0, 1, -TH * 0.5), p1 = this.ring(a1, 1, -TH * 0.5), p2 = this.ring(a1, 1, -TH), p3 = this.ring(a0, 1, -TH); ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.lineTo(p3[0], p3[1]); ctx.closePath(); ctx.fill(); } }
+    const [yFar, yNear] = this.farNear(), g = ctx.createLinearGradient(0, yFar, 0, yNear); g.addColorStop(0, '#d9d5c8'); g.addColorStop(1, '#f6f3ea');
     this.path(ctx, 1, 0, 96); ctx.fillStyle = g; ctx.fill();
     ctx.save(); this.path(ctx, 1, 0, 96); ctx.clip();
     const TW = 128, TD = 92, quad = (x0, y0, x1, y1) => { const a = this.projW(x0, y0, 0), b = this.projW(x1, y0, 0), c = this.projW(x1, y1, 0), d = this.projW(x0, y1, 0); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(c[0], c[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); };
