@@ -589,10 +589,10 @@ DB.Arena3D = class {
   resolveClash(win) {
     const c = this.clash, w = this.w, p = w.player, o = w.opp; this.clash = null; w.effects.flash(1); w.cameraShake(9); w.hitStop = 0.12; DB.Audio.play('bigBoom');
     w.effects.shockwave(c.x, (p.y + o.y) / 2, 260, '255,240,180');
-    if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; f.invuln = 0; f.takeHit({ damage: b.damage * 0.8, dir: -b.dir, knockback: 260, knockdown: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
+    if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; f.invuln = 0; f.takeHit({ damage: b.damage * 0.8, dir: -b.dir, knockback: 260, knockdown: true, hard: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
     const [wf, wb, lf, lb] = win === 0 ? [p, c.bp, o, c.bo] : [o, c.bo, p, c.bp];
     lb.on = false; wb.len = Math.abs(lf.x - wb.x0) + 40; wb.t = Math.max(0, wb.sk.life - 0.5); lf.invuln = 0;
-    lf.takeHit({ damage: wb.damage * 1.5 + lb.damage * 0.7, dir: wb.dir, knockback: 380, knockdown: true, unblockable: true });
+    lf.takeHit({ damage: wb.damage * 1.5 + lb.damage * 0.7, dir: wb.dir, knockback: 380, knockdown: true, unblockable: true, hard: true });
     w.combat.onHit && w.combat.onHit(wf, lf, 6, 0.1, 3, wb.damage, true);
     w.vClashText = { t: 1.4, text: win === 0 ? '¡GANAS EL CHOQUE!' : '¡PIERDES EL CHOQUE!' };
   }

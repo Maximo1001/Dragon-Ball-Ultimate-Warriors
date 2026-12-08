@@ -25,7 +25,7 @@ DB.Combat = class {
       if (hitSet && hitSet.has(t)) continue;
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       const cb = att.ctrBoost > 0 ? 1.5 : 1;   // CONTRAATAQUE tras guardia / esquiva perfecta: pega un 50 % más y aturde más
-      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, bounce: atk.bounce, upper: atk.upper, counter: cb > 1, src: att });
+      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, bounce: atk.bounce, upper: atk.upper, counter: cb > 1, hard: att.state === 'cast' && ((att.currentSkill && att.currentSkill.cost) || 0) >= 30, src: att });
       if (cb > 1 && r === true) { att.ctrBoost = 0; this.world.effects.pfx('crit', t.x, t.y - t.z - t.stats.hurtH * 0.5, att.facing, 2.4); this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 30, '¡CONTRAATAQUE!', '#ffe27a', 26); this.world.effects.flash(0.12, '255,240,200'); this.world.cameraShake(8); this.world.hitStop = Math.max(this.world.hitStop, 0.1); }
       if (r) {
         if (hitSet) hitSet.add(t); hits++; this.onHit(att, t, atk.shake, atk.hitstop, atk.knockdown ? 3 : 1, atk.damage, r);
@@ -46,7 +46,7 @@ DB.Combat = class {
       if (t.deflectT > 0 && (p.sk.cost || 0) < 40 && !p.sk.homing && t.state !== 'hurt' && t.state !== 'knockdown') {   // DESVÍO: H en el momento justo devuelve la bola de Ki
         t.deflectT = 0; p.dir *= -1; p.ky = -(p.ky || 0); p.kz = -(p.kz || 0); p.owner = t; p.team = t.team; p.travel = 0; p.hitIds = null; p.damage *= 1.2; t.facing = p.dir; t.ki = Math.min(t.stats.maxKi, t.ki + 6);
         this.world.effects.shockwave(p.x, p.y - p.z, 90, '255,255,255'); this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 20, '¡DESVIADA!', '#7fdcff', 22); this.world.hitStop = Math.max(this.world.hitStop, 0.08); DB.Audio.play('hit'); return; }
-      const r = t.takeHit({ damage: p.damage * this.dm(p.owner), dir: p.dir, knockback: p.sk.knockback, stun: p.sk.stun, knockdown: p.sk.knockdown, kind: 'ki', src2: p.owner });
+      const r = t.takeHit({ damage: p.damage * this.dm(p.owner), dir: p.dir, knockback: p.sk.knockback, stun: p.sk.stun, knockdown: p.sk.knockdown, kind: 'ki', hard: (p.sk.cost || 0) >= 30, src2: p.owner });
       if (r === 'dodged') { this.onHit(p.owner, t, 0, 0, 0, 0, r); (p.hitIds || (p.hitIds = new Set())).add(t); continue; }
       if (r) {
         this.onHit(p.owner, t, p.sk.shake, p.sk.hitstop, 3, p.damage, r); this.world.effects.shockwave(t.x, t.y - 60, 70, '255,210,90'); if (p.sk.pierce) { (p.hitIds || (p.hitIds = new Set())).add(t); continue; } p.on = false; if (p.sk.boomFx && !p.zk) this.world.effects.spriteFx(p.sk.boomFx.set, p.sk.boomFx.frames, p.x, t.y, { fd: p.sk.boomFx.fd || 0.09 }); if (p.sk.aoe) this.aoe(p.owner, p.x, p.sk.aoe); return;
@@ -61,7 +61,7 @@ DB.Combat = class {
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       if (this.world.arena) { const dd = Math.abs(t.x - b.x0), by = b.y + (b.ky || 0) * dd, bz = b.z + (b.kz || 0) * dd; if (Math.abs(t.y - by) > C.DEPTH_TOLERANCE + (b.sk.depthTol || 24) || Math.abs(t.z + t.stats.hurtH * 0.5 - bz) > t.stats.hurtH * 0.6 + 34 * ((b.sk.scale || 3) / 3)) continue; }
       const A = this.world.arena; if (A && !A.clash && t.state === 'cast' && t.currentSkill && t.currentSkill.type === 'beam' && t.facing === -b.dir && A.forceClash(b, t)) return;   // duelo 3D: si el rival está cargando su propio rayo de frente, ¡CHOQUE!
-      const r = t.takeHit({ damage: b.damage * this.dm(b.owner), dir: b.dir, knockback: b.sk.knockback * (last ? 2.5 : 1), stun: b.sk.stun, knockdown: last, kind: 'ki', src2: b.owner });
+      const r = t.takeHit({ damage: b.damage * this.dm(b.owner), dir: b.dir, knockback: b.sk.knockback * (last ? 2.5 : 1), stun: b.sk.stun, knockdown: last, kind: 'ki', hard: true, src2: b.owner });
       if (r) this.onHit(b.owner, t, b.sk.shake, b.sk.hitstop, last ? 3 : 2, b.damage, r);
     }
   }
@@ -71,7 +71,7 @@ DB.Combat = class {
     w.cameraShake(sk.shake); w.hitStop = Math.max(w.hitStop, sk.hitstop); DB.Audio.play('bigBoom');
     for (const t of w.fighters) {
       if (t.team === att.team || !t.alive || Math.abs(t.x - cx) > sk.radius || Math.abs(t.y - att.y) > sk.depth) continue;
-      const dir = t.x >= cx ? 1 : -1, r = t.takeHit({ damage: sk.damage * att.stats.strength * this.dm(att), dir, knockback: sk.knockback, stun: sk.stun, knockdown: true, unblockable: true });
+      const dir = t.x >= cx ? 1 : -1, r = t.takeHit({ damage: sk.damage * att.stats.strength * this.dm(att), dir, knockback: sk.knockback, stun: sk.stun, knockdown: true, unblockable: true, hard: true });
       if (r) this.onHit(att, t, 0, 0, 3, sk.damage, r);
       if (r === true && w.arena && (sk.cost || 0) >= 60 && DB.ImpactFrame) DB.ImpactFrame.start(w, 'ult', t, DB.KiFx ? DB.KiFx.colorFor(sk, att) : null);   // una definitiva impacta: IMPACT FRAME
     }

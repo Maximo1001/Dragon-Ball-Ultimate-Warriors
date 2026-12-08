@@ -215,8 +215,9 @@
     ['CADENA', 'J J J', 'cada golpe enlaza con el siguiente si pulsas a tiempo (se puede pulsar durante el impacto)'],
     ['LANZADOR', 'J J + K', 'lo manda arriba y despegas detrás: sigue con J J J en el aire'],
     ['IMPULSO / REBOTE', 'W + H · S + H', 'golpe fuerte hacia arriba (le sigues solo) o contra el suelo (rebota)'],
-    ['METEORO', 'H al rival en el aire', 'lo estrella contra el suelo y rebota: una vez por combo'],
-    ['PERSECUCIÓN', 'SHIFT tras mandarlo lejos', 'tras golpe fuerte, impulso, rebote o lanzador · hasta 4 seguidas (10·15·20·30 Ki)'],
+    ['METEORO', 'H al rival en el aire', 'REMATE: lo estrella contra el suelo (+25 % de daño)'],
+    ['PERSECUCIÓN', 'J J H · SHIFT · J J H · SHIFT…', 'tras mandarlo lejos, ve a por él y sigue: hasta 4 seguidas (10·15·20·30 Ki)'],
+    ['REMATES', 'técnicas · meteoro · agarre', 'acaban el combo: el rival queda un instante invulnerable (los golpes normales no)'],
     ['CANCELACIÓN Z', 'SHIFT tras una bola de Ki', 'corta la técnica (15 Ki) y sigues atacando'],
     ['CONTRAATAQUE', 'SHIFT / L justo al golpe → J', 'esquiva o guardia perfecta: apareces a su espalda y pegas un 50 % más'],
     ['COMBO Z', 'mezcla golpes distintos', '3 tipos = COMBO Z · 5 = LEGENDARIO · 7 = DEFINITIVO: más Ki y menos reducción de daño'] ];
@@ -224,7 +225,7 @@
     const w = 760, x = (W - w) / 2, h = 38 + COMBOS.length * 24 + 30; slant(ctx, x, y, w, h, 14, 4); ctx.fillStyle = 'rgba(11,11,16,0.92)'; ctx.fill(); ink(ctx, 3, GOLD);
     manga(ctx, 22); ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.fillText('SISTEMA DE COMBOS Z', x + 26, y + 28);
     COMBOS.forEach(([n, k, d], i) => { const yy = y + 54 + i * 24; manga(ctx, 15); ctx.fillStyle = '#ffffff'; ctx.fillText(n, x + 26, yy); ctx.fillStyle = '#8fd0ff'; ctx.fillText(k, x + 170, yy); font(ctx, 12, 600, false); ctx.fillStyle = '#c9cbd4'; ctx.fillText(d, x + 350, yy, w - 370); });
-    manga(ctx, 15); ctx.fillStyle = '#ffcf1f'; ctx.fillText('EJEMPLO:  J J K · J J (en el aire) · H (meteoro) · SHIFT (persecución) · J J  →  ¡COMBO LEGENDARIO!', x + 26, y + h - 12);
+    manga(ctx, 15); ctx.fillStyle = '#ffcf1f'; ctx.fillText('EJEMPLO:  J J H · SHIFT · J J (en el aire) · H (meteoro)  →  ¡COMBO LEGENDARIO!', x + 26, y + h - 12);
   };
   const practice = (ctx, world) => {
     const P = world.practice, pw = 580, x0 = W / 2 - pw / 2, y0 = 118, rects = []; slant(ctx, x0, y0, pw, 58, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);

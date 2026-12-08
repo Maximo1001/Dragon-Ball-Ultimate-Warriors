@@ -106,6 +106,7 @@ DB.Fighter = class {
       case 'powerup': this.updatePowerup(dt, world); break;
       case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (world.arena && this.escapeBlink(world)) break;
         if (this.z > 12 && !this.flying && (this.animName === 'hurt' || this.animName === 'hurt2') && this.form.anims.airHurt) this.play('airHurt', true);   // golpeado en el aire: pose aérea, no la de pie
+        if (this.stateTime >= this.hitstun && this.hardHit) { this.hardHit = false; this.invuln = Math.max(this.invuln, 0.5); }   // tras encajar una técnica: un instante intocable
         if (this.stateTime >= this.hitstun) { if (this.z > 12 && !this.flying && this.alive) { this.setState('jump'); this.airAttacked = true; this.play(this.form.anims.fall ? 'fall' : 'jump', true); } else this.toIdle(); } break;   // se recupera en el aire: cae en pose de caída
 
       case 'knockdown': {
@@ -119,9 +120,9 @@ DB.Fighter = class {
         const gT = this.stateTime - this.kdGround;   // tiempo ya tumbado en el suelo
         if (this.techRoll == null) this.techRoll = this.team === 'player' ? 0 : (this.ai && this.alive && Math.random() < [0.1, 0.3, 0.55][DB.Settings.difficulty | 0] ? 0.25 + Math.random() * 0.4 : -1);
         const wants = this.team === 'player' ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && gT >= this.techRoll;
-        if (this.alive && gT >= 0.12 && gT <= 0.7 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.45); this.toIdle();
+        if (this.alive && gT >= 0.12 && gT <= 0.7 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, this.hardKD || !world.arena ? 0.45 : 0.2); this.hardKD = false; this.toIdle();
           world.effects.ground('jumpDust', this.x, this.y, 1, 0.9); world.effects.ground('jumpDust', this.x, this.y, -1, 0.9); world.effects.popup(this.x, this.y - this.stats.hurtH - 20, '¡EN PIE!', '#9fe6ff', 20); DB.Audio.play('swing'); break; }
-        if (gT >= 0.8) { this.techRoll = null; this.kdGround = null; this.invuln = Math.max(this.invuln, 0.6); this.toIdle(); } break; }
+        if (gT >= (world.arena && !this.hardKD ? 0.6 : 0.8)) { this.techRoll = null; this.kdGround = null; this.invuln = Math.max(this.invuln, this.hardKD || !world.arena ? 0.6 : 0.1); this.hardKD = false; this.toIdle(); } break; }
       case 'dying': this.updateDying(world); break;
     }
     if (this.world0 && this.world0.arena && (this.state === 'dash' || this.state === 'rush' || this.state === 'runAttack')) { this.dashTrailT = (this.dashTrailT || 0) - dt; if (this.dashTrailT <= 0) { this.dashTrailT = 0.03; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.16 }); } }   // estela al esquivar / embestir
@@ -220,7 +221,9 @@ DB.Fighter = class {
   updateRush(dt, world) {
     const t = this.rushTgt; this.rushT += dt; if (!t || !t.alive || this.rushT > 0.6) { this.toIdle(); return; }
     const side = t.x >= this.x ? 1 : -1, tx = t.x - side * 72, tz = t.z, dx = tx - this.x, dz = tz - this.z, dy = t.y - this.y, d = Math.hypot(dx, dz), sp = 1500 * dt;
-    this.facing = side; if (d <= sp) { this.x = tx; this.z = Math.max(0, tz); this.y = t.y; if (this.z <= 0) this.flying = false; this.toIdle(); return; }
+    this.facing = side; if (d <= sp) { this.x = tx; this.z = Math.max(0, tz); this.y = t.y; if (this.z <= 0) this.flying = false; this.toIdle();
+      if (!t.hardKD && (t.state === 'knockdown' || t.state === 'hurt')) { t.kbx *= 0.15; if (t.z > 4) { t.vz = Math.max(t.vz, 280); t.hitstun = Math.max(t.hitstun || 0, t.stateTime + 0.45); } world.hitStop = Math.max(world.hitStop, 0.05); }   // al alcanzarlo queda «colgado» un instante: sigue el combo
+      return; }
     this.x += dx / d * sp; this.z = Math.max(0, this.z + dz / d * sp); this.y += Math.max(-sp, Math.min(sp, dy));
     this.ghostT = (this.ghostT || 0) - dt; if (this.ghostT <= 0) { this.ghostT = 0.03; this.ghosts.push({ x: this.x, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.18 }); }
   }
@@ -233,7 +236,7 @@ DB.Fighter = class {
     const dv = world.arena && !this.flying && this.z < 20 ? Math.sign(this.intent.my || 0) : 0;   // GOLPE FUERTE CON DIRECCIÓN (1 VS 1): ↑ + H = IMPULSO (lo manda hacia arriba y le sigues) · ↓ + H = REBOTE (lo estampa y rebota en el suelo)
     if (dv < 0) { this.currentAttack = Object.assign({}, last, { damage: last.damage * 1.3, knockback: 40, knockdown: false, launch: 1000, stun: 1.1, lunge: 110, hitstop: 0.15, shake: 8, kiGain: 6, upper: true }); this.launchFollow = 0.4; world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, '¡IMPULSO!', '#ffd23c', 20); }
     else if (dv > 0) { this.currentAttack = Object.assign({}, last, { damage: last.damage * 1.4, knockback: 70, knockdown: false, launch: 720, stun: 1.0, lunge: 120, hitstop: 0.18, shake: 12, kiGain: 6, bounce: true }); world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, '¡REBOTE!', '#ff9a3c', 20); }
-    else this.currentAttack = Object.assign({}, last, { damage: last.damage * 1.6, knockback: 1300, knockdown: true, launch: 240, stun: 0.75, lunge: 150, hitstop: 0.17, shake: 11, kiGain: 6, heavy: true });
+    else this.currentAttack = Object.assign({}, last, { damage: last.damage * 1.6, knockback: world.arena ? 1100 : 1300, knockdown: true, launch: world.arena ? 430 : 240, stun: 0.75, lunge: 150, hitstop: 0.17, shake: 11, kiGain: 6, heavy: true });
     this.comboStep = atks.length - 1; this.setState('attack'); this.play(last.anim, true); this.attackHitDone = false; this.attackQueued = false; this.kbx = this.facing * 120;
     world.effects.shockwave(this.x + this.facing * 30, this.y - this.z - 70, 40, '255,200,120'); DB.Audio.play('swing'); return true;
   }
@@ -344,7 +347,7 @@ DB.Fighter = class {
     if (this.grabT >= 0.5) {   // ¡LANZAMIENTO!
       const back = this.intent.mx && Math.sign(this.intent.mx) !== this.facing, dir = back ? -this.facing : this.facing, atks = this.character.attacks, last = atks[atks.length - 1];
       v.grabbedBy = null; v.invuln = 0; v.hitstun = 0; v.setState('idle'); if (back) { this.facing = dir; this.play(last.anim, true); } else this.play(last.anim, true);
-      const r = v.takeHit({ damage: last.damage * 2.2 * this.stats.strength * world.combat.dm(this), dir, knockback: 1150, knockdown: true, launch: 330, unblockable: true, heavy: true, src: this, nododge: true });
+      const r = v.takeHit({ damage: last.damage * 2.2 * this.stats.strength * world.combat.dm(this), dir, knockback: 1150, knockdown: true, launch: 330, unblockable: true, heavy: true, hard: true, src: this, nododge: true });
       if (r) world.combat.onHit(this, v, 10, 0.15, 4, last.damage * 2.2, r); world.effects.shockwave(v.x, v.y - v.z - 50, 160, '255,230,170'); world.effects.kiBoom(v.x, v.y - v.z - 60, 40, this.auraColor || '255,220,150'); world.slowT = 0.22; if (world.arena) world.arena.punch = 0.16; world.effects.popup(v.x, v.y - v.z - v.stats.hurtH - 14, '¡LANZAMIENTO!', '#ffb347', 22);
       this.setState('attack'); this.currentAttack = Object.assign({}, last, { damage: 0 }); this.attackHitDone = true; this.attackQueued = false; return;
     }
@@ -424,7 +427,8 @@ DB.Fighter = class {
       this._pdUsed = true; this.ctrT = 0.7; this.ki = Math.min(this.stats.maxKi, this.ki + 8); this.invuln = Math.max(this.invuln, 0.3); this.ctrFoe = h.src || h.src2;
       this.ghosts.push({ x: this.x, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.3 }); return 'pdodge';
     }
-    if (!this.alive || this.invuln > 0 || this.state === 'knockdown' || this.state === 'dying') return false;
+    const AR = this.world0 && this.world0.arena;   // 1 VS 1: un derribo NORMAL en el aire se puede seguir (malabar); solo los remates (técnicas, meteoro, agarre…) lo dejan intocable
+    if (!this.alive || this.invuln > 0 || this.state === 'dying' || (this.state === 'knockdown' && !(AR && !this.hardKD && (this.z > 4 || this.vz > 0)))) return false;
     if (this.vanishWin > 0 && h.src && this.ki >= 25 && (this.state === 'guard' || this.state === 'idle' || this.state === 'walk')) {   // BLOQUEO + ESQUIVA justo antes del golpe = ESQUIVA Z: aparece detrás del atacante
       const a = h.src, ox = this.x; this.ki -= 25; this.vanishWin = 0; this.x = a.x - h.dir * 74; this.y = a.y; this.facing = h.dir; this.invuln = 0.35; this.toIdle();
       this.ghosts.push({ x: ox, y: this.y, f: -h.dir, set: this.anim.set, n: this.anim.frameNumber, t: 0.22 }); return 'vanished';
@@ -448,10 +452,11 @@ DB.Fighter = class {
     if (this.world0 && this.world0.arena && ((this.state === 'attack' && !this.attackHitDone) || (this.state === 'cast' && this.castIdx < 1) || this.state === 'runAttack')) {   // GOLPE DE CONTRA: cazar al rival mientras inicia un ataque
       h = Object.assign({}, h, { damage: h.damage * 1.2, stun: (h.stun || 0.3) * 1.5 }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡CONTRA!', '#ff6a4a', 20); }
     const A = this.world0 && this.world0.arena, juggled = this.state === 'hurt' || this.state === 'knockdown' || (this.z > 10 && !this.flying);
-    const spike = A && h.heavy && this.z > 50 && this.state !== 'knockdown';   // METEORO: golpe fuerte a un rival en el aire = lo estrella contra el suelo (+25 %)
+    const spike = A && h.heavy && this.z > 50 && !(this.state === 'knockdown' && this.hardKD);   // METEORO: golpe fuerte a un rival en el aire = lo estrella contra el suelo (+25 %)
     if (spike) h = Object.assign({}, h, { damage: h.damage * 1.25, launch: 0, knockdown: true });
-    if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 9 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.invuln = Math.max(this.invuln, 0.2); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares: a los 9 golpes en el aire cae y se zafa
+    if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 14 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.invuln = Math.max(this.invuln, 0.2); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares: a los 14 golpes en el aire cae y se zafa
     if (A) { this.comboTaken = juggled ? (this.comboTaken || 0) + 1 : 1; this.comboDmg = juggled ? (this.comboDmg || 0) : 0; }
+    if (A && this.comboTaken >= 24 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 300, hard: true }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 20); }   // tope de combo: al golpe 24 se libera
     if (A) this.comboTag(h, spike);
     const vr = A && this.cTags ? Math.min(7, this.cTags.size) : 0, scale = A ? Math.max(0.35 + 0.04 * vr, 1 - 0.07 * (1 - 0.09 * vr) * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos; la VARIEDAD lo suaviza
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
@@ -461,12 +466,13 @@ DB.Fighter = class {
     this.flash = 0.1; this.facing = -h.dir; this.kbx = h.dir * h.knockback; this.hpShown = 2.5;
     if (h.launch) { this.vz = h.launch; this.z = Math.max(this.z, 1); }
     if (h.heavy && A && !spike) this.blownT = 0.8;          // golpe que lanza al aire
-    if (spike) { if (!this.bouncedCombo) this.bounceLand = true; this.flying = false; this.vz = -1300; this.kbx *= 0.25; this.fallFrom = this.z + 220; this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡METEORO!', '#ffb02e', 24); this.world0.cameraShake(8); }
+    if (spike) { this.bounceLand = false; this.flying = false; this.vz = -1300; this.kbx *= 0.25; this.fallFrom = this.z + 220; this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡METEORO!', '#ffb02e', 24); this.world0.cameraShake(8); }
     if (this.hp <= 0) { this.alive = false; this.setState('dying'); this.play('death', true); this.kbx = h.dir * Math.max(h.knockback, 260); return true; }
     const arm = (PS.armor || 0) + (PS.dmgLow && PS.dmgLow.armor && this.hp / this.stats.maxHp < PS.dmgLow.hp ? PS.dmgLow.armor : 0);
     if (arm && !h.knockdown && !h.launch && h.damage < arm && this.state !== 'hurt') { this.kbx = h.dir * h.knockback * 0.25; this.facing = this.facing; return true; }   // PASIVA: superarmadura (recibe el daño pero no se inmuta)
+    if (A) { const hard = !!(h.hard || spike); if (h.knockdown) this.hardKD = hard; else if (hard) this.hardHit = true; }   // REMATE: técnica, meteoro, agarre → al levantarse, un instante invulnerable
     if (h.knockdown) { this.techRoll = null; this.kdGround = null; this.setState('knockdown'); const F = this.form.anims; this.play(this.z > 4 || this.vz > 0 ? (this.vz > 120 && F.blownUp ? 'blownUp' : F.blown ? 'blown' : 'down') : 'down', true); }
-    else { this.hitstun = A ? h.stun * 1.35 + 0.12 : h.stun; this.setState('hurt'); const F = this.form.anims; if (h.bounce && A) { this.bounceFx(); this.play(F.blownUp ? 'blownUp' : 'hurt', true); return true; } this.play(this.z > 12 && !this.flying && F.airHurt ? (this.hurtAlt ^= 1) && F.airHurt2 ? 'airHurt2' : 'airHurt' : (this.hurtAlt ^= 1) && F.hurt2 ? 'hurt2' : 'hurt', true); }   // alterna dos poses de dolor; en el aire, las aéreas   // 1 VS 1: más aturdimiento para poder encadenar combos
+    else { this.hitstun = A ? (h.stun * 1.35 + 0.12) * Math.max(0.6, 1 - 0.02 * Math.max(0, (this.comboTaken || 0) - 8)) : h.stun; this.setState('hurt'); const F = this.form.anims; if (h.bounce && A) { this.bounceFx(); this.play(F.blownUp ? 'blownUp' : 'hurt', true); return true; } this.play(this.z > 12 && !this.flying && F.airHurt ? (this.hurtAlt ^= 1) && F.airHurt2 ? 'airHurt2' : 'airHurt' : (this.hurtAlt ^= 1) && F.hurt2 ? 'hurt2' : 'hurt', true); }   // alterna dos poses de dolor; en el aire, las aéreas   // 1 VS 1: más aturdimiento para poder encadenar combos
     return true;
   }
   /** COMBO Z — RUTAS: cada tipo de golpe distinto dentro del mismo combo (cadena, lanzador, impulso, aéreo, meteoro, rebote, golpe fuerte,
