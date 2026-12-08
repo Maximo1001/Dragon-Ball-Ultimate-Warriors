@@ -2603,6 +2603,14 @@ DB.AI = {
 DB.Combat = class {
   constructor(world) { this.world = world; this.debug = []; this.combo = 0; this.comboT = 0; this.comboMax = 0; this.comboDmg = 0; this.lastDmg = 0; }
   /** Multiplicador de daño por dificultad (solo afecta al daño que hacen los enemigos). */
+  /** ENLACE DE COMBO (1 VS 1): un golpe de la cadena deja al rival aturdido justo lo necesario para que el siguiente golpe (o un remate:
+      lanzador, golpe fuerte, técnica) entre si lo encadenas a tiempo. Antes la cadena era más lenta que el aturdimiento y se escapaba a mitad. */
+  link(att, t) {
+    const A = att.anim, d = A.def; let rem = 0; if (d) { for (let i = A.frame; i < d.frames.length; i++) rem += A.frameDur(i); rem = Math.max(0, rem - A.t); }
+    const nx = att.character.attacks[att.comboStep + 1]; let to = 0.3;
+    if (nx) { const nd = att.form.anims[nx.anim]; if (nd) { to = 0.1; const hf = nd.hit != null ? nd.hit : nx.hitFrame || 0; for (let i = 0; i < hf; i++) to += nd.dur ? nd.dur[Math.min(i, nd.dur.length - 1)] / 1000 : 1 / (nd.fps || 12); } }
+    t.hitstun = Math.min(1.1, Math.max(t.hitstun || 0, rem + to + 0.08)); t.stateTime = 0;
+  }
   dm(att) {   // multiplicador de daño: dificultad + PASIVAS del atacante (daño fijo, con poca vida, furia acumulada)
     const P = att.pas || {}, low = P.dmgLow && att.hp / att.stats.maxHp < P.dmgLow.hp ? P.dmgLow.mul : 1;
     return (att.team === 'enemy' ? DB.Settings.enemyDamage() : 1) * (att.dmgMul || 1) * (P.dmgMul || 1) * low * (1 + (att.rageK || 0));
@@ -2617,10 +2625,11 @@ DB.Combat = class {
       if (hitSet && hitSet.has(t)) continue;
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       const cb = att.ctrBoost > 0 ? 1.5 : 1;   // CONTRAATAQUE tras guardia / esquiva perfecta: pega un 50 % más y aturde más
-      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, bounce: atk.bounce, upper: atk.upper, src: att });
+      const r = t.takeHit({ damage: atk.damage * att.stats.strength * this.dm(att) * cb, dir: att.facing, knockback: atk.knockback * (cb > 1 ? 1.4 : 1), stun: (atk.stun || 0) + (cb > 1 ? 0.2 : 0), knockdown: atk.knockdown, launch: atk.launch, unblockable: atk.unblockable || cb > 1, heavy: atk.heavy, bounce: atk.bounce, upper: atk.upper, counter: cb > 1, src: att });
       if (cb > 1 && r === true) { att.ctrBoost = 0; this.world.effects.pfx('crit', t.x, t.y - t.z - t.stats.hurtH * 0.5, att.facing, 2.4); this.world.effects.popup(t.x, t.y - t.z - t.stats.hurtH - 30, '¡CONTRAATAQUE!', '#ffe27a', 26); this.world.effects.flash(0.12, '255,240,200'); this.world.cameraShake(8); this.world.hitStop = Math.max(this.world.hitStop, 0.1); }
       if (r) {
         if (hitSet) hitSet.add(t); hits++; this.onHit(att, t, atk.shake, atk.hitstop, atk.knockdown ? 3 : 1, atk.damage, r);
+        if (this.world.arena && r === true && att.state === 'attack' && t.state === 'hurt' && !atk.knockdown && !atk.heavy && !(atk.launch >= 700)) this.link(att, t);
         att.ki = Math.min(att.stats.maxKi, att.ki + (atk.kiGain || 0));
       }
     }
@@ -2691,7 +2700,7 @@ DB.Combat = class {
     if (w.arena && result === true) { const A = w.arena, hy = (target.y - target.z) - target.stats.hurtH * 0.6, col = att.auraColor || '255,220,140';   // 1 VS 1: sensación de golpe
       A.punch = Math.max(A.punch || 0, 0.02 + power * 0.012); if (power >= 3) A.roll = -0.025 * att.facing; w.hitStop = Math.max(w.hitStop, (hitstop || 0.04) * 1.25 + 0.015); w.effects.burst(target.x - att.facing * 6, hy, 22 + power * 8, '255,255,255'); w.effects.hitSpark(target.x - att.facing * 8, hy, 26 + power * 9, col, att.facing);
       w.effects.slash(target.x - att.facing * 10, hy, att.facing, 34 + power * 8, col);
-      { const ca = att.currentAttack; if (ca && (ca.heavy || ca.upper || ca.launch >= 700) && att.state === 'attack') { att.chaseTgt = target; att.chaseWin = 0.9; } }   // tras mandarlo lejos o arriba: ventana de PERSECUCIÓN (esquiva)
+      { const ca = att.currentAttack; if (ca && (ca.heavy || ca.upper || ca.bounce || ca.launch >= 700) && att.state === 'attack') { att.chaseTgt = target; att.chaseWin = 0.9; } }   // tras mandarlo lejos o arriba: ventana de PERSECUCIÓN (esquiva)
       if (att.currentAttack && att.currentAttack.heavy && att.state === 'attack') {   // GOLPE FUERTE: cámara lenta, destello, ondas y el rival sale volando
         w.slowT = 0.28; A.punch = 0.2; A.roll = -0.06 * att.facing; w.effects.flash(0.3, '255,240,220'); w.effects.shockwave(target.x, hy, 170, '255,255,255'); w.effects.shockwave(target.x, hy, 110, col); w.effects.kiBoom(target.x - att.facing * 10, hy, 46, col); w.effects.zfx('sonic', target.x + att.facing * 30, hy, 1.3, att.facing); if (att.auraBolts) w.effects.pfx('zap', target.x, hy, att.facing, 2.6); w.cameraShake(12); DB.Audio.play('bigBoom');
         w.effects.popup(target.x, hy - target.stats.hurtH * 0.6 - 20, '¡GOLPE BRUTAL!', '#ffcf1f', 30); A.addCrater && A.addCrater(target.x, target.y, 30); }
@@ -2770,7 +2779,8 @@ DB.Fighter = class {
   update(dt, world) {
     this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt; if (this.heavyCd > 0) this.heavyCd -= dt; if (this.sparkCd > 0 && !(this.sparkT > 0)) this.sparkCd -= dt; if (this.deflectT > 0) this.deflectT -= dt;
     if (this.sparkT > 0) { this.sparkT -= dt; this.auraT = Math.max(this.auraT, 0.3); this.auraColor = '255,215,80'; if (this.sparkT <= 0) { this.sparkT = 0; this.recalc(); } } if (this.burstCd > 0) this.burstCd -= dt;
-    if (this.chaseWin > 0) this.chaseWin -= dt;
+    if (this.chaseWin > 0) this.chaseWin -= dt; if (this.rushHitT > 0) this.rushHitT -= dt;
+    { const foe = world.player === this ? world.opp : world.player; if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
@@ -2918,8 +2928,9 @@ DB.Fighter = class {
   /** PERSECUCIÓN (1 VS 1): te teletransportas junto al rival que acabas de mandar lejos y sigues golpeando (10 Ki). */
   chase(world) {
     const t = this.chaseTgt; if (!t || !t.alive || t.ringOut || this.ki < 10) return false;
-    this.ki -= 10; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
-    this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, '¡PERSECUCIÓN!', '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
+    const nC = this.chaseN = (this.chaseN || 0) + 1, cost = [10, 15, 20, 30][Math.min(3, nC - 1)]; if (this.ki < cost) { this.chaseN--; return false; }   // hasta 4 persecuciones por combo, cada una más cara
+    this.ki -= cost; this.rushHitT = 1.1; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
+    this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, (nC > 1 ? `¡PERSECUCIÓN x${nC}!` : '¡PERSECUCIÓN!'), '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
   }
   /** PERSECUCIÓN visible: vuela a toda velocidad hasta el rival (sin teletransporte), dejando estela; al llegar queda listo para seguir el combo. */
   updateRush(dt, world) {
@@ -3002,6 +3013,8 @@ DB.Fighter = class {
   }
   updateCast(dt, world) {
     const sk = this.currentSkill, tl = sk.timeline;
+    if (world.arena && sk.type === 'projectile' && this.intent.dash && this.dashCd <= 0 && this.character.dash && this.castIdx >= tl.findIndex(e => e.fire) && tl.some(e => e.fire)) {   // CANCELACIÓN Z: tras soltar la bola de Ki, ESQUIVA la corta (15 Ki) para seguir atacando
+      if (this.ki >= 15) { this.ki -= 15; this.toIdle(); this.startDash(); world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡CANCELACIÓN Z!', '#bff0ff', 18); world.effects.shockwave(this.x, this.y - this.z - 50, 50, this.auraColor || '220,235,255'); return; } }
     if (sk.slide && this.stateTime >= sk.slide.from && this.stateTime <= sk.slide.to) this.x += this.facing * sk.slide.speed * dt;      // técnicas que avanzan (patada cometa, torbellino)
     while (this.castIdx + 1 < tl.length && tl[this.castIdx + 1].t <= this.stateTime) {
       const e = tl[++this.castIdx];
@@ -3085,7 +3098,7 @@ DB.Fighter = class {
   /** Baja a la forma anterior de la cadena (la que lleva a la actual); si no hay, a la base. */
   revertStep(world) { const F = this.character.forms; let prev = null; for (const k in F) if (F[k].next === this.formId || (this.character.finalChoice && this.character.finalChoice.includes(this.formId) && F[k].next && this.character.finalChoice.includes(F[k].next))) { prev = k; break; }
     if (!prev || prev === this.formId) { this.revertForm(world, 'SIN KI: VUELVES A LA FORMA BASE'); return; } this.setForm(prev); world.effects.flash(0.4); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); world.notify('SIN KI: BAJAS A ' + (F[prev].name || '').replace(this.character.name + ' ', ''), this); if (this.state !== 'dying') this.toIdle(); this.ki = Math.max(this.ki, 4); }
-  revertForm(world, msg) { this.setForm('base'); world.effects.flash(0.5); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); if (msg) world.notify(msg, this); if (this.state !== 'dying') this.toIdle(); }
+  revertForm(world, msg) { const F = this.character.forms; this.setForm(F.base ? 'base' : this.character.defaultForm); world.effects.flash(0.5); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); if (msg) world.notify(msg, this); if (this.state !== 'dying') this.toIdle(); }
   tryTransform(world) {
     const next = this.form.next;
     if (!next) {
@@ -3155,7 +3168,8 @@ DB.Fighter = class {
     if (spike) h = Object.assign({}, h, { damage: h.damage * 1.25, launch: 0, knockdown: true });
     if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 9 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.invuln = Math.max(this.invuln, 0.2); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares: a los 9 golpes en el aire cae y se zafa
     if (A) { this.comboTaken = juggled ? (this.comboTaken || 0) + 1 : 1; this.comboDmg = juggled ? (this.comboDmg || 0) : 0; }
-    const scale = A ? Math.max(0.35, 1 - 0.07 * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos (como en los juegos de lucha)
+    if (A) this.comboTag(h, spike);
+    const vr = A && this.cTags ? Math.min(7, this.cTags.size) : 0, scale = A ? Math.max(0.35 + 0.04 * vr, 1 - 0.07 * (1 - 0.09 * vr) * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos; la VARIEDAD lo suaviza
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
     if (this.immortal && this.hp <= 0) this.hp = 1;   // modo práctica: el muñeco no muere
     if (this.overwhelm && this.hp < this.stats.maxHp * 0.3) this.hp = this.stats.maxHp * 0.3;   // en «aguanta» no se le puede tumbar: hay que resistir
@@ -3170,6 +3184,18 @@ DB.Fighter = class {
     if (h.knockdown) { this.techRoll = null; this.kdGround = null; this.setState('knockdown'); const F = this.form.anims; this.play(this.z > 4 || this.vz > 0 ? (this.vz > 120 && F.blownUp ? 'blownUp' : F.blown ? 'blown' : 'down') : 'down', true); }
     else { this.hitstun = A ? h.stun * 1.35 + 0.12 : h.stun; this.setState('hurt'); const F = this.form.anims; if (h.bounce && A) { this.bounceFx(); this.play(F.blownUp ? 'blownUp' : 'hurt', true); return true; } this.play(this.z > 12 && !this.flying && F.airHurt ? (this.hurtAlt ^= 1) && F.airHurt2 ? 'airHurt2' : 'airHurt' : (this.hurtAlt ^= 1) && F.hurt2 ? 'hurt2' : 'hurt', true); }   // alterna dos poses de dolor; en el aire, las aéreas   // 1 VS 1: más aturdimiento para poder encadenar combos
     return true;
+  }
+  /** COMBO Z — RUTAS: cada tipo de golpe distinto dentro del mismo combo (cadena, lanzador, impulso, aéreo, meteoro, rebote, golpe fuerte,
+      persecución, Ki, contraataque, agarre) suma VARIEDAD: da Ki al atacante, suaviza el escalado de daño y sube el rango del combo
+      (3 = COMBO Z · 5 = LEGENDARIO · 7 = DEFINITIVO). Repetir lo mismo no suma: premia combos con recorrido. */
+  comboTag(h, spike) {
+    if ((this.comboTaken || 0) <= 1 || !this.cTags) this.cTags = new Set(); const src = h.src || h.src2;
+    let tg = h.counter ? 'contra' : spike ? 'meteoro' : h.bounce ? 'rebote' : h.upper ? 'impulso' : h.launch >= 700 ? 'lanzador' : h.heavy ? 'fuerte' : h.kind === 'ki' ? 'ki' : h.grab ? 'agarre' : this.z > 40 ? 'aereo' : 'cadena';
+    if (src && src.rushHitT > 0) { src.rushHitT = 0; tg = 'persecucion'; }
+    if (this.cTags.has(tg)) return; this.cTags.add(tg); const n = this.cTags.size; if (n < 2 || !src || !src.stats) return;
+    src.ki = Math.min(src.stats.maxKi, src.ki + 3 + n); const w = this.world0; if (!w) return;
+    const R = { 3: ['¡COMBO Z!', '#ffd23c'], 5: ['¡COMBO LEGENDARIO!', '#ff9a3c'], 7: ['¡COMBO DEFINITIVO!', '#ff4a6a'] }[n];
+    if (R) { w.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 48, R[0], R[1], 26); w.effects.flash(0.12, '255,240,200'); if (w.arena) w.arena.punch = Math.max(w.arena.punch || 0, 0.08); DB.Audio.play('heavy'); }
   }
   updateDying() {
     if (!this.anim.done) return;
@@ -3208,8 +3234,12 @@ DB.Player = class extends DB.Fighter {
     it.dash = I.wasPressed('dash'); it.charge = I.isDown('charge'); it.guard = I.isDown('guard');
     it.attack = I.wasPressed('attack'); it.skill = I.wasPressed('skill'); it.special = I.wasPressed('special'); it.special2 = I.wasPressed('special2'); it.ultimate = I.wasPressed('ultimate');
     it.jump = I.wasPressed('jump'); it.transform = I.wasPressed('transform'); it.grab = I.wasPressed('grab'); it.heavy = I.wasPressed('heavy');
+    if (this.pend && this.pend.size) { for (const a of this.pend) it[a] = true; this.pend.clear(); }   // pulsaciones hechas durante la congelación del golpe: no se pierden
     if (this.forceSlot) { it[this.forceSlot] = true; this.forceSlot = null; }   // HISTORIA: un suceso lanza la técnica (p. ej. la Genkidama final)
   }
+  /** Durante la congelación del impacto (hitstop) no se actualiza nadie: se guardan las pulsaciones para el primer fotograma siguiente
+      (antes se perdían y el combo se cortaba al pulsar justo al golpear). */
+  bufferInput() { const I = DB.Input; if (!this.pend) this.pend = new Set(); for (const a of ['attack', 'heavy', 'jump', 'dash', 'skill', 'special', 'special2', 'ultimate', 'grab']) if (I.wasPressed(a)) this.pend.add(a); }
   update(dt, world) { if (this.alive && !world.inputLock) this.readInput(); else this.clearIntent(); super.update(dt, world); }   // inputLock: fin de ronda (no se puede seguir atacando)
 };
 </script><script>/* Enemigo: un Fighter cuyo `intent` lo decide un módulo de IA (DB.AI[character.ai]). */
@@ -4084,6 +4114,7 @@ DB.Arena3D = class {
     this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : evF ? mx * 0.45 + evF.x * 0.55 : mx + lead) - this.camX) * (ev ? Math.min(1, dt * 1.6) : k); this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
+    this.updAmbient(dt);
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
     for (const f of [p, o]) if (f.wallCd > 0) f.wallCd -= dt;
     for (let i = this.scorch.length - 1; i >= 0; i--) if ((this.scorch[i].t += dt) > 14) this.scorch.splice(i, 1);
@@ -4112,6 +4143,7 @@ DB.Arena3D = class {
     pls.sort((a, b) => a.y - b.y);
     const behind = ents.filter(e => e.ringOut && e.y < cY), front = ents.filter(e => !(e.ringOut && e.y < cY));
     behind.sort((a, b) => a.y - b.y);
+    this.drawAmbient(ctx, false, cY);   // AMBIENTE: partículas 3D lejanas (detrás de la plataforma)
     for (const pl of pls) { pl.part = 'all'; this.drawEnt(ctx, pl); }   // 1.ª pasada: pilares enteros (la parte que se hunde en el vacío queda DEBAJO de la plataforma)
     for (const e of behind) this.drawEnt(ctx, e);
     if (this.theme === 'cell') this.drawPlatformCell(ctx); else if (this.G.img || this.G.sky) { this.drawDebris(ctx, false); this.drawPlatformCell(ctx, this.G); this.drawDebris(ctx, true); } else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
@@ -4119,6 +4151,7 @@ DB.Arena3D = class {
     for (const pl of pls) { pl.part = 'up'; front.push(pl); }   // 2.ª pasada: solo lo que está por ENCIMA del suelo, ordenado con los luchadores (nunca «salta» de detrás a delante)
     front.sort((a, b) => a.y - b.y); for (const e of front) this.drawEnt(ctx, e);
     if (this.clash) this.drawClash(ctx);
+    this.drawAmbient(ctx, true, cY);   // y las cercanas a la cámara, por delante de todo (profundidad)
     // efectos (partículas, ondas): se proyectan a la profundidad media del combate
     const my = (w.player.y + w.opp.y) / 2, [ex, ey, es] = this.proj(this.camX, my, 0); ctx.save(); ctx.translate(ex, ey); ctx.scale(es, es); ctx.translate(0, -my); w.effects.draw(ctx, this.camX); ctx.restore();
     ctx.restore(); w.effects.drawFlash(ctx);
@@ -4501,6 +4534,29 @@ DB.Arena3D = class {
     for (const r of this.rocks) { const [x, y, s] = this.projW(r.x, r.y, 0), w = r.s * s * 1.6, h = r.s * s; ctx.fillStyle = CELL ? '#c9c2b0' : (P.rim || ['#d8dde6'])[0]; ctx.beginPath(); ctx.moveTo(x - w * 0.8, y); ctx.lineTo(x - w * 0.4, y - h); ctx.lineTo(x + w * 0.5, y - h * 0.8); ctx.lineTo(x + w * 0.8, y); ctx.closePath(); ctx.fill(); }
     for (const L of this.lifts) { const [x, y, s] = this.projW(L.x, L.y, L.z), w = L.s * s; ctx.fillStyle = CELL ? '#d9d2c0' : (P.rim || ['#d8dde6'])[0]; ctx.save(); ctx.translate(x, y); ctx.rotate(L.r); ctx.fillRect(-w / 2, -w / 2, w, w * 0.7); ctx.restore(); }
   }
+  // ---------- AMBIENTE ----------
+  /** Partículas de ambiente que viven en el mundo 3D (se proyectan como todo lo demás, así hay paralaje real al moverse y girar la cámara):
+      esporas en Namek, brasas en el Infierno, arena en el Páramo, polvo de estrellas en la órbita, chispas de Ki en el Torneo del Poder… */
+  updAmbient(dt) {
+    if (!this.amb) { const A = { namek: ['200,255,210', 56, 18, 10, 5, 'up'], kame: ['255,255,255', 34, 10, 26, 4, 'up'], hell: ['255,190,90', 70, 80, 8, 4.5, 'ember'], space: ['215,228,255', 60, 4, 6, 3.5, 'up'], time: ['255,255,255', 54, -12, 14, 5.5, 'down'],
+        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
+      this.ambC = A; this.amb = []; const n = 2.2 * A[1]; for (let i = 0; i < n; i++) this.amb.push({ x: this.cx + (Math.random() - 0.5) * this.rx * 2.4, y: this.cy + (Math.random() - 0.5) * this.ry * 2.4, z: Math.random() * 460, p: Math.random() * 6.283, k: 0.6 + Math.random() * 0.8 }); }
+    const [, n, vz, wx] = this.ambC, X = this.rx * 1.2;
+    for (const a of this.amb) { a.z += vz * a.k * dt; a.x += (wx * a.k + Math.sin(this.t * 0.8 + a.p) * 10) * dt; a.y += Math.cos(this.t * 0.6 + a.p) * 6 * dt;
+      if (a.z > 470) a.z = 0; if (a.z < 0) a.z = 470; if (a.x > this.cx + X) a.x -= 2 * X; if (a.x < this.cx - X) a.x += 2 * X; }
+  }
+  drawAmbient(ctx, near, cY) {
+    if (!this.amb) return; const [col, , , , sz, kind] = this.ambC, t = this.t; ctx.save(); ctx.globalCompositeOperation = kind === 'wind' || kind === 'leaf' || kind === 'ember' ? 'source-over' : 'lighter';
+    for (const a of this.amb) { const sy0 = this.toS(a.x, a.y)[1]; if ((sy0 >= cY) !== near) continue; const [sx, sy, s] = this.projW(a.x, a.y, a.z); if (sx < -60 || sx > DB.Config.VIEW_W + 60 || sy < -60 || sy > DB.Config.VIEW_H + 60) continue;
+      const r = Math.min(kind === 'ember' ? 7 : 12, sz * a.k * s * (near ? 1.3 : 1)), fl = kind === 'ember' ? 0.5 + 0.5 * Math.sin(t * 9 + a.p * 5) : 0.65 + 0.35 * Math.sin(t * 2 + a.p), al = (near ? 0.55 : 0.75) * fl * Math.min(1, a.z / 60, (470 - a.z) / 60);
+      if (al <= 0.02) continue; ctx.globalAlpha = al;
+      if (kind === 'wind') { ctx.strokeStyle = `rgba(${col},0.9)`; ctx.lineWidth = Math.max(1.2, r * 0.5); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - r * 12, sy + r * 0.6); ctx.stroke(); continue; }
+      if (kind === 'ember') { ctx.fillStyle = `rgba(${col},1)`; ctx.fillRect(sx - r * 0.5, sy - r * 0.5, r, r); ctx.fillStyle = 'rgba(255,250,220,1)'; ctx.fillRect(sx - r * 0.2, sy - r * 0.2, r * 0.4, r * 0.4); ctx.globalAlpha = al * 0.35; ctx.fillStyle = `rgba(${col},1)`; ctx.fillRect(sx - r * 0.25, sy, r * 0.5, r * 2.5); continue; }
+      if (kind === 'leaf') { ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 2 + a.p); ctx.scale(1, 0.45 + 0.4 * Math.sin(t * 3 + a.p)); ctx.fillStyle = `rgb(${col})`; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.6, r, 0, 0, 6.283); ctx.fill(); ctx.restore(); continue; }
+      if (!this.ambSpr) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.3, `rgba(${col},0.6)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(0, 0, 32, 32); this.ambSpr = c; }   // punto luminoso en caché
+      ctx.drawImage(this.ambSpr, sx - r * 2.4, sy - r * 2.4, r * 4.8, r * 4.8); }
+    ctx.restore();
+  }
   // ---------- CHOQUE DE RAYOS ----------
   /** Si los dos rayos se encuentran de frente, empieza el pulso: ambos quedan bloqueados y gana quien machaque más rápido. */
   checkClash() {
@@ -4842,7 +4898,8 @@ DB.World = class {
       const I = DB.Input; if (I.isKeyPressed('KeyR')) this.practiceReset();
       const D = ['quieto', 'bloquea', 'salta', 'vuela', 'cpu']; for (let k = 0; k < D.length; k++) if (I.isKeyPressed('Digit' + (k + 1))) { P.dummy = D[k]; o.clearIntent(); if (o.flying && D[k] !== 'vuela') { o.flying = false; o.vz = -10; } }
       if (I.isKeyPressed('Digit0')) P.infKi = !P.infKi;
-      const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.reset) this.practiceReset(); } }
+      const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.combos) P.combos = !P.combos; else if (b.reset) this.practiceReset(); } }
+      if (I.isKeyPressed('KeyC')) P.combos = !P.combos;
     }
     else if (v.phase === 'event') this.updateStoryEvent(dtReal);
     else if (v.phase === 'fight') {
@@ -4978,7 +5035,7 @@ DB.World = class {
     if (DB.ImpactFrame) DB.ImpactFrame.update(this, dt); if (DB.CutIn) DB.CutIn.update(this, dt);
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }   // cámara lenta tras golpes brutales
     this.runTimers(dt);
-    if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); return; }     // congelación breve al impactar (peso del golpe)
+    if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); if (this.player && this.player.bufferInput && !this.inputLock) this.player.bufferInput(); return; }     // congelación breve al impactar (peso del golpe)
     if (this.mode === 'versus') { this.updateVersus(dt); return; }
     this.time += dt;
     if (this.mode === 'arcade') this.updateEncounters(); else if (this.mode === 'survival') this.updateSurvival(dt); else this.updateTraining(dt);
@@ -5649,7 +5706,7 @@ DB.Scenes = DB.Scenes || {};
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
     { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · 1, 2 O 3 POR EQUIPO', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 9 escenarios (Torneo del Poder, Juegos de Cell, Namek, Isla Kame, Sala del Tiempo, Órbita, Infierno, Páramo, Torneo de Artes Marciales o aleatorio). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección.' },
-    { id: 'vstory', name: 'HISTORIA Z', tag: '6 SAGAS · 27 COMBATES', bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
+    { id: 'vstory', name: 'HISTORIA Z', get tag() { return `${DB.VS_STORY.length} SAGAS · ${DB.storyChapters().length} COMBATES`; }, bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas, y descubre qué habría pasado en la saga ¿Y SI...?: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
     { id: 'tour', name: 'TORNEO', tag: 'ARTES MARCIALES · 8 LUCHADORES', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
     { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
   ];
@@ -5846,9 +5903,9 @@ DB.Scenes = DB.Scenes || {};
   const EXTRA = { freezer: { name: 'FREEZER', color: '#d36bff', set: 'bfreezer', n: 79 }, caulifla: { name: 'CAULIFLA', color: '#ff8a5a', set: 'kefla', n: 1 }, kale: { name: 'KALE', color: '#6aff9a', set: 'kefla', n: 2 } };
   const PORTRAIT_FORM = { gohan: 'beast', kefla: 'ssj' };
   /** Datos visuales de quien habla: nombre, color y fotograma (idle de su forma "de retrato"). */
-  const who = id => {
+  const who = (id, fid) => {
     if (EXTRA[id]) return EXTRA[id];
-    const c = DB.Characters[id]; if (!c) return null; const f = c.forms[PORTRAIT_FORM[id] || c.defaultForm];
+    const c = DB.Characters[id]; if (!c) return null; const f = (fid && c.forms[fid]) || c.forms[PORTRAIT_FORM[id] || c.defaultForm];
     return { name: c.name.replace('GOKU BLACK', 'GOKU BLACK'), color: c.color, set: f.spriteSet, n: f.anims.idle.frames[0] };
   };
   const draw = (ctx, id, x, y, face, dim, h, t) => {
@@ -5861,31 +5918,70 @@ DB.Scenes = DB.Scenes || {};
     play(g, lines, opts) {
       const flat = (Array.isArray(lines[0]) && typeof lines[0][0] === 'string') ? lines : [].concat(...lines);
       if (!flat.length) { opts.next && opts.next(); return; }
-      const other = (flat.find(l => l[0] !== 'n' && l[0] !== g.charId) || [])[0];
-      g.dlg = { lines: flat, i: 0, typed: 0, mode: opts.mode || 'scene', stage: opts.stage, next: opts.next, hero: g.charId, other }; g.go('dialogue');
+      const hero = opts.hero || g.charId, other = opts.other || (flat.find(l => l[0] !== 'n' && l[0] !== hero) || [])[0];
+      g.dlg = { lines: flat, i: 0, typed: 0, mode: opts.mode || 'scene', stage: opts.stage, next: opts.next, hero, other, forms: opts.forms || {}, card: opts.card, beaten: opts.beaten, t: 0, lt: 0, cardT: opts.card ? 2.1 : 0 }; g.go('dialogue');
     }
   };
+  /** Fondo del escenario del capítulo (o el genérico). */
+  const stageImg = stage => { const st = DB.Stages[stage] || {}, AR = DB.ARENAS && DB.ARENAS[stage];
+    return (st.bg && DB.Stage.img(st.bg.img)) || (AR && AR.img && DB.Stage.img('assets/backgrounds/' + AR.img + '.png')) || (AR && stage === 'budokai' && DB.Stage.img('assets/backgrounds/torneo_bg.jpg')) || (AR && stage === 'tp' && DB.Stage.img('assets/backgrounds/poder_bg.jpg')); };
   DB.Scenes.dialogue = {
     enter(g) { this.t0 = g.t; },
     finish(g) { const d = g.dlg; g.dlg = null; if (d.next) d.next(); },
     update(g, dt) {
-      const d = g.dlg, I = DB.Input, line = d.lines[d.i]; d.typed += dt * 48;
+      const d = g.dlg, I = DB.Input, line = d.lines[d.i]; d.t += dt; d.lt += dt;
       if (I.wasPressed('pause')) { this.finish(g); return; }                                  // ESC: saltar todo
+      if (d.cardT > 0) { d.cardT -= dt; if (I.wasPressed('confirm') || I.mouse.clicked || I.wasPressed('attack')) d.cardT = 0; return; }   // cartela del capítulo
+      d.typed += dt * 48;
       if (I.wasPressed('confirm') || I.mouse.clicked || I.wasPressed('attack')) {
-        if (d.typed < line[1].length) d.typed = line[1].length; else { DB.Audio.play('block'); d.i++; d.typed = 0; if (d.i >= d.lines.length) this.finish(g); }
+        if (d.typed < line[1].length) d.typed = line[1].length; else { DB.Audio.play('block'); d.i++; d.typed = 0; d.lt = 0; if (d.i >= d.lines.length) this.finish(g); }
       }
+    },
+    /** ESCENA DE HISTORIA (estilo manga): fondo con zoom lento y trama, los dos protagonistas en su forma del momento (quien habla se
+        adelanta con aura y líneas cinéticas; el otro queda en sombra), bocadillo de cómic con cola hacia quien habla, cartela negra para
+        el narrador, viñeta pequeña para quien habla sin estar en pantalla, sacudida en los gritos y cartela de capítulo al empezar. */
+    drawScene(g, ctx, d, line, sp, t) {
+      const OX = DB.Config.OX, VW = DB.Config.VIEW_W, im = stageImg(d.stage), INK = '#0b0b10', PAPER = '#fbf6e8', who0 = line[0], isH = who0 === d.hero, isO = who0 === d.other, narr = who0 === 'n';
+      const shout = !narr && /¡¡|!!/.test(line[1]) && d.lt < 0.35, sh = shout ? (Math.random() - 0.5) * 10 * (1 - d.lt / 0.35) : 0;
+      ctx.save(); ctx.translate(sh, sh * 0.6);
+      if (im) U.cover(ctx, im, 1.12 + Math.sin(t * 0.12) * 0.03, Math.sin(t * 0.2) * 14, 0); else U.background(ctx, t);
+      const vg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.2, W / 2, H * 0.55, W * 0.7); vg.addColorStop(0, 'rgba(10,8,14,0.25)'); vg.addColorStop(1, 'rgba(10,8,14,0.82)'); ctx.fillStyle = vg; ctx.fillRect(-OX, 0, VW, H);
+      if (U.tone) { ctx.save(); ctx.globalAlpha = 0.12; ctx.fillStyle = U.tone(ctx, 'rgba(255,255,255,0.9)', 6); ctx.fillRect(-OX, 0, VW, H); ctx.restore(); }
+      const lines = (cx, cy, col) => { ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 2; for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283 + DB.Stage.n(i, 7) * 0.2, r0 = 150 + DB.Stage.n(i, 9) * 60 + ((t * 300 + i * 37) % 60), r1 = r0 + 80 + DB.Stage.n(i, 11) * 160; ctx.globalAlpha = 0.18 + DB.Stage.n(i, 13) * 0.2; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * 0.7); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * 0.7); ctx.stroke(); } ctx.restore(); };
+      const fig = (id, side, on) => { if (!id) return; const D = who(id, d.forms[id]); if (!D) return; const k = on ? Math.min(1, d.lt * 6) : 0, x = (side < 0 ? 250 : 710) + side * -1 * 0 + (on ? side * -18 * k : side * 10), y = 420 + (on ? 0 : 10), h = 290 + (on ? 26 * k : 0);
+        const beaten = d.beaten === id; if (on && !beaten) lines(x, y - h * 0.5, D.color);
+        const fr = DB.Assets.frame(D.set, D.n); if (!fr) return; const sc = Math.min(9, h / DB.Assets.uh(fr));
+        if (on) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const gr = ctx.createRadialGradient(x, y - h * 0.5, 10, x, y - h * 0.5, h * 0.75); gr.addColorStop(0, D.color + '77'); gr.addColorStop(1, D.color + '00'); ctx.fillStyle = gr; ctx.fillRect(x - h, y - h * 1.3, h * 2, h * 1.5); ctx.restore(); }
+        ctx.save(); if (!on) ctx.filter = 'brightness(0.35) saturate(0.6)'; if (beaten) ctx.filter = 'brightness(0.5) grayscale(0.7)';
+        DB.drawFrame(ctx, D.set, D.n, x, y + (on ? Math.sin(t * 3) * 2 : 0), side < 0 ? 1 : -1, { scale: sc }); ctx.restore(); };
+      fig(d.hero, -1, isH); fig(d.other, 1, isO);
+      ctx.fillStyle = INK; ctx.fillRect(-OX, 0, VW, 40); ctx.fillRect(-OX, H - 28, VW, 28);   // franjas de cine
+      ctx.restore();
+      // ---- quien habla sin estar en pantalla: viñeta pequeña
+      if (sp && !isH && !isO) { const D = who(who0), px = W / 2 - 70, py = 60; U.slant(ctx, px, py, 140, 120, 12, 3); ctx.fillStyle = PAPER; ctx.fill(); ctx.save(); ctx.clip(); if (U.tone) { ctx.fillStyle = U.tone(ctx, D.color + '88', 5); ctx.fillRect(px, py, 140, 120); }
+        const fr = DB.Assets.frame(D.set, D.n); if (fr) DB.drawFrame(ctx, D.set, D.n, px + 70, py + 128 + DB.Assets.uh(fr) * Math.min(4, 150 / DB.Assets.uh(fr)) * 0.3, 1, { scale: Math.min(4, 150 / DB.Assets.uh(fr)) }); ctx.restore(); U.slant(ctx, px, py, 140, 120, 12, 3); U.ink(ctx, 3.5); }
+      // ---- texto
+      const txt = line[1].slice(0, Math.floor(d.typed)); ctx.font = `${narr ? 'italic ' : ''}700 21px ${DB.UI.BODY}`; const words = line[1].split(' '), rows = []; let cur = '';
+      for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (ctx.measureText(tt).width > 560 && cur) { rows.push(cur); cur = w; } else cur = tt; } rows.push(cur);
+      const bw = Math.max(300, Math.max(...rows.map(r => ctx.measureText(r).width)) + 64), bh = rows.length * 28 + 34;
+      let bx, by; if (narr) { bx = (W - bw) / 2; by = 58; U.slant(ctx, bx, by, bw, bh, 12, 3); ctx.fillStyle = 'rgba(11,11,16,0.94)'; ctx.fill(); U.ink(ctx, 3, '#ffcf1f'); }
+      else { bx = isO ? Math.max(30, W - 300 - bw) : isH ? Math.min(W - 30 - bw, 300) : (W - bw) / 2; by = isH || isO ? 70 : 196; const cx = bx + bw / 2, cy = by + bh / 2, tx = isO ? W - 250 : isH ? 250 : cx;
+        const up = !(isH || isO), byB = up ? cy - bh / 2 : cy + bh / 2; ctx.beginPath(); ctx.ellipse(cx, cy, bw / 2 + 8, bh / 2 + 10, 0, 0, 6.283); ctx.moveTo(cx + (up ? -16 : tx > cx ? 20 : -20), byB); ctx.lineTo(up ? cx : tx, up ? 176 : 230); ctx.lineTo(cx + (up ? 16 : tx > cx ? 50 : -50), byB + (up ? 4 : -4));
+        ctx.fillStyle = PAPER; ctx.fill(); U.ink(ctx, 3.5); ctx.beginPath(); ctx.ellipse(cx, cy, bw / 2 + 4, bh / 2 + 6, 0, 0, 6.283); ctx.fillStyle = PAPER; ctx.fill();
+        const nm = sp.name; ctx.font = `20px "Bangers", Impact, sans-serif`; const nw = ctx.measureText(nm).width + 26, nx = isO ? bx + bw - nw - 10 : bx + 10; U.slant(ctx, nx, by - 22, nw, 26, 7, 3); ctx.fillStyle = sp.color; ctx.fill(); U.ink(ctx, 2.5); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, nx + nw / 2, by - 2); }
+      ctx.font = `${narr ? 'italic ' : ''}700 21px ${DB.UI.BODY}`; ctx.textAlign = 'center'; ctx.fillStyle = narr ? '#f2eee4' : INK; let left = txt.length; rows.forEach((r, i) => { ctx.fillText(r.slice(0, Math.max(0, left)), bx + bw / 2, by + 30 + i * 28); left -= r.length + 1; });
+      if (d.typed >= line[1].length && Math.floor(t * 3) % 2) { ctx.textAlign = 'right'; ctx.fillStyle = '#ffcf1f'; ctx.fillText('▶', bx + bw - 12, by + bh - 6); }
+      U.plain(ctx, `${d.i + 1}/${d.lines.length} · ENTER / toque avanzar · ESC saltar`, W - 24, H - 9, 11, 'rgba(255,255,255,0.75)', 'right');
+      // ---- cartela del capítulo
+      if (d.cardT > 0 && d.card) { const C = d.card, k = Math.min(1, (2.1 - d.cardT) * 5), out = Math.min(1, d.cardT * 4); ctx.save(); ctx.globalAlpha = out; ctx.fillStyle = 'rgba(8,7,11,0.88)'; ctx.fillRect(-OX, 0, VW, H);
+        const bw2 = 720, bx2 = (W - bw2) / 2 - (1 - k) * 200, by2 = H / 2 - 70; U.slant(ctx, bx2, by2, bw2, 140, 22, 4); ctx.fillStyle = PAPER; ctx.fill(); U.ink(ctx, 4, C.color); ctx.fillStyle = C.color; ctx.fillRect(bx2 + 20, by2 + 14, 10, 112);
+        ctx.font = `20px "Bangers", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = '#6a5a4a'; ctx.fillText(`${C.saga}  ·  CAPÍTULO ${C.n}`, bx2 + 48, by2 + 44);
+        const sfx = U.sfx || ((c, s2, x2, y2, z) => U.text(c, s2, x2, y2, z, '#fff')); ctx.font = `40px "Bangers", Impact, sans-serif`; const tw = ctx.measureText(C.title).width, z = Math.min(40, 40 * (bw2 - 80) / tw); sfx(ctx, C.title, bx2 + 48, by2 + 102, z, ['#ffffff', C.color], 'left'); ctx.restore(); }
     },
     draw(g, ctx) {
       const d = g.dlg; if (!d) return; const t = g.t, line = d.lines[d.i], sp = line[0] === 'n' ? null : who(line[0]);
       if (d.mode === 'overlay') { g.world.draw(ctx); ctx.fillStyle = 'rgba(12,10,14,0.35)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
-      else {
-        const st = DB.Stages[d.stage] || {}, AR = DB.ARENAS && DB.ARENAS[d.stage]; const im = (st.bg && DB.Stage.img(st.bg.img)) || (AR && AR.img && DB.Stage.img('assets/backgrounds/' + AR.img + '.png')) || (AR && d.stage === 'budokai' && DB.Stage.img('assets/backgrounds/torneo_bg.jpg')) || (AR && d.stage === 'tp' && DB.Stage.img('assets/backgrounds/poder_bg.jpg'));
-        if (im) U.cover(ctx, im, 1.08, Math.sin(t * 0.2) * 10, 0); else U.background(ctx, t);
-        ctx.fillStyle = 'rgba(14,10,12,0.45)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
-        const hero = line[0] === d.hero, oth = line[0] === d.other;
-        draw(ctx, d.hero, 240, 366, 1, sp && !hero, 270, t); if (d.other) draw(ctx, d.other, 720, 366, -1, sp && !oth, 270, t);
-        ctx.fillStyle = '#000'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 44); ctx.fillRect(-DB.Config.OX, H - 6, DB.Config.VIEW_W, 6);   // barras de cine
-      }
+      else { this.drawScene(g, ctx, d, line, sp, t); return; }
       // ---- caja de diálogo
       const bx = 40, by = 366, bw = W - 80, bh = 142; U.panel(ctx, bx, by, bw, bh, 0.9);
       if (sp) {
@@ -6107,7 +6203,7 @@ DB.Scenes = DB.Scenes || {};
   const combo = (ctx, world) => {
     const cy = DB.Touch && DB.Touch.visible() ? 262 : 186;
     for (const [tgt, x, al, acc] of [[world.opp, 24, 'left', P1], [world.player, W - 24, 'right', P2]]) {
-      const c = tgt.comboTaken || 0, key = tgt === world.opp ? '_cmA' : '_cmB'; if (c >= 2) { const was = world[key]; world[key] = { c, d: tgt.comboDmg || 0, t: 1.3, pop: was && was.c !== c ? 0.15 : was ? was.pop : 0.15 }; }
+      const c = tgt.comboTaken || 0, key = tgt === world.opp ? '_cmA' : '_cmB'; if (c >= 2) { const was = world[key]; world[key] = { c, d: tgt.comboDmg || 0, v: tgt.cTags ? tgt.cTags.size : 0, t: 1.3, pop: was && was.c !== c ? 0.15 : was ? was.pop : 0.15 }; }
       const st = world[key]; if (!st || (st.t -= 1 / 60) <= 0) continue; st.pop = Math.max(0, (st.pop || 0) - 1 / 60);
       const sgn = al === 'left' ? 1 : -1, big = st.c >= 10, col = st.c >= 20 ? ['#fff3a0', '#ff3b2f'] : big ? ['#ffffff', GOLD] : ['#ffffff', '#cfe8ff'];
       ctx.save(); ctx.globalAlpha = Math.min(1, st.t * 2.5); const s = 1 + st.pop * 2.4; ctx.translate(x, cy); ctx.rotate(-0.08 * sgn); ctx.scale(s, s);
@@ -6117,7 +6213,10 @@ DB.Scenes = DB.Scenes || {};
       const hw = 58, hx = sgn > 0 ? nw + 8 : -nw - 8 - hw; slant(ctx, hx, -30, hw, 24, 8, 2); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); manga(ctx, 19); ctx.textAlign = 'center'; ctx.fillStyle = GOLD; ctx.fillText('HITS!', hx + hw / 2, -11);
       ctx.restore();
       ctx.save(); ctx.globalAlpha = Math.min(1, st.t * 2.5); slant(ctx, al === 'left' ? x : x - 140, cy + 12, 140, 22, 8, 2); ctx.fillStyle = PAPER; ctx.fill(); ink(ctx, 2.5, false);
-      manga(ctx, 15); ctx.textAlign = al; ctx.fillStyle = INK; ctx.fillText(`${Math.round(st.d)} DAÑO`, x + sgn * 16, cy + 28); ctx.restore(); }
+      manga(ctx, 15); ctx.textAlign = al; ctx.fillStyle = INK; ctx.fillText(`${Math.round(st.d)} DAÑO`, x + sgn * 16, cy + 28);
+      if (st.v >= 2) { const rk = st.v >= 7 ? ['COMBO DEFINITIVO', '#ff4a6a'] : st.v >= 5 ? ['COMBO LEGENDARIO', '#ff9a3c'] : st.v >= 3 ? ['COMBO Z', GOLD] : [`RUTA x${st.v}`, '#8fd0ff'];   // variedad de golpes del combo
+        slant(ctx, al === 'left' ? x : x - 160, cy + 38, 160, 22, 8, 2); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = rk[1]; ctx.lineWidth = 2; ctx.stroke(); manga(ctx, 15); ctx.fillStyle = rk[1]; ctx.fillText(rk[0], x + sgn * 16, cy + 54); }
+      ctx.restore(); }
   };
   /** Cronómetro en un estallido de tinta y rondas en Bolas de Dragón. */
   const clock = (ctx, world) => {
@@ -6197,6 +6296,22 @@ DB.Scenes = DB.Scenes || {};
       if (cost) { manga(ctx, 12); ctx.textAlign = 'right'; ctx.fillStyle = ok ? col : '#9aa'; ctx.fillText(cost + ' KI', x + w - 14, y + 19); } ctx.globalAlpha = 1; });
   };
   /** Panel del MODO PRÁCTICA: comportamiento del muñeco, Ki infinito, reinicio y combo actual / récord. */
+  /** LISTA DE COMBOS (práctica, tecla C): las rutas del sistema de combos del 1 VS 1 y una ruta de ejemplo. */
+  const COMBOS = [
+    ['CADENA', 'J J J', 'cada golpe enlaza con el siguiente si pulsas a tiempo (se puede pulsar durante el impacto)'],
+    ['LANZADOR', 'J J + K', 'lo manda arriba y despegas detrás: sigue con J J J en el aire'],
+    ['IMPULSO / REBOTE', 'W + H · S + H', 'golpe fuerte hacia arriba (le sigues solo) o contra el suelo (rebota)'],
+    ['METEORO', 'H al rival en el aire', 'lo estrella contra el suelo y rebota: una vez por combo'],
+    ['PERSECUCIÓN', 'SHIFT tras mandarlo lejos', 'tras golpe fuerte, impulso, rebote o lanzador · hasta 4 seguidas (10·15·20·30 Ki)'],
+    ['CANCELACIÓN Z', 'SHIFT tras una bola de Ki', 'corta la técnica (15 Ki) y sigues atacando'],
+    ['CONTRAATAQUE', 'SHIFT / L justo al golpe → J', 'esquiva o guardia perfecta: apareces a su espalda y pegas un 50 % más'],
+    ['COMBO Z', 'mezcla golpes distintos', '3 tipos = COMBO Z · 5 = LEGENDARIO · 7 = DEFINITIVO: más Ki y menos reducción de daño'] ];
+  const comboList = (ctx, y) => {
+    const w = 760, x = (W - w) / 2, h = 38 + COMBOS.length * 24 + 30; slant(ctx, x, y, w, h, 14, 4); ctx.fillStyle = 'rgba(11,11,16,0.92)'; ctx.fill(); ink(ctx, 3, GOLD);
+    manga(ctx, 22); ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.fillText('SISTEMA DE COMBOS Z', x + 26, y + 28);
+    COMBOS.forEach(([n, k, d], i) => { const yy = y + 54 + i * 24; manga(ctx, 15); ctx.fillStyle = '#ffffff'; ctx.fillText(n, x + 26, yy); ctx.fillStyle = '#8fd0ff'; ctx.fillText(k, x + 170, yy); font(ctx, 12, 600, false); ctx.fillStyle = '#c9cbd4'; ctx.fillText(d, x + 350, yy, w - 370); });
+    manga(ctx, 15); ctx.fillStyle = '#ffcf1f'; ctx.fillText('EJEMPLO:  J J K · J J (en el aire) · H (meteoro) · SHIFT (persecución) · J J  →  ¡COMBO LEGENDARIO!', x + 26, y + h - 12);
+  };
   const practice = (ctx, world) => {
     const P = world.practice, pw = 580, x0 = W / 2 - pw / 2, y0 = 118, rects = []; slant(ctx, x0, y0, pw, 58, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
     const chip = (r, label, on, col) => { slant(ctx, r.x, r.y, r.w, r.h, 6, 2); ctx.fillStyle = on ? col : 'rgba(255,255,255,0.08)'; ctx.fill(); if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); } manga(ctx, 13); ctx.textAlign = 'center'; ctx.fillStyle = on ? INK : '#e6e8ee'; ctx.fillText(label, r.x + r.w / 2, r.y + 15); };
@@ -6204,8 +6319,10 @@ DB.Scenes = DB.Scenes || {};
     [['quieto', 'QUIETO'], ['bloquea', 'BLOQUEA'], ['salta', 'SALTA'], ['vuela', 'VUELA'], ['cpu', 'CPU']].forEach(([d, n], i) => { const r = { x: x0 + 78 + i * 70, y: y0 + 8, w: 64, h: 20, d }; rects.push(r); chip(r, `${i + 1} ${n}`, P.dummy === d, P1); });
     const rk = { x: x0 + 434, y: y0 + 8, w: 62, h: 20, ki: true }, rres = { x: x0 + 502, y: y0 + 8, w: 62, h: 20, reset: true }; rects.push(rk, rres); chip(rk, '0 KI ∞', P.infKi, GOLD); chip(rres, 'R RESET', false);
     manga(ctx, 15); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(`COMBO  ${P.curHits || 0} GOLPES · ${Math.round(P.curDmg || 0)} DAÑO`, W / 2 - 120, y0 + 48); ctx.fillStyle = GOLD; ctx.fillText(`RÉCORD  ${P.maxHits} GOLPES · ${Math.round(P.maxDmg)} DAÑO`, W / 2 + 130, y0 + 48);
+    { const rc = { x: x0 + pw - 132, y: y0 + 62, w: 118, h: 22, combos: true }; rects.push(rc); slant(ctx, rc.x, rc.y, rc.w, rc.h, 6, 2); ctx.fillStyle = P.combos ? GOLD : 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 2); manga(ctx, 14); ctx.textAlign = 'center'; ctx.fillStyle = P.combos ? INK : '#fff'; ctx.fillText('C  LISTA DE COMBOS', rc.x + rc.w / 2, rc.y + 16); }
+    if (P.combos) comboList(ctx, y0 + 92);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote  ·  esquiva tras mandarlo lejos: persecución';
+    if (!(DB.Touch && DB.Touch.visible()) && !P.combos) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote  ·  esquiva tras mandarlo lejos: persecución';
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeText(s, W / 2, DB.Config.VIEW_H - 52); ctx.fillStyle = 'rgba(240,242,248,0.9)'; ctx.fillText(s, W / 2, DB.Config.VIEW_H - 52); }
   };
   /** Peligro: con menos del 25 % de vida los bordes de la pantalla laten en rojo. */
@@ -6321,95 +6438,132 @@ DB.Scenes = DB.Scenes || {};
    las formas del momento, una escena previa y otra posterior (líneas [quién, texto]; 'n' = narrador) y, a veces, un objetivo
    distinto de ganar (survive = aguantar esos segundos). oHp / oDmg = el rival es más duro que en un combate normal.
    Todos los capítulos son a UN solo asalto (VsModes lo fuerza). Los diálogos son propios: resumen de cada momento con el tono de los
-   personajes, no transcripciones del anime. Solo entran peleas que ocurren en la serie (o en sus películas / especiales). */
+   personajes, no transcripciones del anime. Solo entran peleas que ocurren en la serie (o en sus películas / especiales), salvo la saga ¿Y SI...? (whatif): historias
+   alternativas con personajes del juego, coherentes con lo que cada uno podía hacer en ese momento. */
 DB.VS_STORY = [
   { id: 'saiyan', name: 'SAGA SAIYAN', color: '#ff9a3c', chapters: [
-    { id: 's1', pForms: ['base'], title: 'EL HERMANO DE GOKU', p: 'goku', o: 'raditz', stage: 'desert', oHp: 0.9,
+    { id: 's1', pForms: ['base'], oDmg: 0.93, title: 'EL HERMANO DE GOKU', p: 'goku', o: 'raditz', stage: 'desert', oHp: 0.84,
       pre: [['n', 'Cinco años después de casarse con Chichi, Goku vive en paz... hasta que una nave cae del cielo.'], ['raditz', 'Kakarotto. Has olvidado tu misión: arrasar este planeta y dejarlo limpio para venderlo.'], ['goku', '¿Kakarotto? Yo me llamo Goku. Y la Tierra es mi hogar.'], ['raditz', 'Eres un Saiyan, como yo: tu hermano mayor. Y si no te unes a mí, tu hijo pagará las consecuencias.'], ['goku', '¡Devuélveme a Gohan!']],
       post: [['raditz', 'Je... no habéis ganado nada. Dentro de un año llegarán dos Saiyans mucho más fuertes que yo.'], ['goku', 'Más fuertes... Tendré que entrenar como nunca.']] },
-    { id: 's2', pForms: ['base'], title: 'AGUANTA, PICCOLO', p: 'piccolo', o: 'nappa', stage: 'desert', survive: 40, oHp: 1.2, goal: 'AGUANTA 40 s',
+    { id: 's2', pForms: ['base'], title: 'AGUANTA, PICCOLO', p: 'piccolo', o: 'nappa', stage: 'desert', survive: 40, oHp: 1.2, oDmg: 0.74, goal: 'AGUANTA 40 s',
       pre: [['n', 'Un año después, Nappa y Vegeta aterrizan en la Tierra. Goku aún viaja por el Camino de la Serpiente.'], ['nappa', '¡Ja! ¿El verde es lo mejor que tiene este planeta?'], ['piccolo', 'Goku está de camino. Solo tengo que aguantar hasta que llegue.'], ['nappa', '¡No durarás ni un minuto!']],
       post: [['piccolo', '...Llegas tarde, Goku.'], ['goku', 'Perdonad. Ahora me encargo yo.']] },
-    { id: 's3', pForms: ['base', 'kaioken'], title: 'GOKU LLEGA', p: 'goku', o: 'nappa', stage: 'desert', oHp: 1.0,
+    { id: 's3', pForms: ['base', 'kaioken'], oDmg: 0.73, title: 'GOKU LLEGA', p: 'goku', o: 'nappa', stage: 'desert', oHp: 0.73,
       pre: [['nappa', '¿Este es el famoso Kakarotto? ¡Su poder es ridículo!'], ['goku', 'Habéis hecho daño a mis amigos. No os lo voy a perdonar.'], ['n', 'El entrenamiento con Kaiosama ha multiplicado la fuerza de Goku.']],
       post: [['nappa', '¡Vegeta, ayúdame!'], ['goku', 'Se acabó, Nappa. Vete de la Tierra.']] },
-    { id: 's4', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.4, pHp: 0.35 }, lines: [['vegeta', '¡Se acabó! ¡Desapareceréis tú y este planeta! ¡GALICK HO!'], ['goku', '¡Kaioken por cuatro...! ¡KAMEHAMEHA!'], ['n', 'Las dos ondas de energía chocan en el aire.']], pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam' }], title: 'EL PRÍNCIPE DE LOS SAIYANS', p: 'goku', o: 'vegeta', stage: 'desert', oHp: 1.25,
+    { id: 's4', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.4, pHp: 0.35 }, lines: [['vegeta', '¡Se acabó! ¡Desapareceréis tú y este planeta! ¡GALICK HO!'], ['goku', '¡Kaioken por cuatro...! ¡KAMEHAMEHA!'], ['n', 'Las dos ondas de energía chocan en el aire.']], pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam' }], oDmg: 0.87, title: 'EL PRÍNCIPE DE LOS SAIYANS', p: 'goku', o: 'vegeta', stage: 'desert', oHp: 1.09,
       pre: [['vegeta', 'Así que tú eres el Saiyan de clase baja que ha vencido a Nappa.'], ['goku', 'Vámonos a otro sitio. No quiero que mis amigos salgan heridos.'], ['vegeta', 'Como quieras: el lugar de tu tumba lo eliges tú.'], ['vegeta', '¡Te enseñaré la diferencia entre un guerrero de élite y un payaso!']],
       post: [['vegeta', 'Kakarotto... ¡esto no ha terminado! ¡Volveré y os destruiré a todos!'], ['goku', 'Krillin, déjale marchar. Algún día volveremos a pelear.']] } ] },
   { id: 'freezer', name: 'SAGA DE FREEZER', color: '#c56bff', chapters: [
-    { id: 'f1', pForms: ['base', 'kaioken'], title: 'LAS FUERZAS ESPECIALES', p: 'goku', o: 'ginyu', stage: 'namek',
+    { id: 'f1', pForms: ['base', 'kaioken'], oHp: 0.93, oDmg: 0.93, title: 'LAS FUERZAS ESPECIALES', p: 'goku', o: 'ginyu', stage: 'namek',
       pre: [['n', 'En Namek, Goku llega por fin para ayudar a Gohan, Krillin y Vegeta.'], ['ginyu', '¡Capitán Ginyu, de las Fuerzas Especiales! ¡Pose!'], ['goku', 'Eh... ¿vamos a pelear o a bailar?'], ['ginyu', 'Ríete. Cuando acabe, tu cuerpo será mío.']],
       post: [['goku', 'Menos poses y más entrenar, capitán.'], ['vegeta', 'Hmph. Kakarotto se ha vuelto fuerte...']] },
-    { id: 'f2', pForms: ['base'], oForms: ['base'], title: 'EL ORGULLO DEL PRÍNCIPE', p: 'vegeta', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, goal: 'AGUANTA 35 s',
+    { id: 'f2', pForms: ['base'], oForms: ['base'], title: 'EL ORGULLO DEL PRÍNCIPE', p: 'vegeta', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 0.8, goal: 'AGUANTA 35 s',
       pre: [['n', 'Tras recuperarse de sus heridas, Vegeta cree haber alcanzado el poder del Super Saiyan legendario...'], ['vegeta', '¡Ha llegado tu hora, Freezer! ¡Ahora soy más fuerte que tú!'], ['freezer', 'Mi pobre Vegeta... sigues sin entender la diferencia que hay entre nosotros.'], ['vegeta', '¡Cállate!']],
       post: [['vegeta', 'Kakarotto... Freezer destruyó nuestro planeta. Véngalo. Véngalos a todos...'], ['goku', 'Lo haré, Vegeta. Te lo prometo.']] },
-    { id: 'f3', pForms: ['base'], oForms: ['base'], title: 'GANAR TIEMPO', p: 'krillin', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 1.1, goal: 'AGUANTA 35 s',
+    { id: 'f3', pForms: ['base'], oForms: ['base'], title: 'GANAR TIEMPO', p: 'krillin', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 0.58, goal: 'AGUANTA 35 s',
       pre: [['freezer', 'El amiguito calvo de Son Goku... qué tierno.'], ['krillin', 'Tengo que ganar tiempo hasta que Goku salga de la cápsula de recuperación...'], ['freezer', 'Corre todo lo que quieras. El final será el mismo.']],
       post: [['krillin', '¡Goku! ¡Por fin!']] },
-    { id: 'f4', pForms: ['base', 'kaioken'], oForms: ['base'], events: [{ when: { pHp: 0.5, oHp: 0.5, t: 45 }, lines: [['n', 'Harto de la pelea, Freezer se fija en Krillin...'], ['freezer', 'Mírame bien, Son Goku. Despídete de tu amiguito.'], ['goku', '¡¡KRILLIIIN!!'], ['n', 'La ira despierta algo que dormía en la sangre de los Saiyans.'], ['goku', 'Freezer... ¡¡ya basta!!']], pUnlock: ['base', 'kaioken', 'ssj1'], pForm: 'ssj1', pHeal: 0.7 }], title: 'EL SUPER SAIYAN LEGENDARIO', p: 'goku', o: 'freezer', stage: 'namek', oHp: 1.5,
+    { id: 'f4', pForms: ['base', 'kaioken'], oForms: ['base'], events: [{ when: { pHp: 0.5, oHp: 0.5, t: 45 }, lines: [['n', 'Harto de la pelea, Freezer se fija en Krillin...'], ['freezer', 'Mírame bien, Son Goku. Despídete de tu amiguito.'], ['goku', '¡¡KRILLIIIN!!'], ['n', 'La ira despierta algo que dormía en la sangre de los Saiyans.'], ['goku', 'Freezer... ¡¡ya basta!!']], pUnlock: ['base', 'kaioken', 'ssj1'], pForm: 'ssj1', pHeal: 0.7 }], oDmg: 0.87, title: 'EL SUPER SAIYAN LEGENDARIO', p: 'goku', o: 'freezer', stage: 'namek', oHp: 1.3,
       pre: [['freezer', 'Ese pelo dorado... no importa. Morirás igual que los demás.'], ['goku', 'Has matado a Krillin. A tanta gente inocente... ¡Ya no te lo perdono, Freezer!'], ['freezer', '¿Un Super Saiyan? ¡Esa leyenda no existe!'], ['goku', 'Soy un Saiyan que ha venido de la Tierra para acabar contigo. ¡Soy Goku!']],
       post: [['freezer', 'No... ¡no puedo perder contra un mono Saiyan!'], ['goku', 'Vete, Freezer. Y no vuelvas jamás.']] } ] },
   { id: 'cell', name: 'SAGA DE CELL', color: '#4fd36b', chapters: [
-    { id: 'c1', pForms: ['base'], title: 'EL NAMEKIANO DEFINITIVO', p: 'piccolo', o: 'a17', stage: 'desert', oHp: 1.2,
+    { id: 'c1', pForms: ['base'], oDmg: 0.93, title: 'EL NAMEKIANO DEFINITIVO', p: 'piccolo', o: 'a17', stage: 'desert', oHp: 1.12,
       pre: [['n', 'Piccolo se ha fusionado con Kamisama para detener a los androides.'], ['a17', 'Por fin alguien que vale la pena. Esto será divertido.'], ['piccolo', 'Te equivocas. Esto no es un juego.']],
       post: [['piccolo', 'Sois fuertes... pero lo que viene es peor. Cell.']] },
-    { id: 'c2', pForms: ['ssj'], oForms: ['semi'], events: [{ when: { oHp: 0.4 }, lines: [['cell', 'Espera, Vegeta... Si me dejas absorber a la número 18, seré perfecto. ¿No quieres un rival digno de ti?'], ['vegeta', '...Hazlo. Quiero ver ese poder perfecto. Y después lo aplastaré.'], ['n', 'Cell absorbe a la Androide 18 y alcanza su forma perfecta.'], ['cell', 'Ah... Esto es la perfección. Veamos cuánto aguantas, príncipe.']], oUnlock: ['semi', 'perfect'], oForm: 'perfect', oHeal: 1, survive: 30, goal: 'AGUANTA A CELL PERFECTO 30 s' }], title: 'EL ORGULLO DE VEGETA', p: 'vegeta', pForm: 'ssj', o: 'cell', oForm: 'semi', stage: 'desert', oHp: 1.2,
+    { id: 'c2', pForms: ['ssj'], oForms: ['semi'], events: [{ when: { oHp: 0.4 }, lines: [['cell', 'Espera, Vegeta... Si me dejas absorber a la número 18, seré perfecto. ¿No quieres un rival digno de ti?'], ['vegeta', '...Hazlo. Quiero ver ese poder perfecto. Y después lo aplastaré.'], ['n', 'Cell absorbe a la Androide 18 y alcanza su forma perfecta.'], ['cell', 'Ah... Esto es la perfección. Veamos cuánto aguantas, príncipe.']], oUnlock: ['semi', 'perfect'], oForm: 'perfect', oHeal: 1, survive: 30, goal: 'AGUANTA A CELL PERFECTO 30 s' }], title: 'EL ORGULLO DE VEGETA', p: 'vegeta', pForm: 'ssj', o: 'cell', oForm: 'semi', stage: 'desert', oHp: 1.2, oDmg: 0.75,
       pre: [['cell', 'Vegeta... ¿y si me dejas absorber a la androide número 18? Seré perfecto.'], ['vegeta', 'Quiero un rival digno de mí. Pero primero, te voy a destrozar.'], ['n', 'Recién salido de la Habitación del Tiempo, Vegeta es más fuerte que nunca.']],
       post: [['vegeta', 'Hmph. Aún no eres perfecto. Y yo quiero vencerte cuando lo seas.']] },
-    { id: 'c3', pForms: ['ssj1'], oForms: ['perfect'], title: 'LOS JUEGOS DE CELL', p: 'goku', pForm: 'ssj1', o: 'cell', oForm: 'perfect', stage: 'cell', survive: 45, oHp: 1.5, goal: 'DEMUESTRA TU PODER 45 s',
+    { id: 'c3', pForms: ['ssj1'], oForms: ['perfect'], title: 'LOS JUEGOS DE CELL', p: 'goku', pForm: 'ssj1', o: 'cell', oForm: 'perfect', stage: 'cell', survive: 45, oHp: 1.5, oDmg: 0.27, goal: 'DEMUESTRA TU PODER 45 s',
       pre: [['cell', 'Bienvenido a los Juegos de Cell, Goku. Ya ves que el ring es cosa mía.'], ['goku', 'Pelearé con todo lo que tengo... pero quien te vencerá no seré yo.'], ['cell', '¿Ah, no? Me intriga.']],
       post: [['goku', 'Me rindo. Gohan, te toca. Confío en ti.'], ['gohan2', '¿Yo, papá...?']] },
-    { id: 'c4', oForms: ['perfect'], events: [{ when: { oHp: 0.35 }, lines: [['cell', '¡No! ¡No puede ser! ¡Si yo caigo, la Tierra cae conmigo!'], ['n', 'Cell vuelve tras su autodestrucción, más fuerte que nunca, y apunta con toda su energía.'], ['goku', 'Gohan... estoy contigo. ¡Hazlo, con todo!'], ['gohan2', '¡KAMEHAMEHAAA!']], oHeal: 0.5, pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam', finish: true }], title: 'LA IRA DE GOHAN', p: 'gohan2', o: 'cell', oForm: 'perfect', stage: 'cell', oHp: 1.6,
+    { id: 'c4', oForms: ['perfect'], events: [{ when: { oHp: 0.35 }, lines: [['cell', '¡No! ¡No puede ser! ¡Si yo caigo, la Tierra cae conmigo!'], ['n', 'Cell vuelve tras su autodestrucción, más fuerte que nunca, y apunta con toda su energía.'], ['goku', 'Gohan... estoy contigo. ¡Hazlo, con todo!'], ['gohan2', '¡KAMEHAMEHAAA!']], oHeal: 0.5, pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam', finish: true }], oDmg: 0.52, title: 'LA IRA DE GOHAN', p: 'gohan2', o: 'cell', oForm: 'perfect', stage: 'cell', oHp: 0.83,
       pre: [['cell', 'Muéstrame esa furia oculta, chico. Haré lo que haga falta para despertarla.'], ['gohan2', 'Ya basta... ¡Ya no voy a contenerme!'], ['n', 'Por primera vez, un guerrero alcanza el Super Saiyan 2.'], ['gohan2', 'Vas a pagar por todo lo que has hecho.']],
       post: [['gohan2', 'Se acabó, Cell.'], ['n', 'La Tierra está a salvo. El niño que nunca quiso pelear la ha salvado.']] } ] },
   { id: 'buu', name: 'SAGA DE BUU', color: '#ff7ac8', chapters: [
-    { id: 'b1', pForms: ['ssj1'], oForms: ['ssj'], title: 'MAJIN VEGETA', p: 'goku', pForm: 'ssj1', o: 'vegeta', oForm: 'ssj', stage: 'budokai', oHp: 1.3,
+    { id: 'b1', pForms: ['ssj1'], oForms: ['ssj'], title: 'MAJIN VEGETA', p: 'goku', pForm: 'ssj1', o: 'vegeta', oForm: 'ssj', stage: 'budokai', oHp: 1.3, oDmg: 1.0,
       pre: [['n', 'En pleno Torneo de Artes Marciales, Vegeta se deja controlar por el mago Babidi.'], ['vegeta', 'Lo he hecho para recuperar lo único que me importa: ¡mi orgullo de Saiyan!'], ['goku', 'Mientras peleamos, Buu está despertando. ¿De verdad te da igual?'], ['vegeta', '¡Solo me importa vencerte, Kakarotto!']],
       post: [['vegeta', '...Kakarotto. Esta vez ha sido una buena pelea.'], ['n', 'Vegeta se sacrificará después para intentar detener a Majin Buu.']] },
-    { id: 'b2', pForms: ['ssj'], title: 'GANA TIEMPO, VEGETA', p: 'vegeta', o: 'kidbuu', stage: 'space', survive: 40, oHp: 1.4, goal: 'AGUANTA 40 s',
+    { id: 'b2', pForms: ['ssj'], title: 'GANA TIEMPO, VEGETA', p: 'vegeta', o: 'kidbuu', stage: 'space', survive: 40, oHp: 1.4, oDmg: 0.83, goal: 'AGUANTA 40 s',
       pre: [['n', 'En el Planeta Sagrado, Goku necesita tiempo para reunir la energía de una Genkidama.'], ['vegeta', 'Kakarotto, prepara esa bola. Yo me encargo de este monstruo.'], ['kidbuu', '¡Jijiji! ¡Buuuu!'], ['vegeta', 'Eres el número uno, Kakarotto... pero hoy aguanto yo.']],
       post: [['vegeta', '¡Ahora, Kakarotto! ¡Lánzala!']] },
-    { id: 'b3', pForms: ['ssj3'], events: [{ when: { oHp: 0.35, t: 50 }, lines: [['vegeta', '¡Gente de la Tierra! ¡Levantad las manos y dad vuestra energía a Goku!'], ['n', 'El Super Saiyan 3 ha agotado a Goku: vuelve a su estado normal y reúne la energía de todo el planeta.'], ['goku', 'Lo siento, Buu... ¡pero esto se acaba aquí! ¡GENKIDAMA!']], pUnlock: ['base'], pForm: 'base', instant: true, pKi: 1, pCast: 'ultimate', finish: true }], title: 'LA GENKIDAMA FINAL', p: 'goku', pForm: 'ssj3', o: 'kidbuu', stage: 'space', oHp: 1.6,
+    { id: 'b3', pForms: ['ssj3'], events: [{ when: { oHp: 0.35, t: 50 }, lines: [['vegeta', '¡Gente de la Tierra! ¡Levantad las manos y dad vuestra energía a Goku!'], ['n', 'El Super Saiyan 3 ha agotado a Goku: vuelve a su estado normal y reúne la energía de todo el planeta.'], ['goku', 'Lo siento, Buu... ¡pero esto se acaba aquí! ¡GENKIDAMA!']], pUnlock: ['base'], pForm: 'base', instant: true, pKi: 1, pCast: 'ultimate', finish: true }], oDmg: 1.36, title: 'LA GENKIDAMA FINAL', p: 'goku', pForm: 'ssj3', o: 'kidbuu', stage: 'space', oHp: 2.17,
       pre: [['kidbuu', '¡Jijiji! ¡Buuuu!'], ['goku', 'Hay que acabar con él de una vez. ¡Gente de la Tierra, prestadme vuestra energía!']],
       post: [['goku', 'Ojalá vuelvas como un buen chico... y pelearemos otra vez, uno contra uno.'], ['n', 'Diez años después, Buu renacería como Uub.']] } ] },
   { id: 'super', name: 'SAGA DE SUPER', color: '#4fc6ff', chapters: [
-    { id: 'u1', pForms: ['god'], title: 'EL DIOS DE LA DESTRUCCIÓN', p: 'goku', pForm: 'god', o: 'bills', stage: 'space', survive: 50, oHp: 1.6, goal: 'RESISTE 50 s',
+    { id: 'u1', pForms: ['god'], title: 'EL DIOS DE LA DESTRUCCIÓN', p: 'goku', pForm: 'god', o: 'bills', stage: 'space', survive: 50, oHp: 1.6, oDmg: 0.65, goal: 'RESISTE 50 s',
       pre: [['bills', 'Así que este es el Dios Super Saiyan del que soñé. Veamos si me diviertes.'], ['goku', '¡Es increíble! ¡Nunca había sentido un poder así!'], ['bills', 'Si me decepcionas, destruiré la Tierra.']],
       post: [['bills', 'Hmm. Has aguantado. No destruiré la Tierra... de momento.'], ['goku', 'Señor Bills, ¡volvamos a pelear algún día!']] },
-    { id: 'u2', pForms: ['blue'], events: [{ when: { oHp: 0.5 }, lines: [['hit', 'Tu técnica no está mal. Pero mi salto en el tiempo ya dura medio segundo.'], ['goku', '¡Entonces iré aún más rápido! ¡Al límite!']], pKi: 1, pSpark: true }], title: 'EL ASESINO DEL UNIVERSO 6', p: 'goku', pForm: 'blue', o: 'hit', stage: 'tp', oHp: 1.4,
+    { id: 'u2', pForms: ['blue'], events: [{ when: { oHp: 0.5 }, lines: [['hit', 'Tu técnica no está mal. Pero mi salto en el tiempo ya dura medio segundo.'], ['goku', '¡Entonces iré aún más rápido! ¡Al límite!']], pKi: 1, pSpark: true }], oDmg: 1.53, title: 'EL ASESINO DEL UNIVERSO 6', p: 'goku', pForm: 'blue', o: 'hit', stage: 'tp', oHp: 2.14,
       pre: [['n', 'Torneo entre los Universos 6 y 7.'], ['hit', 'Mi técnica es el salto en el tiempo. No podrás seguirme.'], ['goku', '¿Saltos en el tiempo? ¡Pues iré más rápido que tú!']],
       post: [['hit', 'Volveremos a vernos, Son Goku.']] },
-    { id: 'u3', pForms: ['blue'], oForms: ['rose'], title: 'EL PRÍNCIPE CONTRA BLACK', p: 'vegeta', pForm: 'blue', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 1.4,
+    { id: 'u3', pForms: ['blue'], oForms: ['rose'], oDmg: 0.83, title: 'EL PRÍNCIPE CONTRA BLACK', p: 'vegeta', pForm: 'blue', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 1.16,
       pre: [['gokublack', 'Vegeta, el príncipe de una raza extinguida. Qué espectáculo tan triste.'], ['vegeta', 'Te has atrevido a robar el cuerpo de mi rival.'], ['vegeta', 'Solo hay un Goku al que tengo derecho a vencer: ¡y no eres tú!']],
       post: [['gokublack', 'Esa ira... los mortales nunca dejáis de sorprenderme.']] },
-    { id: 'u4', oForms: ['rose'], events: [{ when: { pHp: 0.35 }, lines: [['trunks', 'No puedo perder... ¡no puedo perder!'], ['n', 'La energía de todos los que aún confían en él se reúne en la espada de Trunks.'], ['trunks', 'Todos me habéis dado vuestra fuerza...']], pHeal: 0.6, pKi: 1, pSpark: true }, { when: { oHp: 0.2 }, lines: [['gokublack', '¡Imposible! ¡Un simple mortal no puede...!'], ['trunks', '¡Esta es la espada de la esperanza! ¡¡HAAAAA!!']], pKi: 1, pCast: 'ultimate', finish: true }], title: 'UN FUTURO SIN ESPERANZA', p: 'trunks', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 1.5,
+    { id: 'u4', oForms: ['rose'], events: [{ when: { pHp: 0.35 }, lines: [['trunks', 'No puedo perder... ¡no puedo perder!'], ['n', 'La energía de todos los que aún confían en él se reúne en la espada de Trunks.'], ['trunks', 'Todos me habéis dado vuestra fuerza...']], pHeal: 0.6, pKi: 1, pSpark: true }, { when: { oHp: 0.2 }, lines: [['gokublack', '¡Imposible! ¡Un simple mortal no puede...!'], ['trunks', '¡Esta es la espada de la esperanza! ¡¡HAAAAA!!']], pKi: 1, pCast: 'ultimate', finish: true }], oDmg: 0.58, title: 'UN FUTURO SIN ESPERANZA', p: 'trunks', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 0.87,
       pre: [['gokublack', 'Mortal. Tu futuro ya no existe: lo he limpiado yo.'], ['trunks', '¡Mientras yo viva, existirá!'], ['n', 'La energía de todos los que confían en él se reúne en su espada.']],
       post: [['trunks', 'Por todos los que perdí...']] },
-    { id: 'u5', pForms: ['ui'], title: 'LA FUSIÓN DEL UNIVERSO 6', p: 'goku', pForm: 'ui', o: 'kefla', stage: 'tp', oHp: 1.3,
+    { id: 'u5', pForms: ['ui'], oDmg: 1.3, title: 'LA FUSIÓN DEL UNIVERSO 6', p: 'goku', pForm: 'ui', o: 'kefla', stage: 'tp', oHp: 1.69,
       pre: [['n', 'Torneo del Poder. Caulifla y Kale se han fusionado con los pendientes Potara.'], ['kefla', '¡Ja! ¿Me vas a durar algo, Goku?'], ['goku', 'Sois dos veces más fuertes... ¡qué emoción!']],
       post: [['kefla', '¡Imposible! ¡Nuestro poder era el doble!'], ['goku', 'Tu cuerpo se movía antes que tu cabeza... el mío, solo.']] },
-    { id: 'u6', pForms: ['ui'], events: [{ when: { pHp: 0.4 }, lines: [['jiren', 'Tu voluntad no basta. Ríndete.'], ['n', 'El cuerpo de Goku empieza a moverse solo. Su pelo se vuelve plateado.'], ['n', '¡ULTRA INSTINTO DOMINADO!']], pHeal: 0.7, pKi: 1, pSpark: true }], title: 'ULTRA INSTINTO', p: 'goku', pForm: 'ui', o: 'jiren', stage: 'tp', oHp: 1.7, oDmg: 1.15,
+    { id: 'u6', pForms: ['ui'], events: [{ when: { pHp: 0.4 }, lines: [['jiren', 'Tu voluntad no basta. Ríndete.'], ['n', 'El cuerpo de Goku empieza a moverse solo. Su pelo se vuelve plateado.'], ['n', '¡ULTRA INSTINTO DOMINADO!']], pHeal: 0.7, pKi: 1, pSpark: true }], title: 'ULTRA INSTINTO', p: 'goku', pForm: 'ui', o: 'jiren', stage: 'tp', oHp: 2.02, oDmg: 1.37,
       pre: [['jiren', 'La fuerza lo es todo. Es lo único en lo que se puede confiar.'], ['goku', 'Te equivocas, Jiren. Uno se hace fuerte luchando con y por los demás.'], ['jiren', 'Demuéstramelo.']],
       post: [['jiren', '...Quizá la confianza sí sirva de algo.']] },
-    { id: 'u7', pForms: ['blue'], events: [{ when: { oHp: 0.4, pHp: 0.35 }, lines: [['moro', '¡Tu energía ya es mía, Saiyan!'], ['n', 'Goku recuerda el entrenamiento con Merus. Su mente se queda en blanco.'], ['goku', 'Ya lo entiendo... No hay que pensar. ¡Ultra Instinto!']], pUnlock: ['blue', 'ui'], pForm: 'ui', pHeal: 0.6, pKi: 1 }], title: 'EL DEVORADOR DE PLANETAS', p: 'goku', pForm: 'blue', o: 'moro', stage: 'space', oHp: 1.5,
+    { id: 'u7', pForms: ['blue'], events: [{ when: { oHp: 0.4, pHp: 0.35 }, lines: [['moro', '¡Tu energía ya es mía, Saiyan!'], ['n', 'Goku recuerda el entrenamiento con Merus. Su mente se queda en blanco.'], ['goku', 'Ya lo entiendo... No hay que pensar. ¡Ultra Instinto!']], pUnlock: ['blue', 'ui'], pForm: 'ui', pHeal: 0.6, pKi: 1 }], oDmg: 1.2, title: 'EL DEVORADOR DE PLANETAS', p: 'goku', pForm: 'blue', o: 'moro', stage: 'space', oHp: 1.81,
       pre: [['n', 'Moro, el brujo que devora la energía de los planetas, ha escapado de la prisión galáctica.'], ['moro', 'Tu energía será un buen bocado, Saiyan.'], ['goku', 'No voy a dejar que te comas la Tierra.']],
       post: [['goku', 'Lo he conseguido... sin trucos, con lo que aprendí en Yardrat.']] } ] },
   { id: 'movies', name: 'PELÍCULAS', color: '#ffd23c', chapters: [
-    { id: 'm1', pForms: ['base'], oForms: ['base'], events: [{ when: { oHp: 0.35 }, lines: [['freezer', 'Este planeta y todos los monos que viven en él... ¡desaparecerán!'], ['bardock', '¡Freezer! ¡Toma esto! ¡Es el final de todo!']], pKi: 1, oKi: 1, pCast: 'beam', oCast: 'ultimate' }], title: 'EL PADRE DE GOKU', p: 'bardock', o: 'freezer', stage: 'space', oHp: 1.6, oDmg: 1.1,
+    { id: 'm1', pForms: ['base'], oForms: ['base'], events: [{ when: { oHp: 0.35 }, lines: [['freezer', 'Este planeta y todos los monos que viven en él... ¡desaparecerán!'], ['bardock', '¡Freezer! ¡Toma esto! ¡Es el final de todo!']], pKi: 1, oKi: 1, pCast: 'beam', oCast: 'ultimate' }], title: 'EL PADRE DE GOKU', p: 'bardock', o: 'freezer', stage: 'space', oHp: 1.26, oDmg: 0.87,
       pre: [['n', 'Planeta Vegeta, poco antes de su destrucción.'], ['bardock', '¡Freezer! ¡Esto es por todos los Saiyans que has traicionado!'], ['freezer', 'Un simple soldado de clase baja... qué conmovedor.']],
       post: [['bardock', 'Kakarotto... hijo mío. Tú lo harás.']] },
-    { id: 'm2', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.4 }, lines: [['turles', '¡Je! Aún me queda el fruto del Árbol Sagrado.'], ['n', 'Turles devora un fruto del árbol del poder y su energía se dispara.'], ['goku', '¡Ese árbol está matando al planeta! ¡Tengo que acabar con esto!']], oHeal: 0.75, oKi: 1, oSpark: true }], title: 'EL ÁRBOL DEL PODER', p: 'goku', o: 'turles', stage: 'namek', oHp: 1.3,
+    { id: 'm2', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.4 }, lines: [['turles', '¡Je! Aún me queda el fruto del Árbol Sagrado.'], ['n', 'Turles devora un fruto del árbol del poder y su energía se dispara.'], ['goku', '¡Ese árbol está matando al planeta! ¡Tengo que acabar con esto!']], oHeal: 0.75, oKi: 1, oSpark: true }], oDmg: 0.7, title: 'EL ÁRBOL DEL PODER', p: 'goku', o: 'turles', stage: 'namek', oHp: 0.91,
       pre: [['turles', 'Te pareces mucho a mí, ¿verdad? Somos Saiyans de clase baja, tú y yo.'], ['goku', 'Puede que tengamos la misma cara, pero no somos iguales.'], ['turles', 'El fruto del Árbol Sagrado me hace invencible.']],
       post: [['goku', 'Ese árbol estaba matando la Tierra. Se acabó.']] },
-    { id: 'm3', pForms: ['ssj1'], oForms: ['lssj'], events: [{ when: { pHp: 0.3 }, lines: [['n', 'Gohan, Piccolo y hasta Vegeta entregan su energía a Goku.'], ['vegeta', 'Kakarotto... Si alguien puede, eres tú. ¡Toma mi energía!'], ['goku', '¡Gracias a todos! ¡Allá voy, Broly!']], pHeal: 0.5, pKi: 1, pSpark: true }], title: 'EL SUPER SAIYAN LEGENDARIO', p: 'goku', pForm: 'ssj1', o: 'broly', oForm: 'lssj', stage: 'hell', oHp: 1.6,
+    { id: 'm3', pForms: ['ssj1'], oForms: ['lssj'], events: [{ when: { pHp: 0.3 }, lines: [['n', 'Gohan, Piccolo y hasta Vegeta entregan su energía a Goku.'], ['vegeta', 'Kakarotto... Si alguien puede, eres tú. ¡Toma mi energía!'], ['goku', '¡Gracias a todos! ¡Allá voy, Broly!']], pHeal: 0.5, pKi: 1, pSpark: true }], oDmg: 0.49, title: 'EL SUPER SAIYAN LEGENDARIO', p: 'goku', pForm: 'ssj1', o: 'broly', oForm: 'lssj', stage: 'hell', oHp: 0.78,
       pre: [['broly', '¡Kakarottoooo!'], ['goku', '¿Pero qué le he hecho yo a este tío?'], ['n', 'Broly no ha olvidado el llanto de un bebé en la cuna de al lado.']],
       post: [['goku', 'Menos mal... qué susto.']] },
-    { id: 'm4', events: [{ when: { oHp: 0.3 }, lines: [['janemba', '¡¡GRRAAAAH!!'], ['gogeta', 'Se acabó el juego. Vuelve al lugar del que saliste.']], pKi: 1, pCast: 'ultimate', finish: true }], title: 'LA FUSIÓN RENACE', p: 'gogeta', o: 'janemba', stage: 'hell', oHp: 1.6,
+    { id: 'm4', events: [{ when: { oHp: 0.3 }, lines: [['janemba', '¡¡GRRAAAAH!!'], ['gogeta', 'Se acabó el juego. Vuelve al lugar del que saliste.']], pKi: 1, pCast: 'ultimate', finish: true }], oDmg: 1.57, title: 'LA FUSIÓN RENACE', p: 'gogeta', o: 'janemba', stage: 'hell', oHp: 2.51,
       pre: [['janemba', '¡Ja-nem-ba!'], ['gogeta', 'Soy Gogeta. Y tú ya has perdido.']],
       post: [['gogeta', 'Me ha sobrado tiempo.']] },
-    { id: 'm5', pForms: ['blue'], events: [{ when: { oHp: 0.5 }, lines: [['brolys', '¡¡AAAAAARGH!!'], ['n', 'Broly pierde el control: su poder no deja de crecer.'], ['vegeta', 'Tch... ¿cuánto más puede subir este monstruo?']], oKi: 1, oSpark: true }], title: 'EL PRÍNCIPE CONTRA LA LEYENDA', p: 'vegeta', pForm: 'blue', o: 'brolys', stage: 'desert', oHp: 1.7,
+    { id: 'm5', pForms: ['blue'], events: [{ when: { oHp: 0.5 }, lines: [['brolys', '¡¡AAAAAARGH!!'], ['n', 'Broly pierde el control: su poder no deja de crecer.'], ['vegeta', 'Tch... ¿cuánto más puede subir este monstruo?']], oKi: 1, oSpark: true }], title: 'EL PRÍNCIPE CONTRA LA LEYENDA', p: 'vegeta', pForm: 'blue', o: 'brolys', stage: 'desert', oHp: 1.7, oDmg: 1.046,
       pre: [['brolys', '...Pelear. Más. ¡MÁS!'], ['vegeta', 'Un Saiyan legendario... ¡el príncipe no se arrodilla ante nadie!']],
       post: [['vegeta', 'Kakarotto, ni se te ocurra decir nada.']] } ] },
+  { id: 'whatif', name: '¿Y SI...?', color: '#ff4a6a', whatif: true, chapters: [
+    { id: 'w1', title: '¿Y SI BARDOCK HUBIERA SOBREVIVIDO?', p: 'bardock', o: 'freezer', stage: 'space', pForms: ['base'], oForms: ['base'], oHp: 1.2, oDmg: 0.9,
+      events: [{ when: { pHp: 0.4, oHp: 0.4 }, lines: [['freezer', 'Sigues en pie, mono... Qué molesto.'], ['n', 'Bardock recuerda a Gine y al pequeño Kakarotto, camino de la Tierra.'], ['bardock', 'No vas a tocar a mi hijo... ¡¡NUNCA!!'], ['n', 'Su pelo se eriza y brilla como el oro.']], pUnlock: ['base', 'ssj'], pForm: 'ssj', pHeal: 0.6 }],
+      pre: [['n', 'La Supernova de Freezer no llegó a alcanzar el planeta Vegeta. Un único Saiyan sigue en pie entre los escombros.'], ['bardock', 'He visto el futuro, Freezer. Y no estás en él.'], ['freezer', 'Un soldado de clase baja que sueña despierto. Qué conmovedor.']],
+      post: [['n', 'Por primera vez, el emperador del universo huye.'], ['bardock', 'Corre, Freezer. Y dile a tu familia que los Saiyans siguen aquí.']] },
+    { id: 'w2', title: '¿Y SI RADITZ SE HUBIERA UNIDO A KAKAROTTO?', p: 'raditz', o: 'nappa', stage: 'desert', oHp: 0.91, oDmg: 0.75,
+      events: [{ when: { pHp: 0.4 }, lines: [['nappa', '¡Traidor! ¡Elegiste a esos terrícolas antes que a tu raza!'], ['raditz', 'Elegí a mi hermano, idiota.'], ['n', 'Desde lejos, Goku y Piccolo le envían su energía.']], pHeal: 0.5, pKi: 1, pSpark: true }],
+      pre: [['n', 'Raditz perdió contra Goku y Piccolo, pero no murió. Un año después, Nappa aterriza en la Tierra.'], ['nappa', '¿Raditz? Vegeta te dio por muerto. ¿Qué haces defendiendo este planeta?'], ['raditz', 'Pagar una deuda. Apártate o te aparto.']],
+      post: [['raditz', 'Kakarotto... supongo que ya estamos en paz.'], ['goku', '¡Has estado genial, hermano!']] },
+    { id: 'w3', title: '¿Y SI VEGETA HUBIERA SEGUIDO CON FREEZER?', p: 'vegeta', o: 'goku', stage: 'namek', pForms: ['base'], oForms: ['base', 'kaioken'], oHp: 1.2, oDmg: 1.04,
+      events: [{ when: { oHp: 0.45 }, lines: [['goku', 'Lo siento, Vegeta, pero no puedo perder aquí. ¡Kaioken!'], ['vegeta', '¿Otra vez ese truco? ¡Esta vez no te servirá!']], oForm: 'kaioken', oKi: 1 }],
+      pre: [['n', 'Vegeta volvió a arrodillarse ante Freezer a cambio de las Bolas de Dragón de Namek. Su misión: acabar con Kakarotto.'], ['vegeta', 'Freezer me ha prometido la vida eterna, Kakarotto. Tu cabeza es el precio.'], ['goku', 'Tú no eres así, Vegeta. Tu orgullo no te deja ser el perro de nadie.']],
+      post: [['vegeta', '...Tienes razón en una cosa, Kakarotto. Nadie le da órdenes al príncipe.'], ['n', 'Vegeta da media vuelta. Esta vez, su objetivo es Freezer.']] },
+    { id: 'w4', title: '¿Y SI BROLY HUBIERA LLEGADO A NAMEK?', p: 'broly', o: 'freezer', stage: 'namek', pForms: ['lssj'], oForms: ['base'], oHp: 2.96, oDmg: 2.05,
+      events: [{ when: { oHp: 0.5 }, lines: [['freezer', '¡Basta! ¡Te enseñaré lo que es el poder al cien por cien!'], ['broly', '...Más fuerte. ¡¡MÁS!!']], oHeal: 0.75, oKi: 1, oSpark: true }],
+      pre: [['n', 'La nave de Paragus se estrella en Namek en plena batalla. De ella sale un Saiyan fuera de control.'], ['freezer', '¿Otro mono? Este planeta está plagado.'], ['broly', '¡¡Kakarottooo!! ...No. Tú. Tú servirás.']],
+      post: [['n', 'Namek tiembla. Freezer, por primera vez, siente miedo.'], ['freezer', '¡¿Q-qué clase de monstruo eres?!']] },
+    { id: 'w5', title: '¿Y SI TIEN HUBIERA PARADO A CELL?', p: 'tien', o: 'cell', stage: 'desert', oForms: ['semi'], oHp: 1.3, oDmg: 0.45, survive: 35, goal: 'AGUANTA A CELL 35 s',
+      pre: [['n', 'Cell semiperfecto busca a la Androide 18. Solo Tenshinhan se interpone en su camino.'], ['tien', 'No tengo tu poder. Pero no pasarás de aquí.'], ['cell', 'Admirable. Y completamente inútil.']],
+      post: [['n', 'Tenshinhan aguanta hasta el final. Para cuando Cell se recupera, la 18 ya está a salvo.'], ['tien', 'Chaozu... lo he conseguido.']] },
+    { id: 'w6', title: '¿Y SI VEGITO NO SE HUBIERA SEPARADO?', p: 'vegito', o: 'kidbuu', stage: 'space', pForms: ['ssj', 'ssj2'], oHp: 2.34, oDmg: 1.51,
+      events: [{ when: { oHp: 0.5 }, lines: [['kidbuu', '¡¡Ji ji ji!!'], ['vegito', 'Basta de juegos. Vamos a ponernos serios.']], pUnlock: ['ssj', 'ssj2'], pForm: 'ssj2', pKi: 1 }],
+      pre: [['n', 'Vegito escapó del interior de Buu antes de que la fusión se deshiciera. Pero Buu ha vuelto a su forma original.'], ['vegito', 'Mira por dónde. Una versión más pequeña.'], ['kidbuu', '¡Gaaah!']],
+      post: [['vegito', 'Y ni siquiera me he despeinado.'], ['n', 'Sin Vegito, Goku y Vegeta nunca habrían luchado juntos de nuevo... o eso dicen.']] },
+    { id: 'w7', title: '¿Y SI GOHAN DEL FUTURO HUBIERA VENCIDO?', p: 'gohanf', o: 'a17', stage: 'desert', oHp: 1.24, oDmg: 0.93,
+      events: [{ when: { pHp: 0.35 }, lines: [['a17', 'Ríndete, Gohan. Con un solo brazo no puedes ganar.'], ['n', 'Gohan piensa en Trunks y en todos los que ya no están.'], ['gohanf', 'Os vais a llevar este golpe... ¡por todos ellos!']], pHeal: 0.5, pKi: 1, pSpark: true }],
+      pre: [['n', 'Futuro alternativo. Los androides arrasan la Tierra desde hace años. El último guerrero los espera bajo la lluvia.'], ['a17', 'Siempre vuelves, Gohan. Es casi entrañable.'], ['gohanf', 'Hoy no vuelvo a casa sin acabar con esto.']],
+      post: [['gohanf', 'Trunks... ya puedes dejar de entrenar para la guerra.'], ['n', 'En este futuro, el sol vuelve a salir.']] },
+    { id: 'w8', title: '¿Y SI GOGETA HUBIERA LUCHADO EN EL TORNEO DEL PODER?', p: 'gogeta', o: 'jiren', stage: 'tp', oHp: 2.28, oDmg: 1.25,
+      events: [{ when: { oHp: 0.4 }, lines: [['jiren', 'La fuerza lo es todo... y la mía no tiene límite.'], ['n', 'Jiren rompe sus propios límites.'], ['gogeta', 'Je. Ya era hora de que te lo tomaras en serio.']], oHeal: 0.6, oKi: 1, oSpark: true }],
+      pre: [['n', 'Los Pothala de los Kaioshin permiten una fusión permanente durante el torneo. Del Universo 7 aparece un guerrero nuevo.'], ['jiren', '¿Dos guerreros convertidos en uno? Sigue sin bastar.'], ['gogeta', 'Ni Goku ni Vegeta. Soy Gogeta. Y he venido a ganar.']],
+      post: [['n', 'Jiren cae del ring. El Universo 11 se queda sin su mayor guerrero.'], ['gogeta', 'Diez minutos me sobran. A ver qué dice Zeno-sama.']] },
+    { id: 'w9', title: '¿Y SI GOHAN BESTIA SE ENFRENTARA A BROLY?', p: 'gohan', o: 'brolys', stage: 'desert', oHp: 2.28, oDmg: 1.26,
+      events: [{ when: { oHp: 0.4 }, lines: [['brolys', '¡¡GRAAAAH!!'], ['n', 'La furia de Broly no deja de crecer.'], ['gohan', 'Ya lo sé... es igual que yo cuando pierdo el control. Por eso sé cómo pararte.']], oKi: 1, oSpark: true }],
+      pre: [['n', 'Un entrenamiento en un planeta deshabitado se sale de control. Broly y Gohan Bestia, frente a frente.'], ['gohan', 'Broly, para. ¡No quiero hacerte daño!'], ['brolys', 'Fuerte... ¡Tú también eres fuerte!']],
+      post: [['brolys', '...Gracias. Ya estoy bien.'], ['gohan', 'Cuando quieras volvemos a entrenar. Pero con calma, ¿vale?']] } ] },
 ];
 /** Lista plana de capítulos (en orden) y si un capítulo está desbloqueado: el primero de cada saga, o si el anterior está superado. */
 DB.storyChapters = () => [].concat(...DB.VS_STORY.map(s => s.chapters.map(c => Object.assign({ saga: s }, c))));
@@ -6438,7 +6592,9 @@ DB.Scenes = DB.Scenes || {};
     storyPlay(g, ch) {
       g.series = { kind: 'story', ch }; g.charId = ch.p;
       const go = () => this.fight(g, ch, { noQuotes: !!(ch.pre && ch.pre.length) });
-      if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go }); else go();
+      const forms = { [ch.p]: ch.pForm || (ch.pForms && ch.pForms[0]), [ch.o]: ch.oForm || (ch.oForms && ch.oForms[0]) }, sg = ch.saga || DB.VS_STORY.find(s => s.chapters.some(c => c.id === ch.id));
+      const card = { saga: sg ? sg.name : '', color: sg ? sg.color : '#ffd23c', title: ch.title, n: sg ? sg.chapters.findIndex(c => c.id === ch.id) + 1 : 0 };
+      if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go, hero: ch.p, other: ch.o, forms, card }); else go();
     },
     // ---------------- TORNEO
     tourStart(g, id, loadout) {
@@ -6458,7 +6614,8 @@ DB.Scenes = DB.Scenes || {};
       if (S.kind === 'story') {
         const ch = S.ch; if (win) { DB.Settings.story = DB.Settings.story || {}; const rk = g.lastRank || 'C', prev = DB.Settings.story[ch.id]; if (!prev || 'SABCD'.indexOf(rk) < 'SABCD'.indexOf(prev)) DB.Settings.story[ch.id] = rk; DB.Settings.save(); }
         const back = () => { g.series = null; g.vsRules = null; g.go('vstory'); };
-        if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back }); else back(); return;
+        const W0 = g.world, forms = W0 && W0.player ? { [ch.p]: W0.player.formId, [ch.o]: W0.opp.formId } : {};
+        if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back, hero: ch.p, other: ch.o, forms, beaten: ch.o }); else back(); return;
       }
       // TORNEO
       if (!win) { S.out = true; g.go('tour'); return; }
@@ -6474,7 +6631,7 @@ DB.Scenes = DB.Scenes || {};
   DB.Scenes.vstory = {
     enter(g) { this.t0 = g.t; this.drag = null; if (this.saga == null) { this.saga = 0; this.ch = 0; this.cs = 0; }
       const done = DB.Settings.story || {}, sg = DB.VS_STORY[this.saga]; if (sg) { const k = sg.chapters.findIndex(c => !done[c.id]); this.ch = k < 0 ? Math.min(this.ch, sg.chapters.length - 1) : k; } },
-    sagaRect(i) { return { x: 24, y: 104 + i * 58, w: 250, h: 50 }; },
+    sagaRect(i) { const st = Math.min(58, 404 / DB.VS_STORY.length); return { x: 24, y: 104 + i * st, w: 250, h: st - 8 }; },
     chRect(i) { return { x: 300, y: 104 + (i - (this.cs || 0)) * 96, w: 636, h: 88 }; },
     vis(i) { const k = i - (this.cs || 0); return k >= 0 && k < 4; },
     fit() { const n = DB.VS_STORY[this.saga].chapters.length; this.cs = Math.max(0, Math.min(Math.max(0, n - 4), this.cs || 0)); if (this.ch < this.cs) this.cs = this.ch; if (this.ch >= this.cs + 4) this.cs = this.ch - 3; },
@@ -6512,7 +6669,7 @@ DB.Scenes = DB.Scenes || {};
         U.sfx(ctx, 'VS', r.x + r.w - 140, r.y + 54, 26, ['#ffffff', '#ff8a1e'], 'center');
         ctx.font = `bold 12px ${U.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = sg.color; ctx.fillText(`CAPÍTULO ${i + 1}`, r.x + 130, r.y + 24);
         ctx.font = `24px "Bangers", Impact, sans-serif`; ctx.fillStyle = lock ? '#7d7a74' : '#ffffff'; ctx.fillText(lock ? '???' : c.title, r.x + 130, r.y + 52);
-        ctx.font = `bold 12px ${U.BODY}`; ctx.fillStyle = '#d8d2c4'; const pn = DB.Characters[c.p].name, on2 = DB.Characters[c.o].name; ctx.fillText(lock ? 'Supera el capítulo anterior' : `${pn} contra ${on2}  ·  ${(G || DB.ARENAS.tp).name}${c.goal ? '  ·  ' + c.goal : c.rounds === 1 ? '  ·  UN ASALTO' : '  ·  AL MEJOR DE 3'}`, r.x + 130, r.y + 74);
+        ctx.font = `bold 12px ${U.BODY}`; ctx.fillStyle = '#d8d2c4'; const pn = DB.Characters[c.p].name, on2 = DB.Characters[c.o].name; ctx.fillText(lock ? 'Supera el capítulo anterior' : `${pn} contra ${on2}  ·  ${(G || DB.ARENAS.tp).name}${c.goal ? '  ·  ' + c.goal : ''}`, r.x + 130, r.y + 74);
         if (rk) { ctx.save(); ctx.translate(r.x + r.w - 210, r.y + 44); ctx.rotate(-0.15); U.burst(ctx, 0, 0, 30, 28, 12, 0.25, i); ctx.fillStyle = { S: '#ffb400', A: '#ff6a2a', B: '#3fa0ff', C: '#3fbf5a', D: '#8a8f9a' }[rk]; ctx.fill(); U.ink(ctx, 2.5); U.sfx(ctx, rk, 0, 12, 32, '#ffffff', 'center', false); ctx.restore(); }
         if (lock) U.text(ctx, '🔒', r.x + 100, r.y + 58, 22, '#fff', 'center'); }); ctx.restore();
       if (sg.chapters.length > 4) { const tot = sg.chapters.length, th = 380 * 4 / tot, ty = 104 + (380 - th) * (this.cs || 0) / (tot - 4); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(944, 104, 5, 380); ctx.fillStyle = sg.color; ctx.fillRect(944, ty, 5, th); }   // barra de desplazamiento
@@ -6785,7 +6942,7 @@ DB.Game = {
   startGame(charId, loadout) {
     this.charId = charId; this.loadout = loadout || DB.Settings.loadouts[charId] || {}; this.stageIndex = 0;
     this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' || this.mode === 'vstory' || this.mode === 'tour' ? 'versus' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
-    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' ? this.teams : null, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
+    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' ? this.teams : null, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
     const begin = () => { if (this.story && this.story.intro) DB.Dialogue.play(this, this.story.intro, { mode: 'scene', stage: this.list[0].stage, next: () => this.go('stagecard') }); else this.go(wm === 'arcade' ? 'stagecard' : 'playing', wm !== 'arcade'); };
     if (chIntro && DB.Intro.has(charId)) DB.Intro.play(this, charId, begin); else begin();
   },

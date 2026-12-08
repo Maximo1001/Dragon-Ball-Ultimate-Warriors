@@ -117,7 +117,7 @@
   const combo = (ctx, world) => {
     const cy = DB.Touch && DB.Touch.visible() ? 262 : 186;
     for (const [tgt, x, al, acc] of [[world.opp, 24, 'left', P1], [world.player, W - 24, 'right', P2]]) {
-      const c = tgt.comboTaken || 0, key = tgt === world.opp ? '_cmA' : '_cmB'; if (c >= 2) { const was = world[key]; world[key] = { c, d: tgt.comboDmg || 0, t: 1.3, pop: was && was.c !== c ? 0.15 : was ? was.pop : 0.15 }; }
+      const c = tgt.comboTaken || 0, key = tgt === world.opp ? '_cmA' : '_cmB'; if (c >= 2) { const was = world[key]; world[key] = { c, d: tgt.comboDmg || 0, v: tgt.cTags ? tgt.cTags.size : 0, t: 1.3, pop: was && was.c !== c ? 0.15 : was ? was.pop : 0.15 }; }
       const st = world[key]; if (!st || (st.t -= 1 / 60) <= 0) continue; st.pop = Math.max(0, (st.pop || 0) - 1 / 60);
       const sgn = al === 'left' ? 1 : -1, big = st.c >= 10, col = st.c >= 20 ? ['#fff3a0', '#ff3b2f'] : big ? ['#ffffff', GOLD] : ['#ffffff', '#cfe8ff'];
       ctx.save(); ctx.globalAlpha = Math.min(1, st.t * 2.5); const s = 1 + st.pop * 2.4; ctx.translate(x, cy); ctx.rotate(-0.08 * sgn); ctx.scale(s, s);
@@ -127,7 +127,10 @@
       const hw = 58, hx = sgn > 0 ? nw + 8 : -nw - 8 - hw; slant(ctx, hx, -30, hw, 24, 8, 2); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); manga(ctx, 19); ctx.textAlign = 'center'; ctx.fillStyle = GOLD; ctx.fillText('HITS!', hx + hw / 2, -11);
       ctx.restore();
       ctx.save(); ctx.globalAlpha = Math.min(1, st.t * 2.5); slant(ctx, al === 'left' ? x : x - 140, cy + 12, 140, 22, 8, 2); ctx.fillStyle = PAPER; ctx.fill(); ink(ctx, 2.5, false);
-      manga(ctx, 15); ctx.textAlign = al; ctx.fillStyle = INK; ctx.fillText(`${Math.round(st.d)} DAÑO`, x + sgn * 16, cy + 28); ctx.restore(); }
+      manga(ctx, 15); ctx.textAlign = al; ctx.fillStyle = INK; ctx.fillText(`${Math.round(st.d)} DAÑO`, x + sgn * 16, cy + 28);
+      if (st.v >= 2) { const rk = st.v >= 7 ? ['COMBO DEFINITIVO', '#ff4a6a'] : st.v >= 5 ? ['COMBO LEGENDARIO', '#ff9a3c'] : st.v >= 3 ? ['COMBO Z', GOLD] : [`RUTA x${st.v}`, '#8fd0ff'];   // variedad de golpes del combo
+        slant(ctx, al === 'left' ? x : x - 160, cy + 38, 160, 22, 8, 2); ctx.fillStyle = INK; ctx.fill(); ctx.strokeStyle = rk[1]; ctx.lineWidth = 2; ctx.stroke(); manga(ctx, 15); ctx.fillStyle = rk[1]; ctx.fillText(rk[0], x + sgn * 16, cy + 54); }
+      ctx.restore(); }
   };
   /** Cronómetro en un estallido de tinta y rondas en Bolas de Dragón. */
   const clock = (ctx, world) => {
@@ -207,6 +210,22 @@
       if (cost) { manga(ctx, 12); ctx.textAlign = 'right'; ctx.fillStyle = ok ? col : '#9aa'; ctx.fillText(cost + ' KI', x + w - 14, y + 19); } ctx.globalAlpha = 1; });
   };
   /** Panel del MODO PRÁCTICA: comportamiento del muñeco, Ki infinito, reinicio y combo actual / récord. */
+  /** LISTA DE COMBOS (práctica, tecla C): las rutas del sistema de combos del 1 VS 1 y una ruta de ejemplo. */
+  const COMBOS = [
+    ['CADENA', 'J J J', 'cada golpe enlaza con el siguiente si pulsas a tiempo (se puede pulsar durante el impacto)'],
+    ['LANZADOR', 'J J + K', 'lo manda arriba y despegas detrás: sigue con J J J en el aire'],
+    ['IMPULSO / REBOTE', 'W + H · S + H', 'golpe fuerte hacia arriba (le sigues solo) o contra el suelo (rebota)'],
+    ['METEORO', 'H al rival en el aire', 'lo estrella contra el suelo y rebota: una vez por combo'],
+    ['PERSECUCIÓN', 'SHIFT tras mandarlo lejos', 'tras golpe fuerte, impulso, rebote o lanzador · hasta 4 seguidas (10·15·20·30 Ki)'],
+    ['CANCELACIÓN Z', 'SHIFT tras una bola de Ki', 'corta la técnica (15 Ki) y sigues atacando'],
+    ['CONTRAATAQUE', 'SHIFT / L justo al golpe → J', 'esquiva o guardia perfecta: apareces a su espalda y pegas un 50 % más'],
+    ['COMBO Z', 'mezcla golpes distintos', '3 tipos = COMBO Z · 5 = LEGENDARIO · 7 = DEFINITIVO: más Ki y menos reducción de daño'] ];
+  const comboList = (ctx, y) => {
+    const w = 760, x = (W - w) / 2, h = 38 + COMBOS.length * 24 + 30; slant(ctx, x, y, w, h, 14, 4); ctx.fillStyle = 'rgba(11,11,16,0.92)'; ctx.fill(); ink(ctx, 3, GOLD);
+    manga(ctx, 22); ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.fillText('SISTEMA DE COMBOS Z', x + 26, y + 28);
+    COMBOS.forEach(([n, k, d], i) => { const yy = y + 54 + i * 24; manga(ctx, 15); ctx.fillStyle = '#ffffff'; ctx.fillText(n, x + 26, yy); ctx.fillStyle = '#8fd0ff'; ctx.fillText(k, x + 170, yy); font(ctx, 12, 600, false); ctx.fillStyle = '#c9cbd4'; ctx.fillText(d, x + 350, yy, w - 370); });
+    manga(ctx, 15); ctx.fillStyle = '#ffcf1f'; ctx.fillText('EJEMPLO:  J J K · J J (en el aire) · H (meteoro) · SHIFT (persecución) · J J  →  ¡COMBO LEGENDARIO!', x + 26, y + h - 12);
+  };
   const practice = (ctx, world) => {
     const P = world.practice, pw = 580, x0 = W / 2 - pw / 2, y0 = 118, rects = []; slant(ctx, x0, y0, pw, 58, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
     const chip = (r, label, on, col) => { slant(ctx, r.x, r.y, r.w, r.h, 6, 2); ctx.fillStyle = on ? col : 'rgba(255,255,255,0.08)'; ctx.fill(); if (on) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); } manga(ctx, 13); ctx.textAlign = 'center'; ctx.fillStyle = on ? INK : '#e6e8ee'; ctx.fillText(label, r.x + r.w / 2, r.y + 15); };
@@ -214,8 +233,10 @@
     [['quieto', 'QUIETO'], ['bloquea', 'BLOQUEA'], ['salta', 'SALTA'], ['vuela', 'VUELA'], ['cpu', 'CPU']].forEach(([d, n], i) => { const r = { x: x0 + 78 + i * 70, y: y0 + 8, w: 64, h: 20, d }; rects.push(r); chip(r, `${i + 1} ${n}`, P.dummy === d, P1); });
     const rk = { x: x0 + 434, y: y0 + 8, w: 62, h: 20, ki: true }, rres = { x: x0 + 502, y: y0 + 8, w: 62, h: 20, reset: true }; rects.push(rk, rres); chip(rk, '0 KI ∞', P.infKi, GOLD); chip(rres, 'R RESET', false);
     manga(ctx, 15); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(`COMBO  ${P.curHits || 0} GOLPES · ${Math.round(P.curDmg || 0)} DAÑO`, W / 2 - 120, y0 + 48); ctx.fillStyle = GOLD; ctx.fillText(`RÉCORD  ${P.maxHits} GOLPES · ${Math.round(P.maxDmg)} DAÑO`, W / 2 + 130, y0 + 48);
+    { const rc = { x: x0 + pw - 132, y: y0 + 62, w: 118, h: 22, combos: true }; rects.push(rc); slant(ctx, rc.x, rc.y, rc.w, rc.h, 6, 2); ctx.fillStyle = P.combos ? GOLD : 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 2); manga(ctx, 14); ctx.textAlign = 'center'; ctx.fillStyle = P.combos ? INK : '#fff'; ctx.fillText('C  LISTA DE COMBOS', rc.x + rc.w / 2, rc.y + 16); }
+    if (P.combos) comboList(ctx, y0 + 92);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote  ·  esquiva tras mandarlo lejos: persecución';
+    if (!(DB.Touch && DB.Touch.visible()) && !P.combos) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote  ·  esquiva tras mandarlo lejos: persecución';
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeText(s, W / 2, DB.Config.VIEW_H - 52); ctx.fillStyle = 'rgba(240,242,248,0.9)'; ctx.fillText(s, W / 2, DB.Config.VIEW_H - 52); }
   };
   /** Peligro: con menos del 25 % de vida los bordes de la pantalla laten en rojo. */

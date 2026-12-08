@@ -8,7 +8,11 @@ DB.Player = class extends DB.Fighter {
     it.dash = I.wasPressed('dash'); it.charge = I.isDown('charge'); it.guard = I.isDown('guard');
     it.attack = I.wasPressed('attack'); it.skill = I.wasPressed('skill'); it.special = I.wasPressed('special'); it.special2 = I.wasPressed('special2'); it.ultimate = I.wasPressed('ultimate');
     it.jump = I.wasPressed('jump'); it.transform = I.wasPressed('transform'); it.grab = I.wasPressed('grab'); it.heavy = I.wasPressed('heavy');
+    if (this.pend && this.pend.size) { for (const a of this.pend) it[a] = true; this.pend.clear(); }   // pulsaciones hechas durante la congelación del golpe: no se pierden
     if (this.forceSlot) { it[this.forceSlot] = true; this.forceSlot = null; }   // HISTORIA: un suceso lanza la técnica (p. ej. la Genkidama final)
   }
+  /** Durante la congelación del impacto (hitstop) no se actualiza nadie: se guardan las pulsaciones para el primer fotograma siguiente
+      (antes se perdían y el combo se cortaba al pulsar justo al golpear). */
+  bufferInput() { const I = DB.Input; if (!this.pend) this.pend = new Set(); for (const a of ['attack', 'heavy', 'jump', 'dash', 'skill', 'special', 'special2', 'ultimate', 'grab']) if (I.wasPressed(a)) this.pend.add(a); }
   update(dt, world) { if (this.alive && !world.inputLock) this.readInput(); else this.clearIntent(); super.update(dt, world); }   // inputLock: fin de ronda (no se puede seguir atacando)
 };

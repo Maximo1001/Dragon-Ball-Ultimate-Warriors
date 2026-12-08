@@ -22,7 +22,9 @@ DB.Scenes = DB.Scenes || {};
     storyPlay(g, ch) {
       g.series = { kind: 'story', ch }; g.charId = ch.p;
       const go = () => this.fight(g, ch, { noQuotes: !!(ch.pre && ch.pre.length) });
-      if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go }); else go();
+      const forms = { [ch.p]: ch.pForm || (ch.pForms && ch.pForms[0]), [ch.o]: ch.oForm || (ch.oForms && ch.oForms[0]) }, sg = ch.saga || DB.VS_STORY.find(s => s.chapters.some(c => c.id === ch.id));
+      const card = { saga: sg ? sg.name : '', color: sg ? sg.color : '#ffd23c', title: ch.title, n: sg ? sg.chapters.findIndex(c => c.id === ch.id) + 1 : 0 };
+      if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go, hero: ch.p, other: ch.o, forms, card }); else go();
     },
     // ---------------- TORNEO
     tourStart(g, id, loadout) {
@@ -42,7 +44,8 @@ DB.Scenes = DB.Scenes || {};
       if (S.kind === 'story') {
         const ch = S.ch; if (win) { DB.Settings.story = DB.Settings.story || {}; const rk = g.lastRank || 'C', prev = DB.Settings.story[ch.id]; if (!prev || 'SABCD'.indexOf(rk) < 'SABCD'.indexOf(prev)) DB.Settings.story[ch.id] = rk; DB.Settings.save(); }
         const back = () => { g.series = null; g.vsRules = null; g.go('vstory'); };
-        if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back }); else back(); return;
+        const W0 = g.world, forms = W0 && W0.player ? { [ch.p]: W0.player.formId, [ch.o]: W0.opp.formId } : {};
+        if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back, hero: ch.p, other: ch.o, forms, beaten: ch.o }); else back(); return;
       }
       // TORNEO
       if (!win) { S.out = true; g.go('tour'); return; }
@@ -58,7 +61,7 @@ DB.Scenes = DB.Scenes || {};
   DB.Scenes.vstory = {
     enter(g) { this.t0 = g.t; this.drag = null; if (this.saga == null) { this.saga = 0; this.ch = 0; this.cs = 0; }
       const done = DB.Settings.story || {}, sg = DB.VS_STORY[this.saga]; if (sg) { const k = sg.chapters.findIndex(c => !done[c.id]); this.ch = k < 0 ? Math.min(this.ch, sg.chapters.length - 1) : k; } },
-    sagaRect(i) { return { x: 24, y: 104 + i * 58, w: 250, h: 50 }; },
+    sagaRect(i) { const st = Math.min(58, 404 / DB.VS_STORY.length); return { x: 24, y: 104 + i * st, w: 250, h: st - 8 }; },
     chRect(i) { return { x: 300, y: 104 + (i - (this.cs || 0)) * 96, w: 636, h: 88 }; },
     vis(i) { const k = i - (this.cs || 0); return k >= 0 && k < 4; },
     fit() { const n = DB.VS_STORY[this.saga].chapters.length; this.cs = Math.max(0, Math.min(Math.max(0, n - 4), this.cs || 0)); if (this.ch < this.cs) this.cs = this.ch; if (this.ch >= this.cs + 4) this.cs = this.ch - 3; },
@@ -96,7 +99,7 @@ DB.Scenes = DB.Scenes || {};
         U.sfx(ctx, 'VS', r.x + r.w - 140, r.y + 54, 26, ['#ffffff', '#ff8a1e'], 'center');
         ctx.font = `bold 12px ${U.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = sg.color; ctx.fillText(`CAPÍTULO ${i + 1}`, r.x + 130, r.y + 24);
         ctx.font = `24px "Bangers", Impact, sans-serif`; ctx.fillStyle = lock ? '#7d7a74' : '#ffffff'; ctx.fillText(lock ? '???' : c.title, r.x + 130, r.y + 52);
-        ctx.font = `bold 12px ${U.BODY}`; ctx.fillStyle = '#d8d2c4'; const pn = DB.Characters[c.p].name, on2 = DB.Characters[c.o].name; ctx.fillText(lock ? 'Supera el capítulo anterior' : `${pn} contra ${on2}  ·  ${(G || DB.ARENAS.tp).name}${c.goal ? '  ·  ' + c.goal : c.rounds === 1 ? '  ·  UN ASALTO' : '  ·  AL MEJOR DE 3'}`, r.x + 130, r.y + 74);
+        ctx.font = `bold 12px ${U.BODY}`; ctx.fillStyle = '#d8d2c4'; const pn = DB.Characters[c.p].name, on2 = DB.Characters[c.o].name; ctx.fillText(lock ? 'Supera el capítulo anterior' : `${pn} contra ${on2}  ·  ${(G || DB.ARENAS.tp).name}${c.goal ? '  ·  ' + c.goal : ''}`, r.x + 130, r.y + 74);
         if (rk) { ctx.save(); ctx.translate(r.x + r.w - 210, r.y + 44); ctx.rotate(-0.15); U.burst(ctx, 0, 0, 30, 28, 12, 0.25, i); ctx.fillStyle = { S: '#ffb400', A: '#ff6a2a', B: '#3fa0ff', C: '#3fbf5a', D: '#8a8f9a' }[rk]; ctx.fill(); U.ink(ctx, 2.5); U.sfx(ctx, rk, 0, 12, 32, '#ffffff', 'center', false); ctx.restore(); }
         if (lock) U.text(ctx, '🔒', r.x + 100, r.y + 58, 22, '#fff', 'center'); }); ctx.restore();
       if (sg.chapters.length > 4) { const tot = sg.chapters.length, th = 380 * 4 / tot, ty = 104 + (380 - th) * (this.cs || 0) / (tot - 4); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(944, 104, 5, 380); ctx.fillStyle = sg.color; ctx.fillRect(944, ty, 5, th); }   // barra de desplazamiento

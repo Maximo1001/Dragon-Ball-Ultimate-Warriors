@@ -63,7 +63,8 @@ DB.Fighter = class {
   update(dt, world) {
     this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt; if (this.heavyCd > 0) this.heavyCd -= dt; if (this.sparkCd > 0 && !(this.sparkT > 0)) this.sparkCd -= dt; if (this.deflectT > 0) this.deflectT -= dt;
     if (this.sparkT > 0) { this.sparkT -= dt; this.auraT = Math.max(this.auraT, 0.3); this.auraColor = '255,215,80'; if (this.sparkT <= 0) { this.sparkT = 0; this.recalc(); } } if (this.burstCd > 0) this.burstCd -= dt;
-    if (this.chaseWin > 0) this.chaseWin -= dt;
+    if (this.chaseWin > 0) this.chaseWin -= dt; if (this.rushHitT > 0) this.rushHitT -= dt;
+    { const foe = world.player === this ? world.opp : world.player; if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
@@ -211,8 +212,9 @@ DB.Fighter = class {
   /** PERSECUCIÓN (1 VS 1): te teletransportas junto al rival que acabas de mandar lejos y sigues golpeando (10 Ki). */
   chase(world) {
     const t = this.chaseTgt; if (!t || !t.alive || t.ringOut || this.ki < 10) return false;
-    this.ki -= 10; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
-    this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, '¡PERSECUCIÓN!', '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
+    const nC = this.chaseN = (this.chaseN || 0) + 1, cost = [10, 15, 20, 30][Math.min(3, nC - 1)]; if (this.ki < cost) { this.chaseN--; return false; }   // hasta 4 persecuciones por combo, cada una más cara
+    this.ki -= cost; this.rushHitT = 1.1; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
+    this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, (nC > 1 ? `¡PERSECUCIÓN x${nC}!` : '¡PERSECUCIÓN!'), '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
   }
   /** PERSECUCIÓN visible: vuela a toda velocidad hasta el rival (sin teletransporte), dejando estela; al llegar queda listo para seguir el combo. */
   updateRush(dt, world) {
@@ -295,6 +297,8 @@ DB.Fighter = class {
   }
   updateCast(dt, world) {
     const sk = this.currentSkill, tl = sk.timeline;
+    if (world.arena && sk.type === 'projectile' && this.intent.dash && this.dashCd <= 0 && this.character.dash && this.castIdx >= tl.findIndex(e => e.fire) && tl.some(e => e.fire)) {   // CANCELACIÓN Z: tras soltar la bola de Ki, ESQUIVA la corta (15 Ki) para seguir atacando
+      if (this.ki >= 15) { this.ki -= 15; this.toIdle(); this.startDash(); world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡CANCELACIÓN Z!', '#bff0ff', 18); world.effects.shockwave(this.x, this.y - this.z - 50, 50, this.auraColor || '220,235,255'); return; } }
     if (sk.slide && this.stateTime >= sk.slide.from && this.stateTime <= sk.slide.to) this.x += this.facing * sk.slide.speed * dt;      // técnicas que avanzan (patada cometa, torbellino)
     while (this.castIdx + 1 < tl.length && tl[this.castIdx + 1].t <= this.stateTime) {
       const e = tl[++this.castIdx];
@@ -378,7 +382,7 @@ DB.Fighter = class {
   /** Baja a la forma anterior de la cadena (la que lleva a la actual); si no hay, a la base. */
   revertStep(world) { const F = this.character.forms; let prev = null; for (const k in F) if (F[k].next === this.formId || (this.character.finalChoice && this.character.finalChoice.includes(this.formId) && F[k].next && this.character.finalChoice.includes(F[k].next))) { prev = k; break; }
     if (!prev || prev === this.formId) { this.revertForm(world, 'SIN KI: VUELVES A LA FORMA BASE'); return; } this.setForm(prev); world.effects.flash(0.4); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); world.notify('SIN KI: BAJAS A ' + (F[prev].name || '').replace(this.character.name + ' ', ''), this); if (this.state !== 'dying') this.toIdle(); this.ki = Math.max(this.ki, 4); }
-  revertForm(world, msg) { this.setForm('base'); world.effects.flash(0.5); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); if (msg) world.notify(msg, this); if (this.state !== 'dying') this.toIdle(); }
+  revertForm(world, msg) { const F = this.character.forms; this.setForm(F.base ? 'base' : this.character.defaultForm); world.effects.flash(0.5); world.effects.shockwave(this.x, this.y, 120, '200,220,255'); if (msg) world.notify(msg, this); if (this.state !== 'dying') this.toIdle(); }
   tryTransform(world) {
     const next = this.form.next;
     if (!next) {
@@ -448,7 +452,8 @@ DB.Fighter = class {
     if (spike) h = Object.assign({}, h, { damage: h.damage * 1.25, launch: 0, knockdown: true });
     if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 9 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.invuln = Math.max(this.invuln, 0.2); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares: a los 9 golpes en el aire cae y se zafa
     if (A) { this.comboTaken = juggled ? (this.comboTaken || 0) + 1 : 1; this.comboDmg = juggled ? (this.comboDmg || 0) : 0; }
-    const scale = A ? Math.max(0.35, 1 - 0.07 * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos (como en los juegos de lucha)
+    if (A) this.comboTag(h, spike);
+    const vr = A && this.cTags ? Math.min(7, this.cTags.size) : 0, scale = A ? Math.max(0.35 + 0.04 * vr, 1 - 0.07 * (1 - 0.09 * vr) * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos; la VARIEDAD lo suaviza
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
     if (this.immortal && this.hp <= 0) this.hp = 1;   // modo práctica: el muñeco no muere
     if (this.overwhelm && this.hp < this.stats.maxHp * 0.3) this.hp = this.stats.maxHp * 0.3;   // en «aguanta» no se le puede tumbar: hay que resistir
@@ -463,6 +468,18 @@ DB.Fighter = class {
     if (h.knockdown) { this.techRoll = null; this.kdGround = null; this.setState('knockdown'); const F = this.form.anims; this.play(this.z > 4 || this.vz > 0 ? (this.vz > 120 && F.blownUp ? 'blownUp' : F.blown ? 'blown' : 'down') : 'down', true); }
     else { this.hitstun = A ? h.stun * 1.35 + 0.12 : h.stun; this.setState('hurt'); const F = this.form.anims; if (h.bounce && A) { this.bounceFx(); this.play(F.blownUp ? 'blownUp' : 'hurt', true); return true; } this.play(this.z > 12 && !this.flying && F.airHurt ? (this.hurtAlt ^= 1) && F.airHurt2 ? 'airHurt2' : 'airHurt' : (this.hurtAlt ^= 1) && F.hurt2 ? 'hurt2' : 'hurt', true); }   // alterna dos poses de dolor; en el aire, las aéreas   // 1 VS 1: más aturdimiento para poder encadenar combos
     return true;
+  }
+  /** COMBO Z — RUTAS: cada tipo de golpe distinto dentro del mismo combo (cadena, lanzador, impulso, aéreo, meteoro, rebote, golpe fuerte,
+      persecución, Ki, contraataque, agarre) suma VARIEDAD: da Ki al atacante, suaviza el escalado de daño y sube el rango del combo
+      (3 = COMBO Z · 5 = LEGENDARIO · 7 = DEFINITIVO). Repetir lo mismo no suma: premia combos con recorrido. */
+  comboTag(h, spike) {
+    if ((this.comboTaken || 0) <= 1 || !this.cTags) this.cTags = new Set(); const src = h.src || h.src2;
+    let tg = h.counter ? 'contra' : spike ? 'meteoro' : h.bounce ? 'rebote' : h.upper ? 'impulso' : h.launch >= 700 ? 'lanzador' : h.heavy ? 'fuerte' : h.kind === 'ki' ? 'ki' : h.grab ? 'agarre' : this.z > 40 ? 'aereo' : 'cadena';
+    if (src && src.rushHitT > 0) { src.rushHitT = 0; tg = 'persecucion'; }
+    if (this.cTags.has(tg)) return; this.cTags.add(tg); const n = this.cTags.size; if (n < 2 || !src || !src.stats) return;
+    src.ki = Math.min(src.stats.maxKi, src.ki + 3 + n); const w = this.world0; if (!w) return;
+    const R = { 3: ['¡COMBO Z!', '#ffd23c'], 5: ['¡COMBO LEGENDARIO!', '#ff9a3c'], 7: ['¡COMBO DEFINITIVO!', '#ff4a6a'] }[n];
+    if (R) { w.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 48, R[0], R[1], 26); w.effects.flash(0.12, '255,240,200'); if (w.arena) w.arena.punch = Math.max(w.arena.punch || 0, 0.08); DB.Audio.play('heavy'); }
   }
   updateDying() {
     if (!this.anim.done) return;

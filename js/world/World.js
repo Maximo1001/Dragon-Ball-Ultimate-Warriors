@@ -154,7 +154,8 @@ DB.World = class {
       const I = DB.Input; if (I.isKeyPressed('KeyR')) this.practiceReset();
       const D = ['quieto', 'bloquea', 'salta', 'vuela', 'cpu']; for (let k = 0; k < D.length; k++) if (I.isKeyPressed('Digit' + (k + 1))) { P.dummy = D[k]; o.clearIntent(); if (o.flying && D[k] !== 'vuela') { o.flying = false; o.vz = -10; } }
       if (I.isKeyPressed('Digit0')) P.infKi = !P.infKi;
-      const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.reset) this.practiceReset(); } }
+      const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.combos) P.combos = !P.combos; else if (b.reset) this.practiceReset(); } }
+      if (I.isKeyPressed('KeyC')) P.combos = !P.combos;
     }
     else if (v.phase === 'event') this.updateStoryEvent(dtReal);
     else if (v.phase === 'fight') {
@@ -290,7 +291,7 @@ DB.World = class {
     if (DB.ImpactFrame) DB.ImpactFrame.update(this, dt); if (DB.CutIn) DB.CutIn.update(this, dt);
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }   // cámara lenta tras golpes brutales
     this.runTimers(dt);
-    if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); return; }     // congelación breve al impactar (peso del golpe)
+    if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); if (this.player && this.player.bufferInput && !this.inputLock) this.player.bufferInput(); return; }     // congelación breve al impactar (peso del golpe)
     if (this.mode === 'versus') { this.updateVersus(dt); return; }
     this.time += dt;
     if (this.mode === 'arcade') this.updateEncounters(); else if (this.mode === 'survival') this.updateSurvival(dt); else this.updateTraining(dt);
