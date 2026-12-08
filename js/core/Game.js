@@ -78,7 +78,7 @@ DB.Game = {
     // Los errores NO se ocultan: se muestran en pantalla
     const errs = DB.Assets.errors.length; if (errs || this.fatal) {
       ctx.fillStyle = 'rgba(160,0,0,0.85)'; ctx.fillRect(-C.OX, 100, C.VIEW_W, 26); ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${DB.UI.BODY}`; ctx.textAlign = 'left';
-      ctx.fillText(this.fatal ? 'ERROR JS: ' + this.fatal : `ERRORES DE CARGA: ${errs} (ver consola F12)`, 10, 118);
+      ctx.fillText(this.fatal ? 'ERROR JS: ' + this.fatal : `ERRORES DE CARGA: ${errs} (ver consola F12)${DB.ATLAS ? '' : ' · esta es la versión de desarrollo (miles de imágenes sueltas): abre index.html, el juego construido'}`, 10, 118);
     }
     if (C.DEBUG_BOXES && this.world && (this.state === 'playing')) { ctx.fillStyle = '#0f0'; ctx.font = '12px monospace'; ctx.textAlign = 'right'; ctx.fillText(`FPS ${this.fps} · luchadores ${this.world.fighters.length}`, C.UI_W + C.OX - 8, 150); }
   }

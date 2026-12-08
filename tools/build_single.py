@@ -4,7 +4,8 @@
 import re, os, sys, base64, json, io, hashlib
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..'); out = sys.argv[1] if len(sys.argv) > 1 else 'juego.html'
-html = open(os.path.join(ROOT, 'index.html'), encoding='utf8').read()
+SRC = 'dev.html' if os.path.exists(os.path.join(ROOT, 'dev.html')) else 'index.html'   # en el repositorio la versión de desarrollo es dev.html (index.html es el juego ya construido)
+html = open(os.path.join(ROOT, SRC), encoding='utf8').read()
 css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf8').read()
 # tipografías incrustadas (funcionan sin conexión)
 css = re.sub(r"url\('\.\./(assets/fonts/[^']+)'\)", lambda m: "url('data:font/woff2;base64," + base64.b64encode(open(os.path.join(ROOT, m.group(1)), 'rb').read()).decode() + "')", css)

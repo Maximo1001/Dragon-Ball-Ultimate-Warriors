@@ -28,7 +28,7 @@ jobs:
       - name: Construir el juego en un solo archivo
         run: |
           mkdir -p _site
-          python3 tools/build_single.py _site/index.html --atlas-dir _site/atlas
+          python3 tools/build_single.py _site/index.html --atlas-dir _site/atlas   # lee dev.html (la versión de desarrollo)
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
