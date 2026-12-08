@@ -6381,6 +6381,9 @@ DB.Scenes = DB.Scenes || {};
     danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
     banner(ctx, world); quotes(ctx, world); storyEv(ctx, world);
+    { const q = world.player; if (q && q.alive && !world.practice && (q.comboTaken || 0) >= 3 && (q.state === 'hurt' || (q.state === 'knockdown' && !q.hardKD && q.z > 4)) && q.ki >= 30) {   // aviso: te están combeando → puedes escapar
+        const k = 1 + Math.sin(performance.now() / 90) * 0.06, tch = DB.Touch && DB.Touch.visible(); ctx.save(); ctx.translate(W / 2, DB.Config.VIEW_H - 92); ctx.scale(k, k);
+        (DB.UI.sfx || DB.UI.text)(ctx, tch ? '¡ESQUIVA = ESCAPE!  30 KI' : '¡SHIFT = ESCAPE!  30 KI', 0, 0, 24, ['#e8fbff', '#5fc8ff'], 'center'); ctx.restore(); } }
     if (world.arena) world.arena.drawUI(ctx);
     if (v.phase === 'intro' && v.round === 1 && v.t > 2.6) { const touch = DB.Touch && DB.Touch.visible(); slant(ctx, W / 2 - 340, 122, 680, 54, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
       font(ctx, 13, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(touch ? 'Joystick: moverte (en profundidad y en altura al volar)  ·  SALTO dos veces = ¡VOLAR!' : 'W / S: profundidad (volando: altura)  ·  K dos veces = ¡VOLAR!  ·  K otra vez = bajar', W / 2, 144);
