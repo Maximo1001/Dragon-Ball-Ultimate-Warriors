@@ -122,7 +122,7 @@
   ];
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
-    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · 1, 2 O 3 POR EQUIPO', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D: Torneo del Poder (barrera de energía) o Juegos de Cell (¡fuera del ring pierdes!). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 por relevos; dificultad y tiempo a elegir en la selección.' },
+    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · 1, 2 O 3 POR EQUIPO', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 9 escenarios (Torneo del Poder, Juegos de Cell, Namek, Isla Kame, Sala del Tiempo, Órbita, Infierno, Páramo, Torneo de Artes Marciales o aleatorio). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección.' },
     { id: 'vstory', name: 'HISTORIA Z', tag: '6 SAGAS · 19 COMBATES', bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
     { id: 'tour', name: 'TORNEO', tag: 'ARTES MARCIALES · 8 LUCHADORES', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
     { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
@@ -138,7 +138,7 @@
       U.background(ctx, g.t, VSM[this.sel].bg); U.text(ctx, 'COMBATE 1 VS 1 · 3D', W / 2, 74, 44, GOLD, 'center');
       VSM.forEach((m, i) => { const r = this.rect(i), on = i === this.sel, up = on ? 12 : 0, im = DB.Stage.img(BG + m.bg + '.jpg');
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.clip(); if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - 60, r.y - up, r.w + 120, r.h); 
-        const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.1)'); sh.addColorStop(0.6, 'rgba(12,10,14,0.6)'); sh.addColorStop(1, 'rgba(12,10,14,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
+        const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.3)'); sh.addColorStop(0.55, 'rgba(12,10,14,0.7)'); sh.addColorStop(1, 'rgba(12,10,14,0.96)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
         ctx.strokeStyle = on ? '#fff' : '#ff8a1e'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.stroke();
         U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 62, m.name.length > 10 ? 28 : 34, on ? GOLD : '#fff', 'center'); U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 34, 13, '#ffc46a', 'center', true); });
