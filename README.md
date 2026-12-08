@@ -46,7 +46,7 @@ Primeros planos de las definitivas, efectos de explosión y los sprites de los l
 GitHub Pages publica automáticamente (`.github/workflows/pages.yml`) la versión generada con `tools/build_single.py --atlas-dir`: todos los sprites van empaquetados en ~50 hojas (atlas) en lugar de miles de imágenes sueltas, así la página carga rápido y sin errores. Para el artefacto se genera la misma versión con las hojas incrustadas en un solo archivo.
 
 ## Ejecutar en local
-Abre `index.html` con doble clic (es el juego ya construido: sprites en `atlas/`, fondos, voces y fuentes incrustados). Para desarrollar usa `dev.html` sirviendo la carpeta: `python3 -m http.server` y entra en `http://localhost:8000/dev.html`. Tras cambiar código o sprites, reconstruye con `python3 tools/build_single.py index.html --atlas-dir atlas`.
+Abre `index.html` con doble clic (es el juego ya construido: sprites en `atlas/`, fondos y fuentes incrustados). Para desarrollar usa `dev.html` sirviendo la carpeta: `python3 -m http.server` y entra en `http://localhost:8000/dev.html`. Tras cambiar código o sprites, reconstruye con `python3 tools/build_single.py index.html --atlas-dir atlas`.
 
 ## Estructura
 ```
