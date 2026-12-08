@@ -8,6 +8,7 @@ DB.Player = class extends DB.Fighter {
     it.dash = I.wasPressed('dash'); it.charge = I.isDown('charge'); it.guard = I.isDown('guard');
     it.attack = I.wasPressed('attack'); it.skill = I.wasPressed('skill'); it.special = I.wasPressed('special'); it.special2 = I.wasPressed('special2'); it.ultimate = I.wasPressed('ultimate');
     it.jump = I.wasPressed('jump'); it.transform = I.wasPressed('transform'); it.grab = I.wasPressed('grab'); it.heavy = I.wasPressed('heavy');
+    if (this.forceSlot) { it[this.forceSlot] = true; this.forceSlot = null; }   // HISTORIA: un suceso lanza la técnica (p. ej. la Genkidama final)
   }
   update(dt, world) { if (this.alive && !world.inputLock) this.readInput(); else this.clearIntent(); super.update(dt, world); }   // inputLock: fin de ronda (no se puede seguir atacando)
 };

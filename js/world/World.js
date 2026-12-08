@@ -38,7 +38,10 @@ DB.World = class {
     const ci = DB.Characters[this.charId].intro; if (ci) this.player.setForm(ci.to);
     const RU = this.rules || {}; this.opp = this.spawnEnemy(this.oppId, A.cx + 230, lane - 30, null, { ai: 'duelist', boss: false, hpMul: [1.6, 2.05, 2.4][d] * (RU.oHp || 1), dmgMul: [0.6, 0.8, 1.0][d] * (RU.oDmg || 1) });
     const oi = DB.Characters[this.oppId].intro; if (oi) this.opp.setForm(oi.to);
-    if (RU.oForm && this.opp.character.forms[RU.oForm]) this.opp.setForm(RU.oForm); if (RU.pForm && this.player.character.forms[RU.pForm]) this.player.setForm(RU.pForm);   // HISTORIA: cada combate empieza en la forma del momento
+    if (RU.pForms) this.restrictForms(this.player, RU.pForms); if (RU.oForms) this.restrictForms(this.opp, RU.oForms);   // HISTORIA: solo las transformaciones que tenía en ese momento
+    if (RU.oForm && this.opp.character.forms[RU.oForm]) this.opp.setForm(RU.oForm); if (RU.pForm && this.player.character.forms[RU.pForm]) this.player.setForm(RU.pForm);   // y empieza en la forma del momento
+    if (RU.story) { if (!RU.pForms) this.restrictForms(this.player, [this.player.formId]); if (!RU.oForms) this.restrictForms(this.opp, [this.opp.formId]); }   // HISTORIA: sin lista = sin transformaciones (lo canónico)
+    if (RU.events) for (const e of RU.events) e.done = false;
     this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
     if (T && T.save) for (const [f, id] of [[this.player, this.charId], [this.opp, this.oppId]]) { const sv = T.save[id]; if (sv) { if (sv.form && f.character.forms[sv.form]) f.setForm(sv.form); f.hp = Math.min(f.stats.maxHp, sv.hp); f.ki = sv.ki; delete T.save[id]; } }   // vuelve quien salió con un CAMBIO: con lo que tenía
@@ -50,6 +53,38 @@ DB.World = class {
     const keep = w === 0 ? this.player : w === 1 ? this.opp : null, st = keep && { hp: keep.hp, ki: keep.ki, form: keep.formId };
     this.newRound(); this.v.text = '¡RELEVO!';
     if (keep) { const f = w === 0 ? this.player : this.opp; if (st.form && f.character.forms[st.form]) f.setForm(st.form); f.hp = Math.min(f.stats.maxHp, st.hp + f.stats.maxHp * 0.25); f.ki = Math.min(f.stats.maxKi, st.ki + 25); }
+  }
+  /** Deja al luchador solo con las formas de la lista (en ese orden: cada una lleva a la siguiente). Clona el personaje: no toca los datos. */
+  restrictForms(f, list) {
+    const ch = f.base0 || f.character; f.base0 = ch; const ok = list.filter(id => ch.forms[id]); if (!ok.length) return; const forms = {};
+    ok.forEach((id, i) => { forms[id] = Object.assign({}, ch.forms[id], { next: ok[i + 1] || null }); });
+    f.character = Object.assign(Object.create(Object.getPrototypeOf(ch)), ch, { forms, defaultForm: ok[0], finalChoice: [], lockForm: !forms.base || ch.lockForm }); f.finalForm = null;
+    const cur = forms[f.formId] ? f.formId : ok[0]; f.setForm(cur);
+  }
+  /** HISTORIA — SUCESOS: cuando se cumple su condición (vida del jugador/rival por debajo de un umbral, o segundos de combate) el combate se
+      congela, se cuenta lo que pasa en bocadillos y después se aplica: nuevas formas (y transformación forzada), curación, Ki, modo Sparking,
+      técnica lanzada, o cambio de objetivo (aguantar X segundos). */
+  storyTrigger(e) { const p = this.player, o = this.opp, w = e.when || {}; if (!p.alive || !o.alive || p.ringOut || o.ringOut) return false; if (!['idle', 'walk', 'guard', 'hurt', 'jump', 'fly', 'attack', 'charge'].includes(p.state)) return false;
+    return (w.pHp != null && p.hp <= p.stats.maxHp * w.pHp) || (w.oHp != null && o.hp <= o.stats.maxHp * w.oHp) || (w.t != null && this.vsStats && this.vsStats.t >= w.t); }
+  storyApply(e) {
+    const p = this.player, o = this.opp, fx = this.effects, slotOf = (f, k) => k !== 'beam' ? k : ['special', 'special2', 'skill', 'ultimate'].find(s => { const sk = f.skillFor(s); return sk && sk.type === 'beam'; });
+    for (const f of [p, o]) { f.clearIntent(); if (f.state !== 'dying') { f.flying = false; f.toIdle(); } }
+    if (e.pUnlock) this.restrictForms(p, e.pUnlock); if (e.oUnlock) this.restrictForms(o, e.oUnlock);
+    const force = (f, id) => { if (!f.character.forms[id] || f.formId === id) return; if (e.instant) { f.setForm(id); fx.flash(0.5); return; } const keep = f.form.next, cost = f.character.forms[id].cost || 0; f.form.next = id; f.ki += cost; f.tryTransform(this); f.form.next = keep; };
+    if (e.pForm) force(p, e.pForm); if (e.oForm) force(o, e.oForm);
+    if (e.pHeal) p.hp = Math.max(p.hp, p.stats.maxHp * e.pHeal); if (e.oHeal) o.hp = Math.max(o.hp, o.stats.maxHp * e.oHeal);
+    if (e.pKi) p.ki = p.stats.maxKi * e.pKi; if (e.oKi) o.ki = o.stats.maxKi * e.oKi;
+    for (const [f, on] of [[p, e.pSpark], [o, e.oSpark]]) if (on) { f.sparkT = 9; f.sparkCd = 6; f.recalc(); fx.shockwave(f.x, f.y - f.stats.hurtH * 0.5, 220, '255,220,90'); }
+    if (e.pCast) p.forceSlot = slotOf(p, e.pCast); if (e.oCast) o.forceSlot = slotOf(o, e.oCast);
+    if (e.survive) { this.rules.survive = e.survive; this.v.timer = e.survive; this.vTime = e.survive; } if (e.goal) this.rules.goal = e.goal;
+    fx.flash(0.35); this.cameraShake(6); if (this.arena) this.arena.punch = 0.15;
+  }
+  updateStoryEvent(dtReal) {
+    const v = this.v, E = v.ev, L = E.e.lines || [], I = DB.Input, m = I.mouse; E.t += dtReal;
+    for (const f of this.fighters) f.anim.update(dtReal * 0.6);   // todo quieto, solo respiran
+    const line = L[E.i], dur = line ? 1.3 + line[1].length * 0.045 : 0;
+    if (line && E.t > 0.35 && (I.wasPressed('confirm') || I.wasPressed('attack') || m.clicked)) { if (E.t < line[1].length * 0.03) E.t = line[1].length * 0.03 + 0.01; else E.t = dur + 1; }   // tocar: completa el texto o pasa
+    if (!line || E.t > dur) { E.i++; E.t = 0; if (E.i >= L.length) { v.phase = 'fight'; v.ev = null; this.storyApply(E.e); } }
   }
   /** POR EQUIPOS — CAMBIO (T): el guerrero activo sale y entra el siguiente de la reserva cayendo desde arriba; el que sale guarda su vida,
       su Ki y su forma para cuando vuelva. Enfriamiento de 6 s por bando. La IA cambia cuando va muy tocada. */
@@ -103,8 +138,10 @@ DB.World = class {
       if (I.isKeyPressed('Digit0')) P.infKi = !P.infKi;
       const m = I.mouse; if (m.clicked) { const r = this.practiceRects || []; for (const b of r) if (m.x >= b.x && m.x <= b.x + b.w && m.y >= b.y && m.y <= b.y + b.h) { m.clicked = false; if (b.d) { P.dummy = b.d; o.clearIntent(); if (o.flying && b.d !== 'vuela') { o.flying = false; o.vz = -10; } } else if (b.ki) P.infKi = !P.infKi; else if (b.reset) this.practiceReset(); } }
     }
+    else if (v.phase === 'event') this.updateStoryEvent(dtReal);
     else if (v.phase === 'fight') {
       v.timer -= dt; step(); if (v.t > 0.9) v.text = '';
+      if (this.rules && this.rules.events) { const e = this.rules.events.find(x => !x.done && this.storyTrigger(x)); if (e) { e.done = true; for (const b of this.beams) b.on = false; for (const q of this.projectiles) q.on = false; if (this.arena) this.arena.clash = null; v.phase = 'event'; v.ev = { e, i: 0, t: 0 }; return; } }
       const over = !p.alive || !o.alive || p.ringOut || o.ringOut || v.timer <= 0;
       if (over) {
         let w = -1; if (this.rules && this.rules.survive && v.timer <= 0 && p.alive && !p.ringOut) w = 0; else if (p.ringOut) w = 1; else if (o.ringOut) w = 0; else if (!p.alive && !o.alive) w = 1; else if (!o.alive) w = 0; else if (!p.alive) w = 1; else { const a = p.hp / p.stats.maxHp, b = o.hp / o.stats.maxHp; w = a > b + 0.001 ? 0 : b > a + 0.001 ? 1 : -1; }

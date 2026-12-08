@@ -162,6 +162,24 @@
     sfx(ctx, v.text, 0, 0, v.text.length > 8 ? 64 : 86, ko ? ['#ffffff', '#ff8a8a'] : fight ? ['#fffbd8', '#ffb21a'] : ['#ffffff', '#bfe0ff'], 'center', col);
     ctx.restore();
   };
+  /** HISTORIA — SUCESO en mitad del combate: franjas de cine, viñeta de quien habla y bocadillo (o cartela del narrador). */
+  const storyEv = (ctx, world) => {
+    const v = world.v, E = v.ev; if (v.phase !== 'event' || !E) return; const L = E.e.lines || [], line = L[E.i]; const H = DB.Config.VIEW_H, k = Math.min(1, (E.i === 0 ? E.t : 1) * 4);
+    ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); ctx.fillStyle = INK; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 56 * k); ctx.fillRect(-DB.Config.OX, H - 56 * k, DB.Config.VIEW_W, 56 * k); ctx.restore();   // franjas de cine
+    if (!line) return; const who = line[0], txt = line[1], n = Math.min(txt.length, Math.floor(E.t * 34)), isP = who === world.player.character.id, isO = !isP && who === world.opp.character.id;
+    font(ctx, 18, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 520 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
+    const bw = Math.max(260, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48), bh = lines.length * 24 + 30, x0 = who === 'n' ? (W - bw) / 2 : isO ? W - 150 - bw : 150, y0 = H - 78 - bh;
+    if (who === 'n') { slant(ctx, x0, y0, bw, bh, 12, 3); ctx.fillStyle = 'rgba(11,11,16,0.92)'; ctx.fill(); ink(ctx, 3, GOLD); ctx.fillStyle = '#f2eee4'; }   // narrador: cartela
+    else { const ch = DB.Characters[who], fid = isP ? world.player.formId : isO ? world.opp.formId : null;
+      ctx.save(); const px = isO ? W - 140 : 10, py = y0 - 10; slant(ctx, px, py, 130, bh + 20, 12, 3); ctx.fillStyle = PAPER; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = tone(ctx, isP ? 'rgba(47,155,255,0.55)' : isO ? 'rgba(255,59,79,0.55)' : 'rgba(120,120,130,0.5)', 5); ctx.fillRect(px, py, 130, bh + 20);
+      if (ch) { const F = (fid && ch.forms[fid]) || ch.forms[ch.defaultForm], ia = F.anims.idle, st = ia.set || F.spriteSet, fr = DB.Assets.frame(st, ia.frames[0]); if (fr) { const sc = Math.min(4, 170 / DB.Assets.uh(fr)); DB.drawFrame(ctx, st, ia.frames[0], px + 65, py + bh + 20 + DB.Assets.uh(fr) * sc * 0.35, isO ? -1 : 1, { scale: sc }); } }
+      ctx.restore(); slant(ctx, px, py, 130, bh + 20, 12, 3); ink(ctx, 3.5); ctx.restore();
+      ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 10, bh / 2 + 8, 0, 0, 6.283); const tx = isO ? x0 + bw : x0; ctx.moveTo(tx, y0 + bh / 2 - 10); ctx.lineTo(isO ? tx + 30 : tx - 30, y0 + bh / 2 + 6); ctx.lineTo(tx, y0 + bh / 2 + 12);
+      ctx.fillStyle = PAPER; ctx.fill(); ink(ctx, 3.5); ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 6, bh / 2 + 4, 0, 0, 6.283); ctx.fillStyle = PAPER; ctx.fill(); ctx.fillStyle = INK;
+      { const px = isO ? W - 140 : 10, py = y0 - 10, nm = ch ? ch.name : who; manga(ctx, 20); const tw = ctx.measureText(nm).width + 26; slant(ctx, isO ? px + 130 - tw : px, py - 30, tw, 28, 8, 2); ctx.fillStyle = isP ? P1 : isO ? P2 : '#555'; ctx.fill(); ink(ctx, 3); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(nm, (isO ? px + 130 - tw : px) + tw / 2, py - 9); ctx.fillStyle = INK; } }
+    font(ctx, 18, 800, false); ctx.textAlign = 'center'; let left = n; lines.forEach((l, i) => { ctx.fillText(l.slice(0, Math.max(0, left)), x0 + bw / 2, y0 + 30 + i * 24); left -= l.length + 1; });
+    if (n >= txt.length && Math.floor(performance.now() / 300) % 2) { manga(ctx, 16); ctx.fillStyle = GOLD; ctx.textAlign = 'right'; ctx.fillText('▶', x0 + bw - 8, y0 + bh - 4); }
+  };
   /** Bocadillos de manga de la presentación: globo blanco con tinta, cola hacia el personaje y texto que se escribe solo. */
   const quotes = (ctx, world) => {
     const v = world.v, q = v._q; if (!q || v.phase !== 'intro' || v.round !== 1) return; const t = v.t;
@@ -210,11 +228,11 @@
     const v = world.v, p = world.player, o = world.opp;
     danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
-    banner(ctx, world); quotes(ctx, world);
+    banner(ctx, world); quotes(ctx, world); storyEv(ctx, world);
     if (world.arena) world.arena.drawUI(ctx);
     if (v.phase === 'intro' && v.round === 1 && v.t > 2.6) { const touch = DB.Touch && DB.Touch.visible(); slant(ctx, W / 2 - 340, 122, 680, 54, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
       font(ctx, 13, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(touch ? 'Joystick: moverte (en profundidad y en altura al volar)  ·  SALTO dos veces = ¡VOLAR!' : 'W / S: profundidad (volando: altura)  ·  K dos veces = ¡VOLAR!  ·  K otra vez = bajar', W / 2, 144);
       ctx.fillStyle = GOLD; ctx.fillText('H golpe fuerte  ·  W + H impulso  ·  S + H rebote  ·  J J + K lanzador  ·  G agarre', W / 2, 165); }
-    if (!(world.arena && world.arena.clash)) skills(ctx, p);
+    if (!(world.arena && world.arena.clash) && world.v.phase !== 'event') skills(ctx, p);
   };
 })();

@@ -98,6 +98,7 @@ DB.AI = {
         y rematar con la definitiva. Devuelve true si ya ha decidido este fotograma. */
     tactics(e, dt, world, a, d, it, p) {
       const R = [0.12, 0.32, 0.58][d], dx = p.x - e.x, adx = Math.abs(dx), ady = Math.abs(p.y - e.y), near = adx < 150 && ady < 45, free = e.state === 'idle' || e.state === 'walk', clr = () => { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash', 'heavy', 'grab']) it[k] = false; it.mx = it.my = 0; };
+      if (e.forceSlot) { clr(); it[e.forceSlot] = true; e.forceSlot = null; return true; }   // HISTORIA: un suceso le hace lanzar su técnica
       if (a.guardHold > 0) { a.guardHold -= dt; if (free || e.state === 'guard') { clr(); it.guard = true; return true; } }
       // 1) DEFENSA: el jugador empieza un golpe a su alcance
       if (p.state !== 'attack' || p.attackHitDone) a.defSeen = false;

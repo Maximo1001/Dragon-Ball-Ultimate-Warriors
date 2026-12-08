@@ -7,7 +7,7 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 ## Modos
 - **Campaña arcade**: 5 escenarios con oleadas y jefes.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
-- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Modos: **Combate real**, **Historia Z** (6 sagas y 27 combates con escenas, formas del momento y retos), **Torneo de Artes Marciales** (cuadro de 8 en el ring del Tenkaichi Budokai) y **Práctica** con muñeco que no muere.
+- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Modos: **Combate real**, **Historia Z** (6 sagas y 27 combates con escenas, solo las transformaciones canónicas de cada momento y sucesos en pleno combate: Goku despierta el SSJ al morir Krillin, Cell absorbe a 18, la Genkidama final, choques de ondas...), **Torneo de Artes Marciales** (cuadro de 8 en el ring del Tenkaichi Budokai) y **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
 ## Personajes (33 jugables)
