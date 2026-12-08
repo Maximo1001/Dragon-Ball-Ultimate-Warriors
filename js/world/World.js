@@ -123,8 +123,7 @@ DB.World = class {
       this.arena.checkClash();
     };
     if (v.phase === 'intro' && v.round === 1 && !this.practice) {   // PRESENTACIÓN: voz y bocadillo de cada uno
-      if (!v._q && !(this.rules && this.rules.noQuotes)) { const RQ = this.rules || {}; v._q = { p: RQ.qP || DB.quoteFor(this.player.character.id, this.opp.character.id), o: RQ.qO || DB.quoteFor(this.opp.character.id, this.player.character.id) }; if (DB.Voice) { DB.Voice.preload(this.player); DB.Voice.preload(this.opp); } }
-      if (!v._vp && v.t > 0.1) { v._vp = 1; DB.Voice && DB.Voice.play(this.player, 'intro'); } if (!v._vo && v.t > 1.15) { v._vo = 1; DB.Voice && DB.Voice.play(this.opp, 'intro'); } }
+      if (!v._q && !(this.rules && this.rules.noQuotes)) { const RQ = this.rules || {}; v._q = { p: RQ.qP || DB.quoteFor(this.player.character.id, this.opp.character.id), o: RQ.qO || DB.quoteFor(this.opp.character.id, this.player.character.id) }; } }
     if (v.phase === 'intro') { const QL = v.round === 1 && !this.practice && !(this.rules && this.rules.noQuotes) ? 2.6 : 0; v.text = v.t < QL ? '' : v.t < QL + 1.4 ? (this.teams ? `COMBATE ${v.round}` : `ROUND ${v.round}`) : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2 + QL) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
     else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo
       const P = this.practice; step(); v.timer = 99; v.text = '';

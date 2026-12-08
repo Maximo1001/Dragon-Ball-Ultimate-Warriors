@@ -15,7 +15,7 @@ DB.Scenes = DB.Scenes || {};
     /** Lanza un combate de la serie con sus reglas. */
     fight(g, c, extra) {
       g.mode = g.series.kind === 'tour' ? 'tour' : 'vstory'; g.oppId = c.o; g.teams = null;
-      g.vsRules = Object.assign({ stage: c.stage, pForm: c.pForm, oForm: c.oForm, oHp: c.oHp, oDmg: c.oDmg, rounds: c.rounds, survive: c.survive, goal: c.goal, qP: c.qP, qO: c.qO, noQuotes: c.noQuotes, pForms: c.pForms, oForms: c.oForms, story: g.series.kind === 'story', events: c.events && c.events.map(e => Object.assign({}, e)) }, extra || {});
+      g.vsRules = Object.assign({ stage: c.stage, pForm: c.pForm, oForm: c.oForm, oHp: c.oHp, oDmg: c.oDmg, rounds: g.series && g.series.kind === 'story' ? 1 : c.rounds, survive: c.survive, goal: c.goal, qP: c.qP, qO: c.qO, noQuotes: c.noQuotes, pForms: c.pForms, oForms: c.oForms, story: g.series.kind === 'story', events: c.events && c.events.map(e => Object.assign({}, e)) }, extra || {});
       g.startGame(c.p, g.series.loadout || {});
     },
     // ---------------- HISTORIA

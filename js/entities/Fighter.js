@@ -387,7 +387,6 @@ DB.Fighter = class {
     }
     const target = this.character.forms[next], cost = target.cost || 0;
     if (this.ki < cost) { world.notify(`KI INSUFICIENTE (${cost})`, this); return false; }
-    if (this.world0 && this.world0.arena && DB.Voice) DB.Voice.play(this, 'tf');   // grito de transformación (si el personaje lo tiene)
     this.ki -= cost; this.pendingForm = next; this.setState('transform'); const tin = target.anims.transformIn; if (tin) { this.animName = 'transform'; this.anim.play(tin.set || target.spriteSet, tin, true); } else this.play('transform', true); this.invuln = 99; this.tFlashed = false;   // transformIn: la animación vive en la forma de destino (útil cuando hay varias formas finales posibles)
     world.cameraShake(2); DB.Audio.play('transformStart'); return true;
   }

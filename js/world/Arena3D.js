@@ -517,33 +517,43 @@ DB.Arena3D = class {
     const bp = w.beams.find(b => b.on && b.owner === p), bo = w.beams.find(b => b.on && b.owner === o); if (!bp || !bo || bp.dir === bo.dir) return;
     if ((Math.abs(bp.y - bo.y) > 70 && !(bp.ky || bo.ky)) || bp.dir * (bo.x0 - bp.x0) <= 0) return;   /* rayos apuntados el uno al otro: se encuentran aunque estén a distinta profundidad */
     const tp = bp.x0 + bp.dir * bp.len, to = bo.x0 + bo.dir * bo.len; if (bp.dir * (tp - to) < 0) return;
-    const m = (tp + to) / 2; this.clash = { bp, bo, x: m, x0: m, power: 0, t: 0, cpu: 0, presses: 0 }; if (DB.ImpactFrame) DB.ImpactFrame.start(this.w, 'clash', { x: m, y: (bp.y + bo.y) / 2, z: bp.z, stats: { hurtH: 0 } });   // CHOQUE DE RAYOS: impact frame
+    this.startClash(bp, bo, (tp + to) / 2);
+  }
+  /** El rayo b alcanza a t mientras t carga (o ya lanza) su propio rayo de frente: t dispara al instante y empieza el choque.
+      Si t ya tenía su rayo fuera se usa ese (antes se disparaba otro y quedaban dos rayos superpuestos). */
+  forceClash(b, t) {
+    let tb = this.w.beams.find(q => q.on && q.owner === t);
+    if (!tb) { const sk = t.currentSkill, tl = sk.timeline || [], fi = tl.findIndex(e => e.fire); if (fi < 0) return false;
+      t.castIdx = fi - 1; t.stateTime = Math.max(t.stateTime, tl[fi].t); t.updateCast(0, this.w); tb = this.w.beams.find(q => q.on && q.owner === t); if (!tb) return false; }
+    const m = b.x0 + b.dir * Math.max(30, Math.abs(tb.x0 - b.x0) - 60);   // casi en las manos del que llegó tarde: ventaja para quien disparó antes
+    this.startClash(b.owner === this.w.player ? b : tb, b.owner === this.w.player ? tb : b, m); return true;
+  }
+  /** Empieza el pulso en el punto m (acotado entre las dos manos). power ∈ [−1, 1]: + = gana el jugador (el choque avanza hacia el rival).
+      La posición mostrada (shown) persigue a power con suavizado: la barra y los rayos se mueven sin saltos. */
+  startClash(bp, bo, m) {
+    const w = this.w, L = bp.x0, R = bo.x0, cx = (L + R) / 2, half = Math.max(40, Math.abs(R - L) / 2 - 24), sgn = bp.dir > 0 ? 1 : -1;
+    m = cx + Math.max(-half, Math.min(half, m - cx)); const s0 = (m - cx) * sgn / half, p0 = Math.max(-0.55, Math.min(0.55, s0));   // se muestra donde se encontraron y se desliza hacia ±0.55
+    this.clash = { bp, bo, cx, half, sgn, power: p0, vel: 0, shown: s0, x: m, t: 0, presses: 0, flash: 0, seed: Math.random() * 6, pp: 0 };
+    bp.len = Math.max(10, Math.abs(m - bp.x0)); bo.len = Math.max(10, Math.abs(m - bo.x0));
+    if (DB.ImpactFrame) DB.ImpactFrame.start(w, 'clash', { x: m, y: (bp.y + bo.y) / 2, z: bp.z, stats: { hurtH: 0 } });   // CHOQUE DE RAYOS: impact frame
     w.effects.flash(0.5); w.cameraShake(6); DB.Audio.play('bigBoom'); w.v.text = '';
   }
-  /** El rayo b alcanza a t mientras t carga su propio rayo: t dispara al instante y empieza el choque. */
-  forceClash(b, t) {
-    const sk = t.currentSkill, tl = sk.timeline || [], fi = tl.findIndex(e => e.fire); if (fi < 0) return false;
-    t.castIdx = fi - 1; t.stateTime = Math.max(t.stateTime, tl[fi].t); t.updateCast(0, this.w);
-    const tb = this.w.beams.find(q => q.on && q.owner === t); if (!tb) return false;
-    const m = b.x0 + b.dir * Math.max(30, Math.abs(t.x - b.x0) - 70); tb.len = Math.max(10, Math.abs(m - tb.x0)); b.len = Math.max(10, Math.abs(m - b.x0));
-    const [bp, bo] = b.owner === this.w.player ? [b, tb] : [tb, b]; this.clash = { bp, bo, x: m, x0: (bp.x0 + bo.x0) / 2, power: 0, t: 0, cpu: 0, presses: 0 }; if (DB.ImpactFrame) DB.ImpactFrame.start(this.w, 'clash', { x: m, y: (bp.y + bo.y) / 2, z: bp.z, stats: { hurtH: 0 } });
-    this.clash.power = Math.max(-0.6, Math.min(0.6, (m - this.clash.x0) / (Math.abs(bo.x0 - bp.x0) / 2 * 0.9) * (bp.dir > 0 ? 1 : -1)));   // empieza donde se encontraron (ventaja para quien disparó antes)
-    this.w.effects.flash(0.5); this.w.cameraShake(6); DB.Audio.play('bigBoom'); return true;
-  }
-  /** Actualiza el pulso. Devuelve true mientras dure (el combate normal se congela). */
+  /** Actualiza el pulso. Devuelve true mientras dure (el combate normal se congela).
+      Cada pulsación da un impulso (no un salto): el empuje se frena solo, así el punto de choque se desliza. La CPU empuja de forma
+      continua a un ritmo humano que sube y baja. */
   updateClash(dt) {
     const c = this.clash; if (!c) return false; const w = this.w, p = w.player, o = w.opp, I = DB.Input, d = w.diff == null ? 1 : w.diff; c.t += dt;
     let mine = 0; for (const a of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump']) if (I.wasPressed(a)) mine++;
-    if (mine) { c.presses++; c.flash = 0.08; }
-    c.cpu += dt * [4.6, 6.0, 7.6][d] * (0.8 + 0.4 * Math.random());   // la CPU machaca a un ritmo humano según la dificultad
-    let cpuP = 0; while (c.cpu >= 1) { c.cpu -= 1; cpuP++; }
-    const kiBias = (p.ki - o.ki) / 4000;   // un poco de ventaja para quien tenga más Ki
-    c.power = Math.max(-1, Math.min(1, c.power + (Math.min(1, mine) - cpuP) * 0.07 + kiBias * dt));
-    const L = c.bp.x0, R = c.bo.x0; c.x = c.x0 + c.power * (c.bp.dir > 0 ? 1 : -1) * Math.abs(R - L) / 2 * 0.9;
+    const go = c.t > 0.45;   // medio segundo de impacto antes de empezar a empujar
+    if (mine && go) { c.presses++; c.flash = 0.12; c.vel += 0.36; c.pp = 1; }
+    if (go) { const rate = [4.6, 6.0, 7.6][d] * (0.85 + 0.3 * Math.sin(c.t * 1.9 + c.seed)); c.vel -= rate * 0.36 * dt; c.vel += (p.ki - o.ki) / 4000 * dt * 5; }
+    c.vel *= Math.exp(-5 * dt); c.power = Math.max(-1, Math.min(1, c.power + c.vel * dt));
+    c.shown += (c.power - c.shown) * Math.min(1, dt * 10); c.pp = Math.max(0, c.pp - dt * 4);
+    c.x = c.cx + c.shown * c.sgn * c.half;
     c.bp.len = Math.max(10, Math.abs(c.x - c.bp.x0)); c.bo.len = Math.max(10, Math.abs(c.x - c.bo.x0));
-    for (const f of [p, o]) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash) c.flash -= dt;
-    if (Math.floor(c.t * 10) !== Math.floor((c.t - dt) * 10)) { w.effects.shockwave(c.x, (p.y + o.y) / 2, 40 + Math.random() * 30, '255,255,255'); w.cameraShake(1.5); }
-    if (c.power >= 1 || c.power <= -1 || c.t > 8) this.resolveClash(c.power > 0.08 ? 0 : c.power < -0.08 ? 1 : -1);
+    for (const f of [p, o]) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash > 0) c.flash -= dt;
+    if (Math.floor(c.t * 8) !== Math.floor((c.t - dt) * 8)) { w.effects.shockwave(c.x, (p.y + o.y) / 2, 36 + Math.random() * 30, '255,255,255'); w.cameraShake(1.2 + Math.abs(c.vel) * 2); }
+    if ((Math.abs(c.power) >= 1 && Math.abs(c.shown) > 0.96) || c.t > 9) this.resolveClash(c.shown > 0.08 ? 0 : c.shown < -0.08 ? 1 : -1);
     return true;
   }
   resolveClash(win) {
@@ -565,20 +575,33 @@ DB.Arena3D = class {
     for (let i = 0; i < 6; i++) { let a = Math.random() * 6.283, x = sx, yy = sy; ctx.beginPath(); ctx.moveTo(x, yy); for (let j = 0; j < 4; j++) { a += (Math.random() - 0.5) * 1.2; x += Math.cos(a) * r * 0.5; yy += Math.sin(a) * r * 0.5; ctx.lineTo(x, yy); } ctx.stroke(); }
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx, sy, r * 0.55, 0, 6.283); ctx.fill(); ctx.restore();
   }
-  /** Interfaz del choque (en pantalla): barra de pulso y la orden de machacar. */
+  /** Interfaz del choque (en pantalla), estilo manga: viñeta inclinada con los dos colores de Ki empujándose y el punto de choque en medio. */
   drawUI(ctx) {
     const U = DB.UI, C = DB.Config, W = C.VIEW_W, w = this.w;
-    if (w.vClashText && (w.vClashText.t -= 1 / 60) > 0) U.text(ctx, w.vClashText.text, W / 2, 200, 46, ['#fff7b0', '#ff9a14'], 'center');
+    if (w.vClashText && !this.clash) { if (w.vClashText.t > 0) { w.vClashText.t -= 1 / 60; const k = Math.min(1, (1.4 - w.vClashText.t) * 6); ctx.save(); ctx.translate(W / 2, 200); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k); (U.sfx || U.text)(ctx, w.vClashText.text, 0, 0, 46, ['#fff7b0', '#ff9a14'], 'center'); ctx.restore(); } }
     const c = this.clash; if (!c) return;
-    const oy = w.practice ? 70 : 0, bw = 460, bx = (W - bw) / 2, by = 150 + oy, mid = bx + bw / 2 + c.power * bw / 2;
-    U.text(ctx, '¡CHOQUE DE ENERGÍA!', W / 2, 128 + oy, 34, ['#ffffff', '#8fd0ff'], 'center');
-    ctx.fillStyle = 'rgba(0,0,20,0.7)'; ctx.fillRect(bx - 4, by - 4, bw + 8, 26);
-    const gl = ctx.createLinearGradient(bx, 0, mid, 0); gl.addColorStop(0, '#2a8cf0'); gl.addColorStop(1, '#bff0ff'); ctx.fillStyle = gl; ctx.fillRect(bx, by, mid - bx, 18);
-    const gr = ctx.createLinearGradient(mid, 0, bx + bw, 0); gr.addColorStop(0, '#ffd0c0'); gr.addColorStop(1, '#e0301a'); ctx.fillStyle = gr; ctx.fillRect(mid, by, bx + bw - mid, 18);
-    ctx.fillStyle = '#fff'; ctx.fillRect(mid - 3, by - 6, 6, 30); ctx.strokeStyle = '#3fa9ff'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, bw, 18);
-    const blink = Math.floor(c.t * 8) % 2 === 0, touch = DB.Touch && DB.Touch.visible();
-    U.text(ctx, touch ? '¡MACHACA EL BOTÓN J!' : '¡MACHACA  J !', W / 2, by + 62, blink ? 34 : 31, blink ? ['#ffffff', '#ff7a14'] : ['#fff2a0', '#ffb81c'], 'center');
-    U.plain(ctx, w.player.name, bx, by + 40, 13, '#bff0ff', 'left', true); U.plain(ctx, w.opp.name, bx + bw, by + 40, 13, '#ffb0a0', 'right', true);
+    const oy = w.practice ? 70 : 0, bw = 540, bh = 30, bx = (W - bw) / 2, by = 150 + oy, mid = bx + bw / 2 + c.shown * (bw / 2 - 14), t = c.t, ink = U.ink || ((cx) => { cx.strokeStyle = '#000'; cx.lineWidth = 3; cx.stroke(); });
+    const cp = c.bp.pieces && c.bp.pieces.proc ? c.bp.pieces.proc.c : '90,170,255', co = c.bo.pieces && c.bo.pieces.proc ? c.bo.pieces.proc.c : '255,90,70';
+    const intro = Math.min(1, t * 5); ctx.save(); ctx.globalAlpha = intro;
+    const sfx = U.sfx || ((cx, s, x, y, z, f, al) => U.text(cx, s, x, y, z, f, al));
+    ctx.save(); ctx.translate(W / 2, 124 + oy); const sc = 1 + Math.sin(t * 9) * 0.03; ctx.scale(sc, sc); sfx(ctx, '¡CHOQUE DE ENERGÍA!', 0, 0, 36, ['#ffffff', '#ffd23c'], 'center'); ctx.restore();
+    const path = () => U.slant ? U.slant(ctx, bx, by, bw, bh, 14, 4) : (ctx.beginPath(), ctx.rect(bx, by, bw, bh));
+    path(); ctx.fillStyle = '#0b0b10'; ctx.fill(); ctx.save(); path(); ctx.clip();
+    let g = ctx.createLinearGradient(bx, 0, mid, 0); g.addColorStop(0, `rgba(${cp},0.9)`); g.addColorStop(0.75, `rgba(${cp},1)`); g.addColorStop(1, '#ffffff'); ctx.fillStyle = g; ctx.fillRect(bx, by, mid - bx, bh);
+    g = ctx.createLinearGradient(mid, 0, bx + bw, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(0.25, `rgba(${co},1)`); g.addColorStop(1, `rgba(${co},0.9)`); ctx.fillStyle = g; ctx.fillRect(mid, by, bx + bw - mid, bh);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.fillRect(bx, by + 3, bw, 5);   // brillo superior
+    ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 7; i++) { const k = ((t * 1.6 + i / 7) % 1), xl = mid - k * (mid - bx), xr = mid + k * (bx + bw - mid);   // flujo de energía hacia el choque
+      ctx.fillStyle = `rgba(255,255,255,${0.22 * (1 - k)})`; ctx.fillRect(xl - 10, by + 4, 10, bh - 8); ctx.fillRect(xr, by + 4, 10, bh - 8); }
+    ctx.restore(); path(); ink(ctx, 3.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(bx + bw / 2 - 1, by + bh + 3, 2, 6);   // marca del centro
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const r = 22 + Math.sin(t * 30) * 3 + c.pp * 8, gl = ctx.createRadialGradient(mid, by + bh / 2, 1, mid, by + bh / 2, r * 2);
+    gl.addColorStop(0, 'rgba(255,255,255,1)'); gl.addColorStop(0.35, 'rgba(255,240,170,0.8)'); gl.addColorStop(1, 'rgba(255,170,60,0)'); ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(mid, by + bh / 2, r * 2, 0, 6.283); ctx.fill(); ctx.restore();
+    if (U.burst) { U.burst(ctx, mid, by + bh / 2, 15 + c.pp * 5, 19 + c.pp * 6, 9, 0.45, Math.floor(t * 12)); ctx.fillStyle = '#ffffff'; ctx.fill(); ink(ctx, 2.5, false); }
+    const tag = (x, name, col, al) => { ctx.font = 'italic 800 15px "Saira Condensed", Arial, sans-serif'; const tw = ctx.measureText(name).width + 22, x0 = al ? x - tw : x; U.slant ? U.slant(ctx, x0, by + bh + 8, tw, 22, 7, 3) : ctx.rect(x0, by + bh + 8, tw, 22); ctx.fillStyle = col; ctx.fill(); ink(ctx, 2.5); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(name, x0 + tw / 2, by + bh + 25); };
+    tag(bx, w.player.name, '#2f9bff', false); tag(bx + bw, w.opp.name, '#ff3b4f', true);
+    const touch = DB.Touch && DB.Touch.visible(), pz = 1 + (c.flash > 0 ? c.flash * 1.6 : 0) + Math.sin(t * 14) * 0.025;
+    ctx.save(); ctx.translate(W / 2, by + 74); ctx.scale(pz, pz); sfx(ctx, t < 0.45 ? '¡PREPÁRATE!' : touch ? '¡MACHACA EL BOTÓN J!' : '¡MACHACA  J !', 0, 0, 30, ['#ffffff', '#ff8a1c'], 'center'); ctx.restore();
+    ctx.restore();
   }
 };
 

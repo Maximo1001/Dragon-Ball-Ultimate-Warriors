@@ -66,12 +66,7 @@ bg = {}
 for f in sorted(os.listdir(os.path.join(ROOT, 'assets', 'backgrounds'))):   # fondos: 1024x576 a calidad 78 (la pantalla del juego es 960x540)
     if f.startswith('px_'): bg['assets/backgrounds/' + f] = 'data:image/png;base64,' + base64.b64encode(open(os.path.join(ROOT, 'assets', 'backgrounds', f), 'rb').read()).decode(); continue   # pixel art (escenarios 1 VS 1): tal cual, sin reescalar
     im = Image.open(os.path.join(ROOT, 'assets', 'backgrounds', f)).convert('RGB').resize((1024, 576), Image.LANCZOS); o = io.BytesIO(); im.save(o, 'JPEG', quality=78, optimize=True); bg['assets/backgrounds/' + f] = 'data:image/jpeg;base64,' + base64.b64encode(o.getvalue()).decode()
-snd = {}
-vd = os.path.join(ROOT, 'assets', 'voice')
-if os.path.isdir(vd):
-    for f in sorted(os.listdir(vd)):   # voces (clips cortos .m4a)
-        if f.endswith('.m4a'): snd[f[:-4]] = 'data:audio/mp4;base64,' + base64.b64encode(open(os.path.join(vd, f), 'rb').read()).decode()
-blob = '<script>window.DB=window.DB||{};DB.ATLAS=' + json.dumps(atlas, separators=(',', ':')) + ';DB.EMBEDDED_BG=' + json.dumps(bg, separators=(',', ':')) + ';DB.EMBEDDED_SND=' + json.dumps(snd, separators=(',', ':')) + ';</script>'
+blob = '<script>window.DB=window.DB||{};DB.ATLAS=' + json.dumps(atlas, separators=(',', ':')) + ';DB.EMBEDDED_BG=' + json.dumps(bg, separators=(',', ':')) + ';</script>'
 def inline(m):
     src = m.group(1); code = open(os.path.join(ROOT, src), encoding='utf8').read().replace('</script', '<\\/script')
     return '<script>' + code + '</script>'

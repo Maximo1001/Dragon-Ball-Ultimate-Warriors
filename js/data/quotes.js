@@ -62,7 +62,3 @@ DB.quoteFor = function (a, b) {
   const r = DB.RIVALRY[a + '>' + b]; if (r) return r;
   const L = DB.QUOTES[a]; if (!L || !L.length) return '¡Prepárate!'; return L[Math.floor(Math.random() * L.length)];
 };
-/** VOCES de «Z Legends 3» (del fangame): presentación, definitiva y transformación por personaje / forma. */
-DB.VOICE_IDS = { goku: 'goku', 'goku.ssj1': 'gokussj', 'goku.ssj3': 'gokussj', 'goku.blue': 'gokublue', 'goku.ui': 'gokuui', vegeta: 'vegeta', 'vegeta.ssj': 'vegetassj', 'vegeta.ue': 'vegetaego', 'vegeta.blue': 'vegetassj', 'broly.lssj': 'brolyz', piccolo: 'piccolo', cell: 'cell', freezer: 'freezer',
-  bardock: 'bardock', 'bardock.ssj': 'bardockssj', nappa: 'nappa', tien: 'tien', trunks: 'miraitrunks', gohanf: 'miraigohan', gohan2: 'gohanssj2', gohan: 'gohanbeast', a17: 'a17', a18: 'a18', baby: 'baby', bills: 'beerus',
-  gokublack: 'black', zamasu: 'zamasu', hit: 'hit', jiren: 'jiren', kefla: 'kefla', moro: 'moro', kidbuu: 'kidbuu', broly: 'brolyz', brolys: 'brolydbs', gogeta: 'gogetablue', gogeta4: 'gogetassj4', vegito: 'vegettoblue', janemba: 'janemba', ginyu: 'ginyu' };

@@ -66,4 +66,4 @@ docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
 - Efectos de **pixelfx** (patch-gg/pixelfx, MIT, © 2026 Patch y Hugo Duprez) y el dragón dorado del Puño del Dragón de **Jeff-FX-forge** (jeffstudio-dev/Jeff-FX-forge, MIT, © 2026 Jeff Studio).
 
 ### Créditos añadidos
-- Fondos de los escenarios Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, voces de presentación / definitiva / transformación, sprites de Piccolo y vídeo de la definitiva de Broly (Super): **Dragon Ball Z Legends 3** (fangame), tomados del proyecto de javier132006 (`assets/zl3/s`, `assets/zl3/a`).
+- Fondos de los escenarios Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, sprites de Piccolo y vídeo de la definitiva de Broly (Super): **Dragon Ball Z Legends 3** (fangame), tomados del proyecto de javier132006 (`assets/zl3/s`, `assets/zl3/a`).
