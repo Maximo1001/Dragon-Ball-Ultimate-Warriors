@@ -107,22 +107,23 @@ DB.Fighter = class {
       case 'hurt': if (world.arena && this.intent.guard && this.intent.charge && this.burst(world)) break; if (world.arena && this.escapeBlink(world)) break;
         if (this.z > 12 && !this.flying && (this.animName === 'hurt' || this.animName === 'hurt2') && this.form.anims.airHurt) this.play('airHurt', true);   // golpeado en el aire: pose aérea, no la de pie
         if (this.stateTime >= this.hitstun && this.hardHit) { this.hardHit = false; this.invuln = Math.max(this.invuln, 0.5); }   // tras encajar una técnica: un instante intocable
-        if (this.stateTime >= this.hitstun) { if (this.z > 12 && !this.flying && this.alive) { this.setState('jump'); this.airAttacked = true; this.play(this.form.anims.fall ? 'fall' : 'jump', true); } else this.toIdle(); } break;   // se recupera en el aire: cae en pose de caída
+        if (this.stateTime >= this.hitstun) { if (this.z > 12 && !this.flying && this.alive) { if (world.arena) this.invuln = Math.max(this.invuln, 0.15); this.setState('jump'); this.airAttacked = true; this.play(this.form.anims.fall ? 'fall' : 'jump', true); } else this.toIdle(); } break;   // se recupera en el aire: cae en pose de caída
 
       case 'knockdown': {
         // LEVANTARSE RÁPIDO (ukemi): ya en el suelo, SALTO o ESQUIVA entre 0,18 y 0,8 s te pone en pie al momento, con un instante de invulnerabilidad.
         // La CPU lo intenta según la dificultad (fácil 10 %, normal 30 %, difícil 55 %), decidido una vez por derribo.
         { const air = this.z > 4 || this.vz > 0, A = this.form.anims;   // EN EL AIRE: sale despedido de lado/hacia arriba; al TOCAR SUELO se queda tumbado
           if (this.wallPose > 0) { this.wallPose -= dt; break; }   // un instante pegado a la barrera
+          if (air && world.arena && !this.hardKD && this.alive && this.escapeBlink(world)) break;   // escapar mientras sale despedido
           if (air) { const want = this.vz > 120 && A.blownUp ? 'blownUp' : A.blown ? 'blown' : 'down'; if (this.animName !== want) this.play(want, true); this.kdGround = null; break; }
           if (this.bounceLand && this.alive) { this.bounceLand = false; this.bouncedCombo = true; this.setState('hurt'); this.hitstun = 0.95; this.z = 1; this.vz = 560; this.kbx *= 0.3; this.bounceFx(); this.play(A.blownUp ? 'blownUp' : 'hurt', true); break; }   // METEORO → REBOTA contra el suelo: se puede seguir el combo (una vez por combo)
           if (this.kdGround == null) { this.kdGround = this.stateTime; if (this.animName !== 'down') this.play('down', true); if (this.stateTime > 0.05) { world.effects.ground('landDust', this.x, this.y, 1, 0.7); world.effects.ground('landDust', this.x, this.y, -1, 0.7); } } }
         const gT = this.stateTime - this.kdGround;   // tiempo ya tumbado en el suelo
         if (this.techRoll == null) this.techRoll = this.team === 'player' ? 0 : (this.ai && this.alive && Math.random() < [0.1, 0.3, 0.55][DB.Settings.difficulty | 0] ? 0.25 + Math.random() * 0.4 : -1);
         const wants = this.team === 'player' ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && gT >= this.techRoll;
-        if (this.alive && gT >= 0.12 && gT <= 0.7 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, this.hardKD || !world.arena ? 0.45 : 0.2); this.hardKD = false; this.toIdle();
+        if (this.alive && gT >= 0.12 && gT <= 0.7 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.45); this.hardKD = false; this.toIdle();
           world.effects.ground('jumpDust', this.x, this.y, 1, 0.9); world.effects.ground('jumpDust', this.x, this.y, -1, 0.9); world.effects.popup(this.x, this.y - this.stats.hurtH - 20, '¡EN PIE!', '#9fe6ff', 20); DB.Audio.play('swing'); break; }
-        if (gT >= (world.arena && !this.hardKD ? 0.6 : 0.8)) { this.techRoll = null; this.kdGround = null; this.invuln = Math.max(this.invuln, this.hardKD || !world.arena ? 0.6 : 0.1); this.hardKD = false; this.toIdle(); } break; }
+        if (gT >= (world.arena ? 0.65 : 0.8)) { this.techRoll = null; this.kdGround = null; this.invuln = Math.max(this.invuln, world.arena ? 0.5 : 0.6); this.hardKD = false; this.toIdle(); } break; }   // 1 VS 1: 0,65 s en el suelo y 0,5 s intocable al levantarse (como en Ultimate Survivor): nada de bucles sobre el que se levanta
       case 'dying': this.updateDying(world); break;
     }
     if (this.world0 && this.world0.arena && (this.state === 'dash' || this.state === 'rush' || this.state === 'runAttack')) { this.dashTrailT = (this.dashTrailT || 0) - dt; if (this.dashTrailT <= 0) { this.dashTrailT = 0.03; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.16 }); } }   // estela al esquivar / embestir
@@ -219,7 +220,7 @@ DB.Fighter = class {
   }
   chase(world) {
     const t = this.chaseTgt; if (!t || !t.alive || t.ringOut || t.hardKD) return false;
-    const nC = this.chaseN = (this.chaseN || 0) + 1, cost = [5, 5, 8, 12, 16, 20][Math.min(5, nC - 1)]; if (nC > 6 || this.ki < cost) { this.chaseN--; return false; }   // hasta 6 persecuciones por combo, cada una algo más cara
+    const nC = this.chaseN = (this.chaseN || 0) + 1, cost = 5; if (this.ki < cost) { this.chaseN--; return false; }   // 5 Ki, como el dash de persecución de Ultimate Survivor: lo limita el tope de golpes en el aire
     this.ki -= cost; this.rushHitT = 1.1; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
     this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, (nC > 1 ? `¡PERSECUCIÓN x${nC}!` : '¡PERSECUCIÓN!'), '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
   }
@@ -258,8 +259,9 @@ DB.Fighter = class {
   /** 1 VS 1: la tecla de TELETRANSPORTE también sirve de ESCAPATORIA mientras te están pegando (en el aire o en el suelo):
       te saca del combo y apareces a la espalda del rival, pero cuesta un 50 % más de Ki. */
   escapeBlink(world) {
-    const it = this.intent; for (const slot of ['skill', 'special', 'special2', 'ultimate']) { if (!it[slot]) continue; const sk = this.skillFor(slot); if (!sk || sk.type !== 'blink') continue;
-      const cost = Math.round(sk.cost * 1.5 * (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1)); if (this.ki < cost) { world.notify('KI INSUFICIENTE', this); return false; }
+    const it = this.intent; for (const slot of ['dash', 'skill', 'special', 'special2', 'ultimate']) { if (!it[slot]) continue; const sk = slot === 'dash' ? { cost: 20 } : this.skillFor(slot); if (!sk || (slot !== 'dash' && sk.type !== 'blink')) continue;   // ESCAPE: ESQUIVA (30 Ki, como en Ultimate Survivor) o su técnica de teletransporte
+      if (slot === 'dash' && !(this.comboTaken >= 2)) continue;
+      const cost = Math.round(sk.cost * 1.5 * (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1)); if (this.ki < cost) { if (slot !== 'dash') world.notify('KI INSUFICIENTE', this); return false; }
       const foe = world.player === this ? world.opp : world.player; if (!foe) return false; this.ki -= cost; this.hitstun = 0; this.kbx = 0; this.blownT = 0; this.comboTaken = 0;
       const side = foe.x >= this.x ? 1 : -1, ox = this.x, tc = this.auraColor || '220,235,255'; this.ghosts.push({ x: ox, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.25 }); world.effects.teleport(ox, this.y - this.z, tc);
       this.x = foe.x + side * 90; this.y = foe.y; this.facing = -side; world.arena.constrain(this); this.invuln = 0.35; this.toIdle(); world.effects.teleport(this.x, this.y - this.z, tc); DB.Audio.play('teleport');
@@ -485,7 +487,7 @@ DB.Fighter = class {
     const A = this.world0 && this.world0.arena, juggled = this.state === 'hurt' || this.state === 'knockdown' || (this.z > 10 && !this.flying);
     const spike = A && h.heavy && this.z > 50 && !(this.state === 'knockdown' && this.hardKD);   // METEORO: golpe fuerte a un rival en el aire = lo estrella contra el suelo (+25 %)
     if (spike) h = Object.assign({}, h, { damage: h.damage * 1.25, launch: 0, knockdown: true });
-    if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 14 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.invuln = Math.max(this.invuln, 0.2); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares: a los 14 golpes en el aire cae y se zafa
+    if (A) { this.airHits = this.z > 10 && juggled ? (this.airHits || 0) + 1 : 0; if (this.airHits >= 6 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 0 }); this.airHits = 0; this.jugInv = true; this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 18); } }   // tope de malabares (como JUG_MAX = 6 del 1 VS 1 de Ultimate Survivor): al 6.º golpe seguido en el aire cae intocable
     if (A) { this.comboTaken = juggled ? (this.comboTaken || 0) + 1 : 1; this.comboDmg = juggled ? (this.comboDmg || 0) : 0; }
     if (A && this.comboTaken >= 24 && !h.knockdown) { h = Object.assign({}, h, { knockdown: true, launch: 300, hard: true }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡SE ZAFA!', '#9fe6ff', 20); }   // tope de combo: al golpe 24 se libera
     if (A) this.comboTag(h, spike);
@@ -502,6 +504,7 @@ DB.Fighter = class {
     const arm = (PS.armor || 0) + (PS.dmgLow && PS.dmgLow.armor && this.hp / this.stats.maxHp < PS.dmgLow.hp ? PS.dmgLow.armor : 0);
     if (arm && !h.knockdown && !h.launch && h.damage < arm && this.state !== 'hurt') { this.kbx = h.dir * h.knockback * 0.25; this.facing = this.facing; return true; }   // PASIVA: superarmadura (recibe el daño pero no se inmuta)
     if (A) { const hard = !!(h.hard || spike); if (h.knockdown) this.hardKD = hard; else if (hard) this.hardHit = true; }   // REMATE: técnica, meteoro, agarre → al levantarse, un instante invulnerable
+    if (this.jugInv) { this.jugInv = false; this.invuln = Math.max(this.invuln, 0.9); }
     if (h.knockdown) { this.techRoll = null; this.kdGround = null; this.setState('knockdown'); const F = this.form.anims; this.play(this.z > 4 || this.vz > 0 ? (this.vz > 120 && F.blownUp ? 'blownUp' : F.blown ? 'blown' : 'down') : 'down', true); }
     else { this.hitstun = A ? (h.stun * 1.35 + 0.12) * Math.max(0.6, 1 - 0.02 * Math.max(0, (this.comboTaken || 0) - 8)) : h.stun; this.setState('hurt'); const F = this.form.anims; if (h.bounce && A) { this.bounceFx(); this.play(F.blownUp ? 'blownUp' : 'hurt', true); return true; } this.play(this.z > 12 && !this.flying && F.airHurt ? (this.hurtAlt ^= 1) && F.airHurt2 ? 'airHurt2' : 'airHurt' : (this.hurtAlt ^= 1) && F.hurt2 ? 'hurt2' : 'hurt', true); }   // alterna dos poses de dolor; en el aire, las aéreas   // 1 VS 1: más aturdimiento para poder encadenar combos
     return true;

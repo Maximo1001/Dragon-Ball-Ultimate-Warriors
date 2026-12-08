@@ -112,8 +112,8 @@ DB.AI = {
       if (near && free && p.state === 'attack' && p.attackHitDone && p.stateTime > 0.12 && !a.punSeen) { a.punSeen = true; if (Math.random() < R * 1.2) { clr(); e.facing = dx >= 0 ? 1 : -1; it.attack = true; a.comboLeft = e.character.attacks.length - 1; a.cooldown = 0.6; return true; } }
       if (p.state !== 'attack') a.punSeen = false;
       // 3) ESCAPE: combo largo encima → teletransporte de escape
-      if (e.state === 'hurt' && (e.comboTaken || 0) >= [8, 5, 3][d] && !a.escTried) { a.escTried = true; if (Math.random() < R) { const sl = ['skill', 'special', 'special2', 'ultimate'].find(x => { const sk = e.skillFor(x); return sk && sk.type === 'blink'; }); if (sl) { clr(); it[sl] = true; return true; } } }
-      if (e.state !== 'hurt') a.escTried = false;
+      if ((e.state === 'hurt' || (e.state === 'knockdown' && !e.hardKD && e.z > 4)) && (e.comboTaken || 0) >= [8, 5, 3][d] && !a.escTried) { a.escTried = true; if (Math.random() < R) { const sl = ['skill', 'special', 'special2', 'ultimate'].find(x => { const sk = e.skillFor(x); return sk && sk.type === 'blink'; }); clr(); it[sl || 'dash'] = true; return true; } }
+      if (e.state !== 'hurt' && e.state !== 'knockdown') a.escTried = false;
       // 4) PERSECUCIÓN tras mandarlo lejos o arriba
       if (e.chaseWin > 0 && e.ki >= 10 && !a.chaseTried) { a.chaseTried = true; if (Math.random() < R * 1.4) { clr(); it.dash = true; return true; } }
       if (!(e.chaseWin > 0)) a.chaseTried = false;
