@@ -55,6 +55,7 @@ DB.AI = {
   duelist: {
     /** En el DUELO 3D la IA juega limpio: tiempo de reacción humano, pausas entre ataques, esquiva lateral de rayos y responde a los rayos con otro rayo (choque). */
     think(e, dt, world) {
+      if (e.storyHold && !e.forceSlot) { for (const k in e.intent) if (typeof e.intent[k] === 'boolean') e.intent[k] = false; e.intent.alt = null; if (e.intent.dx != null) e.intent.dx = 0; if (e.intent.dy != null) e.intent.dy = 0; return; }   // HISTORIA: suceso final en marcha (queda a merced del golpe)
       if (world.arena) {
         if (e.ai.wantFly > 0 && e.state === 'jump') { e.ai.wantFly -= dt; if (e.ai.wantFly <= 0.15) { e.ai.wantFly = 0; e.startFly(world); return; } }
         const a = e.ai, d = world.diff == null ? 1 : world.diff, it = e.intent, p = world.player; a.rt = (a.rt || 0) - dt; a.acc = (a.acc || 0) + dt;   // acc: tiempo acumulado entre decisiones (los temporizadores no se ralentizan) a.beamSeen = a.beamSeen || null;

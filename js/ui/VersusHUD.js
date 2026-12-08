@@ -168,7 +168,7 @@
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); ctx.fillStyle = INK; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 56 * k); ctx.fillRect(-DB.Config.OX, H - 56 * k, DB.Config.VIEW_W, 56 * k); ctx.restore();   // franjas de cine
     if (!line) return; const who = line[0], txt = line[1], n = Math.min(txt.length, Math.floor(E.t * 34)), isP = who === world.player.character.id, isO = !isP && who === world.opp.character.id;
     font(ctx, 18, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 520 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
-    const bw = Math.max(260, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48), bh = lines.length * 24 + 30, x0 = who === 'n' ? (W - bw) / 2 : isO ? W - 150 - bw : 150, y0 = H - 78 - bh;
+    const bw = Math.max(260, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48), bh = lines.length * 24 + 30, x0 = who === 'n' ? (W - bw) / 2 : isO ? W - 150 - bw : 150, y0 = 106;
     if (who === 'n') { slant(ctx, x0, y0, bw, bh, 12, 3); ctx.fillStyle = 'rgba(11,11,16,0.92)'; ctx.fill(); ink(ctx, 3, GOLD); ctx.fillStyle = '#f2eee4'; }   // narrador: cartela
     else { const ch = DB.Characters[who], fid = isP ? world.player.formId : isO ? world.opp.formId : null;
       ctx.save(); const px = isO ? W - 140 : 10, py = y0 - 10; slant(ctx, px, py, 130, bh + 20, 12, 3); ctx.fillStyle = PAPER; ctx.fill(); ctx.save(); ctx.clip(); ctx.fillStyle = tone(ctx, isP ? 'rgba(47,155,255,0.55)' : isO ? 'rgba(255,59,79,0.55)' : 'rgba(120,120,130,0.5)', 5); ctx.fillRect(px, py, 130, bh + 20);
@@ -226,6 +226,7 @@
   DB.HUD.drawIn = function (ctx, world) {
     if (world.mode !== 'versus') return old.call(this, ctx, world); W = DB.Config.VIEW_W;
     const v = world.v, p = world.player, o = world.opp;
+    if (v.phase === 'event' && !world.practice) { storyEv(ctx, world); return; }   // SUCESO: pantalla de cine, sin marcadores
     danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
     banner(ctx, world); quotes(ctx, world); storyEv(ctx, world);

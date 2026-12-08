@@ -42,6 +42,7 @@ DB.World = class {
     if (RU.oForm && this.opp.character.forms[RU.oForm]) this.opp.setForm(RU.oForm); if (RU.pForm && this.player.character.forms[RU.pForm]) this.player.setForm(RU.pForm);   // y empieza en la forma del momento
     if (RU.story) { if (!RU.pForms) this.restrictForms(this.player, [this.player.formId]); if (!RU.oForms) this.restrictForms(this.opp, [this.opp.formId]); }   // HISTORIA: sin lista = sin transformaciones (lo canónico)
     if (RU.events) for (const e of RU.events) e.done = false;
+    this.storyLock = null; if (RU.story && RU.survive) this.overwhelm(this.opp);
     this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
     if (T && T.save) for (const [f, id] of [[this.player, this.charId], [this.opp, this.oppId]]) { const sv = T.save[id]; if (sv) { if (sv.form && f.character.forms[sv.form]) f.setForm(sv.form); f.hp = Math.min(f.stats.maxHp, sv.hp); f.ki = sv.ki; delete T.save[id]; } }   // vuelve quien salió con un CAMBIO: con lo que tenía
@@ -61,6 +62,19 @@ DB.World = class {
     f.character = Object.assign(Object.create(Object.getPrototypeOf(ch)), ch, { forms, defaultForm: ok[0], finalChoice: [], lockForm: !forms.base || ch.lockForm }); f.finalForm = null;
     const cur = forms[f.formId] ? f.formId : ok[0]; f.setForm(cur);
   }
+  /** HISTORIA — «AGUANTA»: el rival es claramente superior (pega mucho más, encaja un 30 % y no baja del 30 % de vida) y la CPU juega un nivel por encima. */
+  overwhelm(o) { o.overwhelm = true; o.dmgMul = (o.dmgMul || 1) * 1.6; this.diff = Math.min(2, (this.diff == null ? 1 : this.diff) + 1); }
+  /** HISTORIA — SUCESO FINAL (finish): el lanzador no puede ser interrumpido, el rival queda a merced del golpe y ese golpe lo derrota.
+      Si la técnica no llega a salir (estado raro), se reintenta y al final el suceso se resuelve igualmente. */
+  updateStoryLock(dt) {
+    const L = this.storyLock; if (!L) return; const c = L.f, t = L.tgt; L.t += dt;
+    if (!t.alive || t.state === 'dying') { this.storyLock = null; c.invuln = 0; return; }
+    c.invuln = Math.max(c.invuln, 0.25); t.invuln = 0; t.storyHold = true; t.storyDoom = c;
+    const busy = c.state === 'cast' || c.state === 'attack' || c.state === 'runAttack' || this.genki.on || this.beams.some(b => b.on && b.owner === c) || this.projectiles.some(q => q.on && q.owner === c) || (this.arena && this.arena.clash);
+    if (busy) L.started = true;
+    else if (!L.started && L.t > 1.2 && !c.forceSlot) { c.toIdle(); c.ki = c.stats.maxKi; c.forceSlot = L.slot; }
+    if ((L.started && !busy && L.t > 0.5) || L.t > 12) { if (t.alive) { this.effects.flash(1); this.cameraShake(10); t.takeHit({ damage: 1, dir: c.facing, src: c }); } this.storyLock = null; c.invuln = 0; }
+  }
   /** HISTORIA — SUCESOS: cuando se cumple su condición (vida del jugador/rival por debajo de un umbral, o segundos de combate) el combate se
       congela, se cuenta lo que pasa en bocadillos y después se aplica: nuevas formas (y transformación forzada), curación, Ki, modo Sparking,
       técnica lanzada, o cambio de objetivo (aguantar X segundos). */
@@ -76,9 +90,14 @@ DB.World = class {
     if (e.pKi) p.ki = p.stats.maxKi * e.pKi; if (e.oKi) o.ki = o.stats.maxKi * e.oKi;
     for (const [f, on] of [[p, e.pSpark], [o, e.oSpark]]) if (on) { f.sparkT = 9; f.sparkCd = 6; f.recalc(); fx.shockwave(f.x, f.y - f.stats.hurtH * 0.5, 220, '255,220,90'); }
     if (e.pCast) p.forceSlot = slotOf(p, e.pCast); if (e.oCast) o.forceSlot = slotOf(o, e.oCast);
+    if (e.finish && p.forceSlot) { this.storyLock = { f: p, tgt: o, t: 0, started: false, slot: p.forceSlot }; o.storyHold = true; o.storyDoom = p; this.v.timer = Math.max(this.v.timer, 20); }
+    if (e.survive) this.overwhelm(o);
     if (e.survive) { this.rules.survive = e.survive; this.v.timer = e.survive; this.vTime = e.survive; } if (e.goal) this.rules.goal = e.goal;
     fx.flash(0.35); this.cameraShake(6); if (this.arena) this.arena.punch = 0.15;
   }
+  /** Al empezar un suceso: si están pegados, cada uno da un salto atrás (en la pantalla de cine se ven los dos de frente). */
+  separate() { const p = this.player, o = this.opp, d = o.x - p.x; if (Math.abs(d) >= 170 || p.z > 20 || o.z > 20) return; const m = (p.x + o.x) / 2, s = d >= 0 ? 1 : -1;
+    p.x = m - s * 95; o.x = m + s * 95; p.facing = s; o.facing = -s; if (this.arena) { this.arena.constrain(p); this.arena.constrain(o); } this.effects.dust(p.x, p.y); this.effects.dust(o.x, o.y); }
   updateStoryEvent(dtReal) {
     const v = this.v, E = v.ev, L = E.e.lines || [], I = DB.Input, m = I.mouse; E.t += dtReal;
     for (const f of this.fighters) f.anim.update(dtReal * 0.6);   // todo quieto, solo respiran
@@ -139,8 +158,8 @@ DB.World = class {
     }
     else if (v.phase === 'event') this.updateStoryEvent(dtReal);
     else if (v.phase === 'fight') {
-      v.timer -= dt; step(); if (v.t > 0.9) v.text = '';
-      if (this.rules && this.rules.events) { const e = this.rules.events.find(x => !x.done && this.storyTrigger(x)); if (e) { e.done = true; for (const b of this.beams) b.on = false; for (const q of this.projectiles) q.on = false; if (this.arena) this.arena.clash = null; v.phase = 'event'; v.ev = { e, i: 0, t: 0 }; return; } }
+      if (!this.storyLock) v.timer -= dt; step(); this.updateStoryLock(dt); if (v.t > 0.9) v.text = '';
+      if (this.rules && this.rules.events && !this.storyLock) { const e = this.rules.events.find(x => !x.done && this.storyTrigger(x)); if (e) { e.done = true; for (const b of this.beams) b.on = false; for (const q of this.projectiles) q.on = false; if (this.arena) this.arena.clash = null; v.phase = 'event'; v.ev = { e, i: 0, t: 0 }; this.separate(); return; } }
       const over = !p.alive || !o.alive || p.ringOut || o.ringOut || v.timer <= 0;
       if (over) {
         let w = -1; if (this.rules && this.rules.survive && v.timer <= 0 && p.alive && !p.ringOut) w = 0; else if (p.ringOut) w = 1; else if (o.ringOut) w = 0; else if (!p.alive && !o.alive) w = 1; else if (!o.alive) w = 0; else if (!p.alive) w = 1; else { const a = p.hp / p.stats.maxHp, b = o.hp / o.stats.maxHp; w = a > b + 0.001 ? 0 : b > a + 0.001 ? 1 : -1; }

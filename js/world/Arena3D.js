@@ -43,7 +43,7 @@ DB.Arena3D = class {
       rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
   constrain(f) {
     if (f.ringOut) return; const k = this.edgeK(f.x, f.y); if (k <= 1) return;
-    if (this.G.ro && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
+    if (this.G.ro && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && !(this.w.rules && this.w.rules.story) && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
     { const [wx, wy] = this.toW(f.x, f.y); [f.x, f.y] = this.toS(this.cx + (wx - this.cx) / k, this.cy + (wy - this.cy) / k); }
     const sp = Math.abs(f.kbx || 0), v = this.w.v;
     if (sp > 260 && (f.state === 'hurt' || f.state === 'knockdown') && !(f.wallCd > 0) && v && v.phase === 'fight') {
@@ -87,10 +87,14 @@ DB.Arena3D = class {
     const live = [p, o].filter(f => !f.ringOut), mx = live.length ? live.reduce((s, f) => s + f.x, 0) / live.length : this.cx, my = live.length ? live.reduce((s, f) => s + f.y, 0) / live.length : this.cy;
     const ady = Math.abs(p.y - o.y), dx = Math.abs(p.x - o.x) + ady * 1.7 + Math.abs(p.z - o.z) * 1.3, W = DB.Config.VIEW_W;
     let zt = Math.max(0.62, Math.min(1.12, (W * 0.52) / Math.max(150, dx + 160)));   // zoom más contenido: siempre se ve el escenario alrededor
-    if (this.clash) zt = Math.min(zt * 1.12, 1.5); const v = w.v, kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.8, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
+    const v = w.v, ev = v && v.phase === 'event' && v.ev, evL = ev && (ev.e.lines || [])[ev.i], evF = evL && (evL[0] === p.character.id ? p : evL[0] === o.character.id ? o : null);   // SUCESO: la cámara se acerca a quien habla
+    if (ev) zt = Math.min(1.5, zt * (evF ? 1.3 : 1.12));
+    if (this.clash) zt = Math.min(zt * 1.12, 1.5);
+    const lead = live.reduce((a, f) => a + ((f.state === 'hurt' || f.state === 'knockdown') ? (f.kbx || 0) * 0.12 : 0), 0) / Math.max(1, live.length);   // la cámara se adelanta hacia donde sale despedido el golpeado
+    const kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.8, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
     const k = Math.min(1, (this.punch > 0.02 ? 9 : 2.4) * dt);   // cámara más suave
     this.roll = (this.roll || 0) * Math.pow(0.0015, dt);   // inclinación de cámara (golpes fuertes): vuelve sola a cero
-    this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : mx) - this.camX) * k; this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
+    this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : evF ? mx * 0.45 + evF.x * 0.55 : mx + lead) - this.camX) * (ev ? Math.min(1, dt * 1.6) : k); this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
@@ -546,14 +550,14 @@ DB.Arena3D = class {
     let mine = 0; for (const a of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump']) if (I.wasPressed(a)) mine++;
     const go = c.t > 0.45;   // medio segundo de impacto antes de empezar a empujar
     if (mine && go) { c.presses++; c.flash = 0.12; c.vel += 0.36; c.pp = 1; }
-    if (go) { const rate = [4.6, 6.0, 7.6][d] * (0.85 + 0.3 * Math.sin(c.t * 1.9 + c.seed)); c.vel -= rate * 0.36 * dt; c.vel += (p.ki - o.ki) / 4000 * dt * 5; }
-    c.vel *= Math.exp(-5 * dt); c.power = Math.max(-1, Math.min(1, c.power + c.vel * dt));
+    const SL = w.storyLock; if (go) { const rate = (SL ? 0.6 : 1) * [4.6, 6.0, 7.6][d] * (0.85 + 0.3 * Math.sin(c.t * 1.9 + c.seed)); c.vel -= rate * 0.36 * dt; c.vel += (p.ki - o.ki) / 4000 * dt * 5; }
+    c.vel *= Math.exp(-5 * dt); c.power = Math.max(SL ? -0.85 : -1, Math.min(1, c.power + c.vel * dt));   // suceso final: el héroe no pierde este choque
     c.shown += (c.power - c.shown) * Math.min(1, dt * 10); c.pp = Math.max(0, c.pp - dt * 4);
     c.x = c.cx + c.shown * c.sgn * c.half;
     c.bp.len = Math.max(10, Math.abs(c.x - c.bp.x0)); c.bo.len = Math.max(10, Math.abs(c.x - c.bo.x0));
     for (const f of [p, o]) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash > 0) c.flash -= dt;
     if (Math.floor(c.t * 8) !== Math.floor((c.t - dt) * 8)) { w.effects.shockwave(c.x, (p.y + o.y) / 2, 36 + Math.random() * 30, '255,255,255'); w.cameraShake(1.2 + Math.abs(c.vel) * 2); }
-    if ((Math.abs(c.power) >= 1 && Math.abs(c.shown) > 0.96) || c.t > 9) this.resolveClash(c.shown > 0.08 ? 0 : c.shown < -0.08 ? 1 : -1);
+    if ((Math.abs(c.power) >= 1 && Math.abs(c.shown) > 0.96) || c.t > (SL ? 10 : 9)) this.resolveClash(SL ? 0 : c.shown > 0.08 ? 0 : c.shown < -0.08 ? 1 : -1);
     return true;
   }
   resolveClash(win) {

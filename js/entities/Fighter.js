@@ -414,6 +414,8 @@ DB.Fighter = class {
   }
   // ---------- Daño: devuelve false (ignorado), true (impacto) o 'blocked' ----------
   takeHit(h) {
+    if (this.storyDoom && this.alive && (h.src || h.src2) === this.storyDoom) {   // HISTORIA: golpe final de un suceso (la Genkidama…): no se esquiva ni se aguanta
+      this.storyDoom = null; this.invuln = 0; this.hp = 0; this.alive = false; this.kbx = (h.dir || 1) * 520; this.vz = 380; this.z = Math.max(this.z, 4); this.facing = -(h.dir || 1); this.setState('dying'); this.play(this.form.anims.death ? 'death' : 'down', true); this.flash = 0.2; return true; }
     if (this.alive && this.state === 'dash' && this.world0 && this.world0.arena && (h.src || h.src2) && !h.unblockable && this.stateTime < 0.3 && !this._pdUsed) {   // 1 VS 1: ESQUIVA PERFECTA (esquivar justo cuando llega el golpe): 0,7 s para contraatacar
       this._pdUsed = true; this.ctrT = 0.7; this.ki = Math.min(this.stats.maxKi, this.ki + 8); this.invuln = Math.max(this.invuln, 0.3); this.ctrFoe = h.src || h.src2;
       this.ghosts.push({ x: this.x, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.3 }); return 'pdodge';
@@ -437,6 +439,7 @@ DB.Fighter = class {
     }
     if (src && src.pas && src.pas.execute && this.hp / this.stats.maxHp < src.pas.execute.hp) h = Object.assign({}, h, { damage: h.damage * src.pas.execute.mul });   // pasiva del atacante: remate
     if (PS.defMul) h = Object.assign({}, h, { damage: h.damage * PS.defMul });
+    if (this.overwhelm) h = Object.assign({}, h, { damage: h.damage * 0.3 });   // HISTORIA (aguantar): el rival es muy superior
     if (PS.rage) this.rageK = Math.min(0.3, (this.rageK || 0) + 0.015);
     if (this.world0 && this.world0.arena && ((this.state === 'attack' && !this.attackHitDone) || (this.state === 'cast' && this.castIdx < 1) || this.state === 'runAttack')) {   // GOLPE DE CONTRA: cazar al rival mientras inicia un ataque
       h = Object.assign({}, h, { damage: h.damage * 1.2, stun: (h.stun || 0.3) * 1.5 }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡CONTRA!', '#ff6a4a', 20); }
@@ -448,6 +451,7 @@ DB.Fighter = class {
     const scale = A ? Math.max(0.35, 1 - 0.07 * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos (como en los juegos de lucha)
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
     if (this.immortal && this.hp <= 0) this.hp = 1;   // modo práctica: el muñeco no muere
+    if (this.overwhelm && this.hp < this.stats.maxHp * 0.3) this.hp = this.stats.maxHp * 0.3;   // en «aguanta» no se le puede tumbar: hay que resistir
     if (A && !h.launch && !this.flying && this.z > 10 && !h.knockdown) { this.vz = Math.max(this.vz, 330); }   // malabar: los golpes en el aire lo mantienen arriba
     this.flash = 0.1; this.facing = -h.dir; this.kbx = h.dir * h.knockback; this.hpShown = 2.5;
     if (h.launch) { this.vz = h.launch; this.z = Math.max(this.z, 1); }
