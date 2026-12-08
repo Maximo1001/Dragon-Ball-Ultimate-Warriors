@@ -151,7 +151,7 @@ DB.Fighter = class {
     if (it.transform && this.tryTransform(world)) return;
     if (it.attack) { this.startAttack(0); return; }
     if (it.heavy) this.deflectT = 0.22;   // H justo antes de que llegue una bola de Ki = DESVIARLA
-    if (it.dash && this.chaseWin > 0 && world.arena && this.chase(world)) return;   // PERSECUCIÓN: esquiva justo después de mandarlo lejos
+    if (it.dash && world.arena && (this.chaseWin > 0 || this.canChase(world)) && this.chase(world)) return;   // PERSECUCIÓN: ESQUIVA con el rival saliendo despedido
     if (it.heavy && this.heavyAttack(world)) return;
     if (it.grab && this.tryGrab(world)) return;
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return; }
@@ -197,7 +197,7 @@ DB.Fighter = class {
   tryCancel(world) {
     const it = this.intent, ch = this.character;
     if (world.arena && (it.jump || this.launchBuf > 0) && !this.flying && this.state === 'attack' && !(this.currentAttack && this.currentAttack.launch)) { this.launchBuf = 0; this.launcher(world); return true; }   // combo + SALTO = LANZADOR
-    if (it.dash && this.chaseWin > 0 && world.arena && this.chase(world)) return true;   // PERSECUCIÓN
+    if (it.dash && world.arena && (this.chaseWin > 0 || this.canChase(world)) && this.chase(world)) return true;   // PERSECUCIÓN
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return true; }
     if (it.jump && ch.jump && !this.flying) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); if (this.world0 && this.z <= 0) this.world0.effects.ground('jumpDust', this.x, this.y, this.facing, 0.8); return true; }
     for (const slot of ['skill', 'special', 'special2', 'ultimate']) if (it[slot] && this.startSkill(slot, world)) return true;
@@ -211,9 +211,15 @@ DB.Fighter = class {
     world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, '¡LANZADOR!', '#ffd23c', 20); DB.Audio.play('heavy');
   }
   /** PERSECUCIÓN (1 VS 1): te teletransportas junto al rival que acabas de mandar lejos y sigues golpeando (10 Ki). */
+  /** ¿Se puede perseguir ahora? El rival ha salido despedido (derribo normal o golpeado en el aire) y está lejos. */
+  canChase(world) {
+    const t = world.player === this ? world.opp : world.player; if (!t || !t.alive || t.ringOut || t.hardKD || t.invuln > 0) return false;
+    const away = (t.state === 'knockdown' && (t.z > 4 || t.vz > 0)) || (t.state === 'hurt' && (t.z > 12 || Math.abs(t.kbx || 0) > 300));
+    if (!away || Math.hypot(t.x - this.x, t.y - this.y, (t.z - this.z) * 0.8) < 150) return false; this.chaseTgt = t; return true;
+  }
   chase(world) {
-    const t = this.chaseTgt; if (!t || !t.alive || t.ringOut || this.ki < 10) return false;
-    const nC = this.chaseN = (this.chaseN || 0) + 1, cost = [10, 15, 20, 30][Math.min(3, nC - 1)]; if (this.ki < cost) { this.chaseN--; return false; }   // hasta 4 persecuciones por combo, cada una más cara
+    const t = this.chaseTgt; if (!t || !t.alive || t.ringOut || t.hardKD) return false;
+    const nC = this.chaseN = (this.chaseN || 0) + 1, cost = [5, 5, 8, 12, 16, 20][Math.min(5, nC - 1)]; if (nC > 6 || this.ki < cost) { this.chaseN--; return false; }   // hasta 6 persecuciones por combo, cada una algo más cara
     this.ki -= cost; this.rushHitT = 1.1; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
     this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, (nC > 1 ? `¡PERSECUCIÓN x${nC}!` : '¡PERSECUCIÓN!'), '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
   }
@@ -275,8 +281,31 @@ DB.Fighter = class {
     this.currentAttack = atk; this.comboStep = step; this.setState('attack'); this.play(atk.anim, true);
     this.attackHitDone = false; this.attackQueued = false; this.kbx = this.facing * (atk.lunge || 0); DB.Audio.play('swing');
   }
+  /** RÁFAGA (1 VS 1): si el último golpe de la cadena conecta y vuelves a pulsar GOLPE, sueltas una lluvia de golpes rápidos pegado al
+      rival (te mueves con él) y un remate que lo lanza; tras él puedes ir a por él con la PERSECUCIÓN y seguir. */
+  startFlurry(world) {
+    const foe = world.player === this ? world.opp : world.player; if (!foe || !foe.alive || foe.ringOut || foe.invuln > 0 || foe.hardKD || foe.state === 'dying') return false;
+    if (Math.hypot(foe.x - this.x, foe.y - this.y) > 300 || Math.abs(foe.z - this.z) > 160) return false;
+    if (foe.state === 'knockdown') { foe.setState('hurt'); foe.hitstun = 0.5; foe.vz = Math.max(foe.vz, foe.z > 4 ? 240 : 0); }   // lo «atrapa» antes de que caiga
+    const a0 = this.character.attacks[0], aL = this.character.attacks[this.character.attacks.length - 1];
+    this.flurryTgt = foe; this.setState('attack'); this.attackHitDone = true; this.attackQueued = false;
+    this.currentAttack = { flurry: 6, ft: 0, anim: a0.anim, hit: Object.assign({}, a0, { damage: a0.damage * 0.42, knockback: 20, stun: 0.42, launch: 0, knockdown: false, hitstop: 0.02, shake: 2, kiGain: 1, hitbox: { ox: -10, w: 150 } }),
+      end: Object.assign({}, aL, { damage: aL.damage * 1.5, knockback: 520, stun: 0.9, launch: 760, knockdown: false, hitstop: 0.12, shake: 9, kiGain: 5, hitbox: { ox: -10, w: 160 } }) };
+    world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 10, '¡RÁFAGA!', '#ffd23c', 22); DB.Audio.play('swing'); return true;
+  }
+  updateFlurry(dt, world) {
+    const a = this.currentAttack, foe = this.flurryTgt; if (a.done && this.intent.dash && world.arena && (this.chaseWin > 0 || this.canChase(world)) && this.chase(world)) return;   // tras el remate: PERSECUCIÓN
+    a.ft -= dt; if (a.ft > 0) return;
+    if (a.done || !foe || !foe.alive || foe.ringOut || foe.state === 'guard' || foe.state === 'dying' || (foe.invuln > 0 && !a.done)) { this.flurryTgt = null; this.toIdle(); return; }
+    const side = foe.x >= this.x ? 1 : -1; this.facing = side; this.x = foe.x - side * 70; this.y = foe.y; if (foe.z > 20) { this.z = foe.z; this.flying = true; this.vz = 0; } else if (!this.flying) this.z = 0;   // pegado a él
+    this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.14 });
+    const atks = this.character.attacks;
+    if (a.flurry > 0) { a.flurry--; a.ft = 0.075; this.play(atks[a.flurry % Math.min(2, atks.length)].anim, true); world.combat.meleeHit(this, a.hit); if (foe.state === 'hurt') foe.hitstun = Math.max(foe.hitstun, foe.stateTime + 0.35); }
+    else { a.done = true; a.ft = 0.32; const e = a.end; this.play(e.anim, true); const keep = this.currentAttack; this.currentAttack = Object.assign({}, e); world.combat.meleeHit(this, e); this.currentAttack = keep; this.chaseTgt = foe; this.chaseWin = 1.0;
+      world.cameraShake(7); world.effects.shockwave(foe.x, foe.y - foe.z - 50, 110, this.auraColor || '255,230,170'); }
+  }
   updateAttack(dt, world) {
-    const atk = this.currentAttack;
+    const atk = this.currentAttack; if (atk.flurry != null) { this.updateFlurry(dt, world); return; }
     if (this.intent.attack) this.attackQueued = true;                           // buffer de entrada para encadenar
     if (this.intent.jump) this.launchBuf = 0.3; else if (this.launchBuf > 0) this.launchBuf -= dt;
     const hf = atk.hitFrame === 0 || !this.anim.def || this.anim.def.hit == null ? atk.hitFrame : this.anim.def.hit;   // las animaciones importadas traen su propio fotograma de golpe
@@ -285,7 +314,9 @@ DB.Fighter = class {
     if (this.attackHitDone && this.heavyBuf > 0 && !atk.heavy && world.arena && this.heavyAttack(world)) { this.heavyBuf = 0; return; }
     if (this.attackHitDone && this.tryCancel(world)) return;
     if (this.anim.done) {
-      if (this.attackQueued && this.character.attacks[this.comboStep + 1]) this.startAttack(this.comboStep + 1); else this.toIdle();
+      if (this.attackQueued && this.character.attacks[this.comboStep + 1]) this.startAttack(this.comboStep + 1);
+      else if (this.attackQueued && world.arena && !atk.heavy && !atk.upper && !atk.bounce && !(atk.launch >= 700) && this.connected === atk && this.startFlurry(world)) { /* RÁFAGA */ }
+      else this.toIdle();
     }
   }
   // ---------- Habilidades de Ki: línea de tiempo definida en DB.Skills ----------
