@@ -7,7 +7,7 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 ## Modos
 - **Campaña arcade**: 5 escenarios con oleadas y jefes.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
-- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Modos: **Combate real**, **Historia Z** (6 sagas y 19 combates con escenas, formas del momento y retos), **Torneo de Artes Marciales** (cuadro de 8 en el ring del Tenkaichi Budokai) y **Práctica** con muñeco que no muere.
+- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Modos: **Combate real**, **Historia Z** (6 sagas y 27 combates con escenas, formas del momento y retos), **Torneo de Artes Marciales** (cuadro de 8 en el ring del Tenkaichi Budokai) y **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
 ## Personajes (33 jugables)
@@ -50,7 +50,7 @@ Abre `index.html` con doble clic (es el juego ya construido: sprites en `atlas/`
 
 ## Estructura
 ```
-index.html (juego construido) · dev.html (desarrollo)  css/  assets/ (sprites, fondos, fuentes)  atlas/ (hojas de sprites del juego construido)
+index.html  css/  assets/ (sprites, fondos, fuentes)
 js/core/      Config · Input · Settings · Assets · Game
 js/data/      characters · skills · skillsExtra · passives · stages · campaigns · storyLines · spriteManifest (generado)
 js/entities/  Fighter · Player · Enemy · Projectile · Beam · GenkiBall · Pickup

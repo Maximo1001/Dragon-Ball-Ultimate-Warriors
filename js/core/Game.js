@@ -74,6 +74,7 @@ DB.Game = {
       ctx.fillStyle = '#0b0618'; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); DB.UI.text(ctx, 'CARGANDO...', 480, 270, 34, '#ffd23c', 'center');
       ctx.fillStyle = '#ffd23c'; ctx.fillRect(280, 300, 400 * this.progress, 10); ctx.strokeStyle = '#fff'; ctx.strokeRect(280, 300, 400, 10);
     } else { const s = DB.Scenes[this.state]; if (s) s.draw(this, ctx); const m = ctx.getTransform(); if (Math.abs(m.e - C.OX * Q) > 0.5 || Math.abs(m.a - Q) > 0.01) { if (!this._tw) { this._tw = 1; console.error('[render] save/restore desequilibrado en la escena ' + this.state); } ctx.setTransform(Q, 0, 0, Q, C.OX * Q, 0); } DB.Touch.draw(ctx, this.world); }   // vigilancia: un restore() de más desplazaba todo el dibujo
+    if (this.state !== 'loading' && DB.Touch && DB.Touch.drawBack) DB.Touch.drawBack(ctx);   // botón VOLVER en el móvil
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, this.fade / 0.25)})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); }
     // Los errores NO se ocultan: se muestran en pantalla
     const errs = DB.Assets.errors.length; if (errs || this.fatal) {

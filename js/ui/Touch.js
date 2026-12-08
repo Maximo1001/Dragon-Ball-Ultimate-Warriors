@@ -42,7 +42,14 @@ DB.Touch = {
   visible() { return DB.Settings.touchMode === 1 || (DB.Settings.touchMode === 0 && this.active); },
   inGame() { return DB.Game && DB.Game.state === 'playing'; },
   hit(x, y) { this.place(); let best = null, bd = 1e9; const tm = DB.Game && DB.Game.world && DB.Game.world.teams; for (const b of this.buttons) { if (b.teamOnly && !tm) continue; const d = Math.hypot(x - b.x, y - b.y); if (d <= b.r + 6 && d < bd) { bd = d; best = b; } } return best; },
+  /** Botón VOLVER / SALTAR en los menús (en el móvil no hay tecla Esc). Coordenadas de pantalla completa. */
+  backRect() { return { x: 10, y: 10, w: 118, h: 40 }; },
+  backShown() { const st = DB.Game && DB.Game.state; return this.active && DB.Settings.touchMode !== 2 && !!st && !['loading', 'title', 'playing', 'results', 'paused', 'stagecard', 'stageclear'].includes(st) && !(st === 'tour' && DB.Game.series && (DB.Game.series.champ || DB.Game.series.out)); },
+  backLabel() { const st = DB.Game.state; return st === 'dialogue' || st === 'intro' ? 'SALTAR ⏭' : '◀ VOLVER'; },
+  drawBack(ctx) { if (!this.backShown()) return; const r = this.backRect(), U = DB.UI; ctx.save(); ctx.translate(-DB.Config.OX, 0);
+    U.slant(ctx, r.x, r.y, r.w, r.h, 8, 3); ctx.fillStyle = 'rgba(14,13,18,0.88)'; ctx.fill(); U.ink(ctx, 2.5, '#ffffff'); ctx.font = `18px "Bangers", Impact, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd27a'; ctx.fillText(this.backLabel(), r.x + r.w / 2, r.y + 27); ctx.restore(); },
   start(id, x, y) {
+    if (this.backShown()) { const r = this.backRect(); if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { const code = DB.Game.state === 'intro' ? 'Enter' : 'Escape'; DB.Input.press(code); setTimeout(() => DB.Input.release(code), 90); DB.Audio.play('block'); return; } }   // VOLVER: equivale a Esc
     const m = DB.Input.mouse; m.x = x - DB.Config.OX; m.y = y; m.moved = true; m.clicked = true; m.down = true; m.sy = y; m.dragDY = 0; m.dragged = false; m.touch = true;   // en los menús: un toque = un clic (y arrastrar desplaza las listas)
     if (!this.inGame() || !this.visible()) return;
     const b = this.hit(x, y);

@@ -123,7 +123,7 @@
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
     { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · 1, 2 O 3 POR EQUIPO', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 9 escenarios (Torneo del Poder, Juegos de Cell, Namek, Isla Kame, Sala del Tiempo, Órbita, Infierno, Páramo, Torneo de Artes Marciales o aleatorio). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección.' },
-    { id: 'vstory', name: 'HISTORIA Z', tag: '6 SAGAS · 19 COMBATES', bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
+    { id: 'vstory', name: 'HISTORIA Z', tag: '6 SAGAS · 27 COMBATES', bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
     { id: 'tour', name: 'TORNEO', tag: 'ARTES MARCIALES · 8 LUCHADORES', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
     { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
   ];
@@ -196,6 +196,7 @@
     pickingRival(g) { return (g.mode === 'versus' || g.mode === 'practice') && (g.p1Team || []).length >= this.teamSize(g); },
     ensureVisible() { const row = Math.floor(this.sel / COLS); if (row < this.scroll) this.scroll = row; if (row >= this.scroll + ROWS) this.scroll = row - ROWS + 1; },
     maxScroll() { return Math.max(0, Math.ceil(this.slots / COLS) - ROWS); },
+    arrows() { const x = GX + COLS * (TILE + GAP) - 2, bh = ROWS * (TILE + GAP) - GAP; return [[{ x, y: GY, w: 34, h: 44 }, -1], [{ x, y: GY + bh - 44, w: 34, h: 44 }, 1]]; },
     confirm(g) {
       DB.Audio.play('transformBoom'); const id = DB.PLAYABLE[this.sel];
       if (g.mode === 'versus' || g.mode === 'practice') {   // 1 vs 1: primero tu guerrero y después el rival (CPU)
@@ -218,7 +219,8 @@
       const m = I.mouse, grid = { x: GX, y: GY, w: COLS * (TILE + GAP) + 10, h: ROWS * (TILE + GAP) };
       // desplazar la rejilla: rueda del ratón o ARRASTRAR con el dedo (en el móvil un toque corto elige y otro toque sobre el mismo guerrero confirma)
       if (m.wheel && inRect(m, grid)) this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll + m.wheel));
-      if (m.down && m.clicked && inRect(m, grid)) this.drag = { s0: this.scroll };
+      { const ar = this.arrows(); for (const [r, d] of ar) if (m.clicked && inRect(m, r)) { this.scroll = Math.max(0, Math.min(this.maxScroll(), this.scroll + d)); DB.Audio.play('block'); m.clicked = false; return; } }   // flechas ▲ ▼ (táctil)
+      if (m.down && m.clicked && m.x < 688 && m.y > GY - 10 && m.y < GY + ROWS * (TILE + GAP)) this.drag = { s0: this.scroll };   // arrastrar en cualquier punto de la zona de la rejilla y del retrato
       if (this.drag && m.down && m.dragged) this.scroll = Math.max(0, Math.min(this.maxScroll(), Math.round(this.drag.s0 - m.dragDY / (TILE + GAP))));
       if (m.released) { const d = this.drag; this.drag = null;
         if (d && m.touch && !m.dragged) for (let i = 0; i < n; i++) { const r = this.tile(i); if (r.r >= 0 && r.r < ROWS && inRect(m, r)) { if (this.sel === i) { this.confirm(g); return; } this.sel = i; DB.Audio.play('block'); } } }
@@ -257,7 +259,9 @@
           tags.forEach(([tx, tc], k) => { ctx.fillStyle = tc; rr(ctx, r.x + 4 + k * 26, r.y + 4 - up, 24, 15, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `bold 10px ${DB.UI.BODY}`; ctx.textAlign = 'center'; ctx.fillText(tx, r.x + 16 + k * 26, r.y + 15 - up); }); }
         if (c && Object.keys(c.forms).length > 1) { ctx.fillStyle = '#ffd27a'; ctx.font = `bold 11px ${DB.UI.BODY}`; ctx.textAlign = 'right'; ctx.fillText('★' + (Object.keys(c.forms).length - 1), r.x + r.w - 5, r.y + 14 - up); }
       }
-      const totalRows = Math.ceil(this.slots / COLS); if (totalRows > ROWS) { const bh = 5 * (TILE + GAP) - GAP, th = bh * ROWS / totalRows; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY, 5, bh); ctx.fillStyle = '#ff8a1e'; ctx.fillRect(GX + COLS * (TILE + GAP) + 2, GY + (bh - th) * this.scroll / (totalRows - ROWS), 5, th); }
+      const totalRows = Math.ceil(this.slots / COLS); if (totalRows > ROWS) { const bh = ROWS * (TILE + GAP) - GAP, sx = GX + COLS * (TILE + GAP) + 12, tb = bh - 100, th = tb * ROWS / totalRows; ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(sx, GY + 50, 6, tb); ctx.fillStyle = '#ff8a1e'; ctx.fillRect(sx, GY + 50 + (tb - th) * this.scroll / (totalRows - ROWS), 6, th);
+        for (const [r, d] of this.arrows()) { const on = d < 0 ? this.scroll > 0 : this.scroll < this.maxScroll(); U.slant(ctx, r.x, r.y, r.w, r.h, 5, 3); ctx.fillStyle = on ? 'rgba(255,138,30,0.9)' : 'rgba(60,56,60,0.6)'; ctx.fill(); U.ink(ctx, 2, on ? '#fff' : false);
+          ctx.fillStyle = on ? '#0b0b10' : '#888'; ctx.beginPath(); const cx = r.x + r.w / 2, cy = r.y + r.h / 2; if (d < 0) { ctx.moveTo(cx - 9, cy + 5); ctx.lineTo(cx + 9, cy + 5); ctx.lineTo(cx, cy - 7); } else { ctx.moveTo(cx - 9, cy - 5); ctx.lineTo(cx + 9, cy - 5); ctx.lineTo(cx, cy + 7); } ctx.fill(); } }   // barra + flechas ▲ ▼
       // ---- Ficha (derecha): descripción, estadísticas, kit de técnicas y transformaciones
       U.panel(ctx, 690, 92, 250, 340, 0.8); const S2 = ch.stats;
       wrap(ctx, ch.desc, 706, 116, 222, 12, '#cfe0ff');
@@ -270,12 +274,10 @@
         wrap(ctx, chain.join(' → '), 706, 412, 224, 11, '#ffd27a'); }
       U.button(ctx, 700, 440, 235, 58, '¡COMBATE!', true, null, t);
       if (this.vsOpts(g)) for (let i = 0; i < 4; i++) { const r = this.opt(i), [k, v] = this.optLabel(i);   // ajustes del combate
-        ctx.save(); rr(ctx, r.x, r.y, r.w, r.h, 7); ctx.fillStyle = 'rgba(18,14,16,0.88)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,138,30,0.75)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
-        U.key(ctx, r.x + 6, r.y + 5, String(i + 1), 18); U.plain(ctx, k, r.x + 30, r.y + 18, 10, '#ffe08a', 'left', true); U.plain(ctx, v + '  ▸', r.x + r.w - 10, r.y + 19, 13, '#ffffff', 'right', true);
-          if (i === 2) { const G = DB.ARENAS[DB.Settings.vs.stage] || DB.ARENAS.tp, im = G.img && DB.Stage.img('assets/backgrounds/' + G.img + '.png'), px = r.x + 40, py = r.y - 82, pw = 144, ph = 78;   // miniatura del escenario
-            ctx.save(); U.slant(ctx, px, py, pw, ph, 10, 3); ctx.save(); ctx.clip(); if (im && im.width) { ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, 0, im.width, im.height, px - 10, py, pw + 20, ph); }
-              else { const gg = ctx.createLinearGradient(0, py, 0, py + ph); const c = G.random ? ['#ff8a1e', '#3a1608'] : DB.Settings.vs.stage === 'cell' ? ['#5aa2ea', '#d8b98c'] : ['#1a0b38', '#8a7f6a']; gg.addColorStop(0, c[0]); gg.addColorStop(1, c[1]); ctx.fillStyle = gg; ctx.fillRect(px, py, pw, ph); U.sfx(ctx, G.random ? '?' : G.name.split(' ').pop(), px + pw / 2, py + ph / 2 + 12, G.random ? 44 : 22, '#ffffff', 'center'); }
-              ctx.restore(); U.slant(ctx, px, py, pw, ph, 10, 3); U.ink(ctx, 3); ctx.restore(); } }
+        ctx.save(); rr(ctx, r.x, r.y, r.w, r.h, 7); ctx.fillStyle = 'rgba(18,14,16,0.88)'; ctx.fill();
+        if (i === 2) { const G = DB.ARENAS[DB.Settings.vs.stage] || DB.ARENAS.tp, im = G.img && DB.Stage.img('assets/backgrounds/' + G.img + '.png'); if (im && im.width) { ctx.save(); ctx.clip(); ctx.globalAlpha = 0.5; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, im.height * 0.45, im.width, im.height * 0.25, r.x + 60, r.y, r.w - 60, r.h); ctx.restore(); } }   // el escenario elegido, de fondo en su ajuste
+        rr(ctx, r.x, r.y, r.w, r.h, 7); ctx.strokeStyle = 'rgba(255,138,30,0.75)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        U.key(ctx, r.x + 6, r.y + 5, String(i + 1), 18); U.plain(ctx, k, r.x + 30, r.y + 18, 10, '#ffe08a', 'left', true); U.plain(ctx, v + '  ▸', r.x + r.w - 10, r.y + 19, 13, '#ffffff', 'right', true); }
       else hint(ctx, DB.Touch && DB.Touch.visible() ? 'Arrastra para ver más guerreros · toca para elegir y otra vez para confirmar' : '← → ↑ ↓ elegir · ENTER confirmar · ESC volver');
     }
   };
