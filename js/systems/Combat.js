@@ -8,7 +8,7 @@ DB.Combat = class {
   link(att, t) {
     const A = att.anim, d = A.def; let rem = 0; if (d) { for (let i = A.frame; i < d.frames.length; i++) rem += A.frameDur(i); rem = Math.max(0, rem - A.t); }
     const nx = att.character.attacks[att.comboStep + 1]; let to = 0.3;
-    if (nx) { const nd = att.form.anims[nx.anim]; if (nd) { to = 0.1; const hf = nd.hit != null ? nd.hit : nx.hitFrame || 0; for (let i = 0; i < hf; i++) to += nd.dur ? nd.dur[Math.min(i, nd.dur.length - 1)] / 1000 : 1 / (nd.fps || 12); } }
+    if (nx) { const nd = att.form.anims[nx.anim]; if (nd) { to = 0.1; const hf = nd.hit != null ? nd.hit : nx.hitFrame || 0; const sp = att.atkSpeed ? att.atkSpeed(nd) : 1; for (let i = 0; i < hf; i++) to += (nd.dur ? nd.dur[Math.min(i, nd.dur.length - 1)] / 1000 : 1 / (nd.fps || 12)) / sp; } }
     t.hitstun = Math.min(1.1, Math.max(t.hitstun || 0, rem + to + 0.08)); t.stateTime = 0;
   }
   dm(att) {   // multiplicador de daño: dificultad + PASIVAS del atacante (daño fijo, con poca vida, furia acumulada)

@@ -4,9 +4,9 @@ DB.Animator = class {
   constructor() { this.set = null; this.def = null; this.t = 0; this.frame = 0; this.done = false; this.frameChanged = false; }
   play(set, def, restart) {
     if (!restart && this.def === def && this.set === (def.set || set)) return;
-    this.set = def.set || set; this.def = def; this.t = 0; this.frame = 0; this.done = false; this.frameChanged = true;
+    this.set = def.set || set; this.def = def; this.t = 0; this.frame = 0; this.done = false; this.frameChanged = true; this.speed = 1;
   }
-  frameDur(i) { return this.def.dur ? this.def.dur[Math.min(i, this.def.dur.length - 1)] / 1000 : 1 / this.def.fps; }
+  frameDur(i) { return (this.def.dur ? this.def.dur[Math.min(i, this.def.dur.length - 1)] / 1000 : 1 / this.def.fps) / (this.speed || 1); }
   update(dt) {
     this.frameChanged = false; if (!this.def || this.done) return;
     this.t += dt; const n = this.def.frames.length; let d = this.frameDur(this.frame);

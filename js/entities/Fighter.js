@@ -37,6 +37,14 @@ DB.Fighter = class {
     if (!def && /^attack\d+$/.test(name)) { let n = parseInt(name.slice(6)); while (n > 1 && !this.form.anims['attack' + n]) n--; def = this.form.anims['attack' + n]; }   // combo más largo que las animaciones de la forma: usa el golpe anterior (evita quedarse atascado)
     if (!def) { if (!this._missing) this._missing = {}; if (!this._missing[name]) { this._missing[name] = 1; console.error(`[Fighter] ${this.character.id}/${this.formId}: animación inexistente "${name}"`); } def = Object.assign({}, this.form.anims.idle, { dur: [250], loop: false }); name = 'idle'; }   // respaldo FINITO: una animación que no termina bloqueaba al personaje
     this.animName = name; this.anim.play(def.set || this.form.spriteSet, def, restart);
+    if (this.world0 && this.world0.arena && /^attack\d+$/.test(name) && (restart || this.anim.t === 0)) this.anim.speed = this.atkSpeed(def);
+  }
+  /** 1 VS 1: golpes con animación muy lenta (p. ej. el golpe fuerte de Gogeta Blue tardaba 1 s en pegar) se aceleran para que el
+      impacto llegue como mucho a los 0,2 s y la animación entera dure ≤ 0,5 s: así todos los personajes pueden encadenar. */
+  atkSpeed(def) {
+    if (def._spd) return def._spd; const fd = i => def.dur ? def.dur[Math.min(i, def.dur.length - 1)] / 1000 : 1 / (def.fps || 12); let hit = 0, tot = 0; const hf = def.hit != null ? def.hit : 0;
+    for (let i = 0; i < def.frames.length; i++) { if (i < hf) hit += fd(i); tot += fd(i); }
+    return (def._spd = Math.min(4, Math.max(1, hit / 0.2, tot / 0.5)));
   }
   setState(s) { this.state = s; this.stateTime = 0; }
   toIdle() { this.setState('idle'); this.play('idle'); }

@@ -94,7 +94,7 @@ DB.KiFx = {
     // resplandor exterior
     const gl = st.glow * (K === 'flash' ? 1.5 : 1);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const [k, a] of [[7.5, 0.03], [5.4, 0.05], [3.9, 0.08], [2.9, 0.12]]) { ctx.strokeStyle = `rgba(${P.sat},${a * (T2 ? 1.3 : 1)})`; ctx.lineWidth = W * k * gl; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
+    for (const [k, a] of [[8.5, 0.035], [6, 0.06], [4.3, 0.1], [3, 0.16], [2.1, 0.2]]) { ctx.strokeStyle = `rgba(${P.sat},${a * (T2 ? 1.3 : 1)})`; ctx.lineWidth = W * k * gl; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
     ctx.restore();
     const zb = K !== 'twin' && K !== 'spiral' && DB.ZBEAM && DB.Assets.frame('zbeam', 1) ? DB.ZBEAM[DB.ZBEAM_HUE[DB.Effects.prototype.hue(b.pieces.proc.c)]] : 0;
     const twin = K === 'twin', bodies = twin ? [x => Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160), x => -Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160)] : [null];
@@ -106,7 +106,15 @@ DB.KiFx = {
       for (let x = 50 * k; x < x1; x += tw - 1) DB.drawFrame(ctx, 'zbeam', zb + 3 + f3, x, 0, 1, { scale: k });
       DB.drawFrame(ctx, 'zbeam', zb + f3, 0, 0, 1, { scale: k * (T2 ? 1 : 0.85) });
       DB.drawFrame(ctx, 'zbeam', zb + 6 + f3, L, 0, 1, { scale: k * st.head * (T2 ? 1.2 : 1) });
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; const nV = Math.max(5, Math.round(L / 45));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      { const cw = H * 0.34 * (1 + 0.18 * Math.sin(t * 61) + 0.08 * Math.sin(t * 137)); ctx.strokeStyle = `rgba(${P.pale},0.35)`; ctx.lineWidth = cw * 1.9; ctx.beginPath(); ctx.moveTo(20 * k, 0); ctx.lineTo(L - 30 * k, 0); ctx.stroke();   // núcleo blanco que palpita
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = cw; ctx.stroke(); }
+      for (let q = 0; q < (T2 ? 4 : 3); q++) { const ph = (t * 1.7 + q / (T2 ? 4 : 3)) % 1, x = ph * L, a = 0.55 * Math.sin(ph * Math.PI), gp = ctx.createRadialGradient(x, 0, 0, x, 0, H * 1.5);   // pulsos de energía que recorren el haz hacia delante
+        gp.addColorStop(0, `rgba(255,255,255,${a})`); gp.addColorStop(0.45, `rgba(${P.pale},${a * 0.6})`); gp.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = gp; ctx.save(); ctx.translate(x, 0); ctx.scale(1.8, 1); ctx.beginPath(); ctx.arc(0, 0, H * 1.5, 0, 6.283); ctx.fill(); ctx.restore(); }
+      { const nS = Math.max(6, Math.round(L / 30)), sd = Math.floor(t * 20); for (let q = 0; q < nS; q++) { const ph = (q / nS + t * 1.6) % 1, x = ph * L, sg = q % 2 ? 1 : -1, y0 = sg * H * 0.85, ln = W * (1.6 + this.rnd(q + sd * 0.1) * 2), hgt = W * (0.5 + this.rnd(q * 3.1) * 0.8);   // llamas de energía en los bordes
+        ctx.fillStyle = `rgba(${q % 3 ? P.sat : P.light},${0.55 * (1 - Math.abs(ph - 0.5) * 2) + 0.05})`; ctx.beginPath(); ctx.moveTo(x + ln * 0.3, y0); ctx.quadraticCurveTo(x - ln * 0.2, y0 + sg * hgt * 1.3, x - ln, y0 + sg * hgt * 0.45); ctx.quadraticCurveTo(x - ln * 0.4, y0 + sg * hgt * 0.2, x + ln * 0.3, y0); ctx.fill(); } }
+      { const HR = H * 1.3 * st.head * (T2 ? 1.25 : 1); ctx.fillStyle = `rgba(${P.pale},0.45)`; this.spikePath(ctx, L, 0, HR, T2 ? 12 : 9, t, 1.1, 2, true); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; this.spikePath(ctx, L, 0, HR * 0.55, 8, t * 1.3, 0.7, 5, true); ctx.fill(); }   // cabeza con pinchos de energía
+      const nV = Math.max(5, Math.round(L / 45));
       for (let q = 0; q < nV; q++) { const ph = (this.rnd(q * 1.3) + t * (2.2 + this.rnd(q) * 1.4)) % 1, x = ph * L, y = (this.rnd(q * 5.7) - 0.5) * H * 0.9, ln = W * (1.5 + this.rnd(q * 2.2) * 3);
         ctx.strokeStyle = `rgba(255,255,255,${0.55 * Math.sin(ph * Math.PI)})`; ctx.lineWidth = Math.max(1.2, W * 0.07); ctx.beginPath(); ctx.moveTo(x - ln, y); ctx.lineTo(x, y); ctx.stroke(); }
       ctx.restore();

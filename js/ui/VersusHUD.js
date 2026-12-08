@@ -68,19 +68,25 @@
     { const gl = ctx.createLinearGradient(0, by, 0, by + bh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.7)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(bx, by + 2, bw * hpK, bh * 0.45); }   // brillo limpio
     if (low) { ctx.fillStyle = `rgba(255,60,60,${0.12 + 0.12 * Math.sin(t * 8)})`; ctx.fillRect(bx, by, bw * hpK, bh); }
     ctx.restore();
-    // ---- KI: tramos del color del aura
-    const seg = 25, n = Math.max(1, Math.round(f.stats.maxKi / seg)), ky = by + bh + 10, kh = 14, dx = bx - 6, dw = 40, cw = Math.min(56, (bw * 0.66 - dw - 6) / n), cg = 3, full = Math.floor(f.ki / seg + 1e-6), kc = spark ? '255,214,60' : aura;
-    const kx0 = dx + dw + 10, kw = n * (cw + cg) - cg;
-    brush(ctx, kx0 - 3, ky - 3, kw + 6, kh + 6, 4, 8); ctx.fillStyle = INK; ctx.fill(); ink(ctx, 3);
-    ctx.save(); brush(ctx, kx0, ky, kw, kh, 4, 7); ctx.clip(); ctx.fillStyle = '#1d1d24'; ctx.fillRect(kx0, ky, kw, kh);
-    { const kk = Math.max(0, Math.min(1, f.ki / f.stats.maxKi)), fw = kw * kk, fullW = kw * Math.min(1, full * seg / f.stats.maxKi), kg = ctx.createLinearGradient(0, ky, 0, ky + kh);   // Ki: una sola barra limpia, sin rayas dentro
-      kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.35, `rgb(${kc})`); kg.addColorStop(1, `rgba(${kc},0.7)`); ctx.fillStyle = kg; ctx.globalAlpha = 0.55; ctx.fillRect(kx0, ky, fw, kh); ctx.globalAlpha = 1; ctx.fillRect(kx0, ky, fullW, kh);   // tramos llenos: opacos; lo que se está cargando: translúcido
-      if (fullW > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.1 + 0.1 * Math.sin(t * 6)})`; ctx.fillRect(kx0, ky, fullW, kh); ctx.globalCompositeOperation = 'source-over'; }
-      const gl = ctx.createLinearGradient(0, ky, 0, ky + kh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.6)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(kx0, ky + 1, fw, kh * 0.45); }
+    // ---- KI: una sola barra fluida, con el mismo trazo que la vida (relleno suavizado, estela al gastar, brillo que recorre la barra,
+    //      chispazo al cargar y marca dorada en el coste de la definitiva)
+    const ky = by + bh + 10, kh = 15, dx = bx - 6, dw = 40, kc = spark ? '255,214,60' : aura, kx0 = dx + dw + 10, kw = Math.max(160, bw * 0.74 - dw), maxK = f.stats.maxKi || 100;
+    const kT = Math.max(0, Math.min(1, f.ki / maxK)); let kD = world[key + 'kd'] == null ? kT : world[key + 'kd']; kD += (kT - kD) * (kT > kD ? 0.25 : 0.35); world[key + 'kd'] = kD;
+    let kG = world[key + 'kg'] == null ? kT : world[key + 'kg']; kG = kT > kG ? kT : kG + (kT - kG) * 0.04; world[key + 'kg'] = kG;
+    const usK = f.skillFor && f.skillFor('ultimate'), ucK = usK ? Math.round(usK.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0, ultK = ucK > 0 && f.ki >= ucK, chg = f.state === 'charge', full = kT > 0.02 ? 1 : 0;
+    brush(ctx, kx0 - 4, ky - 4, kw + 8, kh + 8, 6, 10); ctx.fillStyle = INK; ctx.fill(); ink(ctx, 3.5, ultK ? GOLD : false);
+    ctx.save(); brush(ctx, kx0, ky, kw, kh, 6, 9); ctx.clip(); { const bg = ctx.createLinearGradient(0, ky, 0, ky + kh); bg.addColorStop(0, '#15151b'); bg.addColorStop(1, '#2c2c36'); ctx.fillStyle = bg; ctx.fillRect(kx0, ky, kw, kh); }
+    if (kG > kD + 0.002) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(kx0 + kw * kD, ky, kw * (kG - kD), kh); }   // estela del Ki gastado
+    { const kg = ctx.createLinearGradient(0, ky, 0, ky + kh); kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.3, `rgb(${kc})`); kg.addColorStop(1, `rgba(${kc},0.75)`); ctx.fillStyle = kg; ctx.fillRect(kx0, ky, kw * kD, kh);
+      const sx = kx0 + ((t * 0.6) % 1.6 - 0.3) * kw, sg = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.45)'); sg.addColorStop(1, 'rgba(255,255,255,0)');   // brillo que recorre
+      ctx.save(); ctx.beginPath(); ctx.rect(kx0, ky, kw * kD, kh); ctx.clip(); ctx.fillStyle = sg; ctx.fillRect(sx - 40, ky, 80, kh);
+      if (chg) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const xx = kx0 + ((t * 3 + i / 6) % 1) * kw * kD; ctx.fillStyle = `rgba(${kc},0.55)`; ctx.fillRect(xx, ky, 6, kh); } }   // cargando: chispazos que corren
+      ctx.restore();
+      const gl = ctx.createLinearGradient(0, ky, 0, ky + kh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.65)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(kx0, ky + 1, kw * kD, kh * 0.45);
+      if (kD > 0.01) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(kx0 + kw * kD - 2, ky, 2, kh); } }   // filo del relleno
     ctx.restore();
-    for (let i = 1; i < n; i++) { const x = kx0 + kw * i / n - 2 * i / n; ctx.fillStyle = i <= full ? `rgb(${kc})` : 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.moveTo(x - 4, ky + kh + 7); ctx.lineTo(x + 4, ky + kh + 7); ctx.lineTo(x, ky + kh + 2); ctx.closePath(); ctx.fill(); }   // marcas de tramo FUERA de la barra
-    // estallido con el número de tramos llenos
-    { const bxx = dx + dw / 2 + 2, byy = ky + kh / 2 + 1, pu = full > 0 ? 1 + 0.06 * Math.sin(t * 8) : 1; ctx.save(); ctx.translate(bxx, byy); ctx.scale(pu, pu);
+    if (ucK > 0 && ucK < maxK) { const mx = kx0 + kw * ucK / maxK; ctx.fillStyle = ultK ? GOLD : 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.moveTo(mx - 5, ky + kh + 8); ctx.lineTo(mx + 5, ky + kh + 8); ctx.lineTo(mx, ky + kh + 2); ctx.closePath(); ctx.fill(); }   // coste de la definitiva
+    { const bxx = dx + dw / 2 + 2, byy = ky + kh / 2 + 1, pu = ultK ? 1 + 0.07 * Math.sin(t * 8) : chg ? 1 + 0.05 * Math.sin(t * 20) : 1; ctx.save(); ctx.translate(bxx, byy); ctx.scale(pu, pu);
       burst(ctx, 0, 0, 25, 19, 10, 0.32, 3); ctx.fillStyle = full > 0 ? `rgb(${kc})` : '#5a5d66'; ctx.fill(); ink(ctx, 3); burst(ctx, 0, 0, 16, 12, 10, 0.25, 5); ctx.fillStyle = full > 0 ? '#ffffff' : '#9a9da6'; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.restore(); }
     // ---- RETRATO en viñeta de cómic
     const px = 10, py = 6, pw = 92, ph = 86, psk = 16;
@@ -94,8 +100,7 @@
     ctx.restore();
     // ---- textos (sin espejo)
     manga(ctx, 11); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(mine ? '1P' : 'CPU', X(px + 15) + (L ? 0 : 0), py + ph - 1);
-    sfx(ctx, String(full), X(dx + dw / 2 + 2), ky + kh / 2 + 9, 22, '#ffffff', 'center');
-    ctx.font = `900 11px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`; ctx.textAlign = 'center'; outlined(ctx, '気', X(dx + 2), ky - 2, spark ? '#fff2a0' : `rgb(${kc})`, 3);   // kanji del Ki
+    ctx.font = `900 19px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`; ctx.textAlign = 'center'; outlined(ctx, '気', X(dx + dw / 2 + 2), ky + kh / 2 + 8, '#ffffff', 3);   // kanji del Ki en el estallido
     const kxEnd = kx0 + kw + 8, us = f.skillFor && f.skillFor('ultimate'), uc = us ? Math.round(us.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0, ultOk = us && f.ki >= uc && (!f.skillAvailable || f.skillAvailable(us));
     if (ultOk && !spark) { const lbl = '★ DEFINITIVA'; manga(ctx, 13); const cw2 = ctx.measureText(lbl).width + 18, x0 = L ? kxEnd - 2 : W - kxEnd + 2 - cw2, pu = 0.6 + 0.4 * Math.sin(t * 6);   // hay Ki para la definitiva: la etiqueta de Ki pasa a ser este aviso dorado
       slant(ctx, x0, ky - 3, cw2, 19, 6, 2); ctx.fillStyle = GOLD; ctx.globalAlpha = 0.8 + 0.2 * pu; ctx.fill(); ctx.globalAlpha = 1; ink(ctx, 2.5, false); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, x0 + cw2 / 2, ky + 11.5); }

@@ -2039,9 +2039,9 @@ DB.Animator = class {
   constructor() { this.set = null; this.def = null; this.t = 0; this.frame = 0; this.done = false; this.frameChanged = false; }
   play(set, def, restart) {
     if (!restart && this.def === def && this.set === (def.set || set)) return;
-    this.set = def.set || set; this.def = def; this.t = 0; this.frame = 0; this.done = false; this.frameChanged = true;
+    this.set = def.set || set; this.def = def; this.t = 0; this.frame = 0; this.done = false; this.frameChanged = true; this.speed = 1;
   }
-  frameDur(i) { return this.def.dur ? this.def.dur[Math.min(i, this.def.dur.length - 1)] / 1000 : 1 / this.def.fps; }
+  frameDur(i) { return (this.def.dur ? this.def.dur[Math.min(i, this.def.dur.length - 1)] / 1000 : 1 / this.def.fps) / (this.speed || 1); }
   update(dt) {
     this.frameChanged = false; if (!this.def || this.done) return;
     this.t += dt; const n = this.def.frames.length; let d = this.frameDur(this.frame);
@@ -2608,7 +2608,7 @@ DB.Combat = class {
   link(att, t) {
     const A = att.anim, d = A.def; let rem = 0; if (d) { for (let i = A.frame; i < d.frames.length; i++) rem += A.frameDur(i); rem = Math.max(0, rem - A.t); }
     const nx = att.character.attacks[att.comboStep + 1]; let to = 0.3;
-    if (nx) { const nd = att.form.anims[nx.anim]; if (nd) { to = 0.1; const hf = nd.hit != null ? nd.hit : nx.hitFrame || 0; for (let i = 0; i < hf; i++) to += nd.dur ? nd.dur[Math.min(i, nd.dur.length - 1)] / 1000 : 1 / (nd.fps || 12); } }
+    if (nx) { const nd = att.form.anims[nx.anim]; if (nd) { to = 0.1; const hf = nd.hit != null ? nd.hit : nx.hitFrame || 0; const sp = att.atkSpeed ? att.atkSpeed(nd) : 1; for (let i = 0; i < hf; i++) to += (nd.dur ? nd.dur[Math.min(i, nd.dur.length - 1)] / 1000 : 1 / (nd.fps || 12)) / sp; } }
     t.hitstun = Math.min(1.1, Math.max(t.hitstun || 0, rem + to + 0.08)); t.stateTime = 0;
   }
   dm(att) {   // multiplicador de daño: dificultad + PASIVAS del atacante (daño fijo, con poca vida, furia acumulada)
@@ -2754,6 +2754,14 @@ DB.Fighter = class {
     if (!def && /^attack\d+$/.test(name)) { let n = parseInt(name.slice(6)); while (n > 1 && !this.form.anims['attack' + n]) n--; def = this.form.anims['attack' + n]; }   // combo más largo que las animaciones de la forma: usa el golpe anterior (evita quedarse atascado)
     if (!def) { if (!this._missing) this._missing = {}; if (!this._missing[name]) { this._missing[name] = 1; console.error(`[Fighter] ${this.character.id}/${this.formId}: animación inexistente "${name}"`); } def = Object.assign({}, this.form.anims.idle, { dur: [250], loop: false }); name = 'idle'; }   // respaldo FINITO: una animación que no termina bloqueaba al personaje
     this.animName = name; this.anim.play(def.set || this.form.spriteSet, def, restart);
+    if (this.world0 && this.world0.arena && /^attack\d+$/.test(name) && (restart || this.anim.t === 0)) this.anim.speed = this.atkSpeed(def);
+  }
+  /** 1 VS 1: golpes con animación muy lenta (p. ej. el golpe fuerte de Gogeta Blue tardaba 1 s en pegar) se aceleran para que el
+      impacto llegue como mucho a los 0,2 s y la animación entera dure ≤ 0,5 s: así todos los personajes pueden encadenar. */
+  atkSpeed(def) {
+    if (def._spd) return def._spd; const fd = i => def.dur ? def.dur[Math.min(i, def.dur.length - 1)] / 1000 : 1 / (def.fps || 12); let hit = 0, tot = 0; const hf = def.hit != null ? def.hit : 0;
+    for (let i = 0; i < def.frames.length; i++) { if (i < hf) hit += fd(i); tot += fd(i); }
+    return (def._spd = Math.min(4, Math.max(1, hit / 0.2, tot / 0.5)));
   }
   setState(s) { this.state = s; this.stateTime = 0; }
   toIdle() { this.setState('idle'); this.play('idle'); }
@@ -3275,7 +3283,10 @@ DB.Player = class extends DB.Fighter {
     it.dash = I.wasPressed('dash'); it.charge = I.isDown('charge'); it.guard = I.isDown('guard');
     it.attack = I.wasPressed('attack'); it.skill = I.wasPressed('skill'); it.special = I.wasPressed('special'); it.special2 = I.wasPressed('special2'); it.ultimate = I.wasPressed('ultimate');
     it.jump = I.wasPressed('jump'); it.transform = I.wasPressed('transform'); it.grab = I.wasPressed('grab'); it.heavy = I.wasPressed('heavy');
-    if (this.pend && this.pend.size) { for (const a of this.pend) it[a] = true; this.pend.clear(); }   // pulsaciones hechas durante la congelación del golpe: no se pierden
+    if (this.pend && this.pend.size) { for (const a of this.pend) it[a] = true; this.pend.clear(); }
+    if (this.world0 && this.world0.arena) {   // BÚFER DE ENTRADA (1 VS 1): golpe / golpe fuerte pulsados justo antes de poder actuar (al caer, al acabar un dash o un aturdimiento) salen en cuanto puedes
+      const busy = ['hurt', 'knockdown', 'cast', 'transform', 'land', 'guardBreak'].includes(this.state), free = this.state === 'idle' || this.state === 'walk';
+      if (!this.ibuf) this.ibuf = {}; for (const a of ['attack', 'heavy']) { if (it[a] && busy) { this.ibuf[a] = 10; it[a] = false; } else if (this.ibuf[a] > 0) { this.ibuf[a]--; if (free) { it[a] = true; this.ibuf[a] = 0; } } } }   // pulsaciones hechas durante la congelación del golpe: no se pierden
     if (this.forceSlot) { it[this.forceSlot] = true; this.forceSlot = null; }   // HISTORIA: un suceso lanza la técnica (p. ej. la Genkidama final)
   }
   /** Durante la congelación del impacto (hitstop) no se actualiza nadie: se guardan las pulsaciones para el primer fotograma siguiente
@@ -3595,7 +3606,7 @@ DB.KiFx = {
     // resplandor exterior
     const gl = st.glow * (K === 'flash' ? 1.5 : 1);
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (const [k, a] of [[7.5, 0.03], [5.4, 0.05], [3.9, 0.08], [2.9, 0.12]]) { ctx.strokeStyle = `rgba(${P.sat},${a * (T2 ? 1.3 : 1)})`; ctx.lineWidth = W * k * gl; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
+    for (const [k, a] of [[8.5, 0.035], [6, 0.06], [4.3, 0.1], [3, 0.16], [2.1, 0.2]]) { ctx.strokeStyle = `rgba(${P.sat},${a * (T2 ? 1.3 : 1)})`; ctx.lineWidth = W * k * gl; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L, 0); ctx.stroke(); }
     ctx.restore();
     const zb = K !== 'twin' && K !== 'spiral' && DB.ZBEAM && DB.Assets.frame('zbeam', 1) ? DB.ZBEAM[DB.ZBEAM_HUE[DB.Effects.prototype.hue(b.pieces.proc.c)]] : 0;
     const twin = K === 'twin', bodies = twin ? [x => Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160), x => -Math.sin(x * 0.011 - t * 6) * W * 1.6 * Math.min(1, x / 160)] : [null];
@@ -3607,7 +3618,15 @@ DB.KiFx = {
       for (let x = 50 * k; x < x1; x += tw - 1) DB.drawFrame(ctx, 'zbeam', zb + 3 + f3, x, 0, 1, { scale: k });
       DB.drawFrame(ctx, 'zbeam', zb + f3, 0, 0, 1, { scale: k * (T2 ? 1 : 0.85) });
       DB.drawFrame(ctx, 'zbeam', zb + 6 + f3, L, 0, 1, { scale: k * st.head * (T2 ? 1.2 : 1) });
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; const nV = Math.max(5, Math.round(L / 45));
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      { const cw = H * 0.34 * (1 + 0.18 * Math.sin(t * 61) + 0.08 * Math.sin(t * 137)); ctx.strokeStyle = `rgba(${P.pale},0.35)`; ctx.lineWidth = cw * 1.9; ctx.beginPath(); ctx.moveTo(20 * k, 0); ctx.lineTo(L - 30 * k, 0); ctx.stroke();   // núcleo blanco que palpita
+        ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = cw; ctx.stroke(); }
+      for (let q = 0; q < (T2 ? 4 : 3); q++) { const ph = (t * 1.7 + q / (T2 ? 4 : 3)) % 1, x = ph * L, a = 0.55 * Math.sin(ph * Math.PI), gp = ctx.createRadialGradient(x, 0, 0, x, 0, H * 1.5);   // pulsos de energía que recorren el haz hacia delante
+        gp.addColorStop(0, `rgba(255,255,255,${a})`); gp.addColorStop(0.45, `rgba(${P.pale},${a * 0.6})`); gp.addColorStop(1, `rgba(${P.sat},0)`); ctx.fillStyle = gp; ctx.save(); ctx.translate(x, 0); ctx.scale(1.8, 1); ctx.beginPath(); ctx.arc(0, 0, H * 1.5, 0, 6.283); ctx.fill(); ctx.restore(); }
+      { const nS = Math.max(6, Math.round(L / 30)), sd = Math.floor(t * 20); for (let q = 0; q < nS; q++) { const ph = (q / nS + t * 1.6) % 1, x = ph * L, sg = q % 2 ? 1 : -1, y0 = sg * H * 0.85, ln = W * (1.6 + this.rnd(q + sd * 0.1) * 2), hgt = W * (0.5 + this.rnd(q * 3.1) * 0.8);   // llamas de energía en los bordes
+        ctx.fillStyle = `rgba(${q % 3 ? P.sat : P.light},${0.55 * (1 - Math.abs(ph - 0.5) * 2) + 0.05})`; ctx.beginPath(); ctx.moveTo(x + ln * 0.3, y0); ctx.quadraticCurveTo(x - ln * 0.2, y0 + sg * hgt * 1.3, x - ln, y0 + sg * hgt * 0.45); ctx.quadraticCurveTo(x - ln * 0.4, y0 + sg * hgt * 0.2, x + ln * 0.3, y0); ctx.fill(); } }
+      { const HR = H * 1.3 * st.head * (T2 ? 1.25 : 1); ctx.fillStyle = `rgba(${P.pale},0.45)`; this.spikePath(ctx, L, 0, HR, T2 ? 12 : 9, t, 1.1, 2, true); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,0.5)'; this.spikePath(ctx, L, 0, HR * 0.55, 8, t * 1.3, 0.7, 5, true); ctx.fill(); }   // cabeza con pinchos de energía
+      const nV = Math.max(5, Math.round(L / 45));
       for (let q = 0; q < nV; q++) { const ph = (this.rnd(q * 1.3) + t * (2.2 + this.rnd(q) * 1.4)) % 1, x = ph * L, y = (this.rnd(q * 5.7) - 0.5) * H * 0.9, ln = W * (1.5 + this.rnd(q * 2.2) * 3);
         ctx.strokeStyle = `rgba(255,255,255,${0.55 * Math.sin(ph * Math.PI)})`; ctx.lineWidth = Math.max(1.2, W * 0.07); ctx.beginPath(); ctx.moveTo(x - ln, y); ctx.lineTo(x, y); ctx.stroke(); }
       ctx.restore();
@@ -6195,19 +6214,25 @@ DB.Scenes = DB.Scenes || {};
     { const gl = ctx.createLinearGradient(0, by, 0, by + bh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.7)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(bx, by + 2, bw * hpK, bh * 0.45); }   // brillo limpio
     if (low) { ctx.fillStyle = `rgba(255,60,60,${0.12 + 0.12 * Math.sin(t * 8)})`; ctx.fillRect(bx, by, bw * hpK, bh); }
     ctx.restore();
-    // ---- KI: tramos del color del aura
-    const seg = 25, n = Math.max(1, Math.round(f.stats.maxKi / seg)), ky = by + bh + 10, kh = 14, dx = bx - 6, dw = 40, cw = Math.min(56, (bw * 0.66 - dw - 6) / n), cg = 3, full = Math.floor(f.ki / seg + 1e-6), kc = spark ? '255,214,60' : aura;
-    const kx0 = dx + dw + 10, kw = n * (cw + cg) - cg;
-    brush(ctx, kx0 - 3, ky - 3, kw + 6, kh + 6, 4, 8); ctx.fillStyle = INK; ctx.fill(); ink(ctx, 3);
-    ctx.save(); brush(ctx, kx0, ky, kw, kh, 4, 7); ctx.clip(); ctx.fillStyle = '#1d1d24'; ctx.fillRect(kx0, ky, kw, kh);
-    { const kk = Math.max(0, Math.min(1, f.ki / f.stats.maxKi)), fw = kw * kk, fullW = kw * Math.min(1, full * seg / f.stats.maxKi), kg = ctx.createLinearGradient(0, ky, 0, ky + kh);   // Ki: una sola barra limpia, sin rayas dentro
-      kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.35, `rgb(${kc})`); kg.addColorStop(1, `rgba(${kc},0.7)`); ctx.fillStyle = kg; ctx.globalAlpha = 0.55; ctx.fillRect(kx0, ky, fw, kh); ctx.globalAlpha = 1; ctx.fillRect(kx0, ky, fullW, kh);   // tramos llenos: opacos; lo que se está cargando: translúcido
-      if (fullW > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(255,255,255,${0.1 + 0.1 * Math.sin(t * 6)})`; ctx.fillRect(kx0, ky, fullW, kh); ctx.globalCompositeOperation = 'source-over'; }
-      const gl = ctx.createLinearGradient(0, ky, 0, ky + kh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.6)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(kx0, ky + 1, fw, kh * 0.45); }
+    // ---- KI: una sola barra fluida, con el mismo trazo que la vida (relleno suavizado, estela al gastar, brillo que recorre la barra,
+    //      chispazo al cargar y marca dorada en el coste de la definitiva)
+    const ky = by + bh + 10, kh = 15, dx = bx - 6, dw = 40, kc = spark ? '255,214,60' : aura, kx0 = dx + dw + 10, kw = Math.max(160, bw * 0.74 - dw), maxK = f.stats.maxKi || 100;
+    const kT = Math.max(0, Math.min(1, f.ki / maxK)); let kD = world[key + 'kd'] == null ? kT : world[key + 'kd']; kD += (kT - kD) * (kT > kD ? 0.25 : 0.35); world[key + 'kd'] = kD;
+    let kG = world[key + 'kg'] == null ? kT : world[key + 'kg']; kG = kT > kG ? kT : kG + (kT - kG) * 0.04; world[key + 'kg'] = kG;
+    const usK = f.skillFor && f.skillFor('ultimate'), ucK = usK ? Math.round(usK.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0, ultK = ucK > 0 && f.ki >= ucK, chg = f.state === 'charge', full = kT > 0.02 ? 1 : 0;
+    brush(ctx, kx0 - 4, ky - 4, kw + 8, kh + 8, 6, 10); ctx.fillStyle = INK; ctx.fill(); ink(ctx, 3.5, ultK ? GOLD : false);
+    ctx.save(); brush(ctx, kx0, ky, kw, kh, 6, 9); ctx.clip(); { const bg = ctx.createLinearGradient(0, ky, 0, ky + kh); bg.addColorStop(0, '#15151b'); bg.addColorStop(1, '#2c2c36'); ctx.fillStyle = bg; ctx.fillRect(kx0, ky, kw, kh); }
+    if (kG > kD + 0.002) { ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(kx0 + kw * kD, ky, kw * (kG - kD), kh); }   // estela del Ki gastado
+    { const kg = ctx.createLinearGradient(0, ky, 0, ky + kh); kg.addColorStop(0, '#ffffff'); kg.addColorStop(0.3, `rgb(${kc})`); kg.addColorStop(1, `rgba(${kc},0.75)`); ctx.fillStyle = kg; ctx.fillRect(kx0, ky, kw * kD, kh);
+      const sx = kx0 + ((t * 0.6) % 1.6 - 0.3) * kw, sg = ctx.createLinearGradient(sx - 40, 0, sx + 40, 0); sg.addColorStop(0, 'rgba(255,255,255,0)'); sg.addColorStop(0.5, 'rgba(255,255,255,0.45)'); sg.addColorStop(1, 'rgba(255,255,255,0)');   // brillo que recorre
+      ctx.save(); ctx.beginPath(); ctx.rect(kx0, ky, kw * kD, kh); ctx.clip(); ctx.fillStyle = sg; ctx.fillRect(sx - 40, ky, 80, kh);
+      if (chg) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const xx = kx0 + ((t * 3 + i / 6) % 1) * kw * kD; ctx.fillStyle = `rgba(${kc},0.55)`; ctx.fillRect(xx, ky, 6, kh); } }   // cargando: chispazos que corren
+      ctx.restore();
+      const gl = ctx.createLinearGradient(0, ky, 0, ky + kh * 0.5); gl.addColorStop(0, 'rgba(255,255,255,0.65)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(kx0, ky + 1, kw * kD, kh * 0.45);
+      if (kD > 0.01) { ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(kx0 + kw * kD - 2, ky, 2, kh); } }   // filo del relleno
     ctx.restore();
-    for (let i = 1; i < n; i++) { const x = kx0 + kw * i / n - 2 * i / n; ctx.fillStyle = i <= full ? `rgb(${kc})` : 'rgba(255,255,255,0.5)'; ctx.beginPath(); ctx.moveTo(x - 4, ky + kh + 7); ctx.lineTo(x + 4, ky + kh + 7); ctx.lineTo(x, ky + kh + 2); ctx.closePath(); ctx.fill(); }   // marcas de tramo FUERA de la barra
-    // estallido con el número de tramos llenos
-    { const bxx = dx + dw / 2 + 2, byy = ky + kh / 2 + 1, pu = full > 0 ? 1 + 0.06 * Math.sin(t * 8) : 1; ctx.save(); ctx.translate(bxx, byy); ctx.scale(pu, pu);
+    if (ucK > 0 && ucK < maxK) { const mx = kx0 + kw * ucK / maxK; ctx.fillStyle = ultK ? GOLD : 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.moveTo(mx - 5, ky + kh + 8); ctx.lineTo(mx + 5, ky + kh + 8); ctx.lineTo(mx, ky + kh + 2); ctx.closePath(); ctx.fill(); }   // coste de la definitiva
+    { const bxx = dx + dw / 2 + 2, byy = ky + kh / 2 + 1, pu = ultK ? 1 + 0.07 * Math.sin(t * 8) : chg ? 1 + 0.05 * Math.sin(t * 20) : 1; ctx.save(); ctx.translate(bxx, byy); ctx.scale(pu, pu);
       burst(ctx, 0, 0, 25, 19, 10, 0.32, 3); ctx.fillStyle = full > 0 ? `rgb(${kc})` : '#5a5d66'; ctx.fill(); ink(ctx, 3); burst(ctx, 0, 0, 16, 12, 10, 0.25, 5); ctx.fillStyle = full > 0 ? '#ffffff' : '#9a9da6'; ctx.globalAlpha = 0.55; ctx.fill(); ctx.globalAlpha = 1; ctx.restore(); }
     // ---- RETRATO en viñeta de cómic
     const px = 10, py = 6, pw = 92, ph = 86, psk = 16;
@@ -6221,8 +6246,7 @@ DB.Scenes = DB.Scenes || {};
     ctx.restore();
     // ---- textos (sin espejo)
     manga(ctx, 11); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(mine ? '1P' : 'CPU', X(px + 15) + (L ? 0 : 0), py + ph - 1);
-    sfx(ctx, String(full), X(dx + dw / 2 + 2), ky + kh / 2 + 9, 22, '#ffffff', 'center');
-    ctx.font = `900 11px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`; ctx.textAlign = 'center'; outlined(ctx, '気', X(dx + 2), ky - 2, spark ? '#fff2a0' : `rgb(${kc})`, 3);   // kanji del Ki
+    ctx.font = `900 19px "Noto Sans JP", "Hiragino Sans", "Yu Gothic", sans-serif`; ctx.textAlign = 'center'; outlined(ctx, '気', X(dx + dw / 2 + 2), ky + kh / 2 + 8, '#ffffff', 3);   // kanji del Ki en el estallido
     const kxEnd = kx0 + kw + 8, us = f.skillFor && f.skillFor('ultimate'), uc = us ? Math.round(us.cost * ((f.pas && f.pas.costMul) || 1) * (spark ? 0.5 : 1)) : 0, ultOk = us && f.ki >= uc && (!f.skillAvailable || f.skillAvailable(us));
     if (ultOk && !spark) { const lbl = '★ DEFINITIVA'; manga(ctx, 13); const cw2 = ctx.measureText(lbl).width + 18, x0 = L ? kxEnd - 2 : W - kxEnd + 2 - cw2, pu = 0.6 + 0.4 * Math.sin(t * 6);   // hay Ki para la definitiva: la etiqueta de Ki pasa a ser este aviso dorado
       slant(ctx, x0, ky - 3, cw2, 19, 6, 2); ctx.fillStyle = GOLD; ctx.globalAlpha = 0.8 + 0.2 * pu; ctx.fill(); ctx.globalAlpha = 1; ink(ctx, 2.5, false); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, x0 + cw2 / 2, ky + 11.5); }
