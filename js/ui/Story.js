@@ -40,7 +40,7 @@
       const d = g.dlg; if (!d) return; const t = g.t, line = d.lines[d.i], sp = line[0] === 'n' ? null : who(line[0]);
       if (d.mode === 'overlay') { g.world.draw(ctx); ctx.fillStyle = 'rgba(12,10,14,0.35)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
       else {
-        const st = DB.Stages[d.stage] || {}; const im = st.bg && DB.Stage.img(st.bg.img);
+        const st = DB.Stages[d.stage] || {}, AR = DB.ARENAS && DB.ARENAS[d.stage]; const im = (st.bg && DB.Stage.img(st.bg.img)) || (AR && AR.img && DB.Stage.img('assets/backgrounds/' + AR.img + '.png')) || (AR && d.stage === 'budokai' && DB.Stage.img('assets/backgrounds/torneo_bg.jpg')) || (AR && d.stage === 'tp' && DB.Stage.img('assets/backgrounds/poder_bg.jpg'));
         if (im) U.cover(ctx, im, 1.08, Math.sin(t * 0.2) * 10, 0); else U.background(ctx, t);
         ctx.fillStyle = 'rgba(14,10,12,0.45)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
         const hero = line[0] === d.hero, oth = line[0] === d.other;

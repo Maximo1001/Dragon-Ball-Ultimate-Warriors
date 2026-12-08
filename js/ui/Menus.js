@@ -123,14 +123,16 @@
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
     { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · 1, 2 O 3 POR EQUIPO', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D: Torneo del Poder (barrera de energía) o Juegos de Cell (¡fuera del ring pierdes!). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 por relevos; dificultad y tiempo a elegir en la selección.' },
+    { id: 'vstory', name: 'HISTORIA Z', tag: '6 SAGAS · 19 COMBATES', bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
+    { id: 'tour', name: 'TORNEO', tag: 'ARTES MARCIALES · 8 LUCHADORES', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
     { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
   ];
   DB.Scenes.vsmode = {
-    enter(g) { this.sel = g.mode === 'practice' ? 1 : 0; },
-    rect(i) { return { x: 110 + i * 390, y: 120, w: 350, h: 290 }; },
-    pick(g) { DB.Audio.play('transformBoom'); g.mode = VSM[this.sel].id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go('charselect'); },
-    update(g) { const I = DB.Input; if (I.wasPressed('left') || I.wasPressed('right')) { this.sel = 1 - this.sel; DB.Audio.play('block'); }
-      const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < 2; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
+    enter(g) { this.sel = Math.max(0, VSM.findIndex(m => m.id === g.mode)); g.series = null; g.vsRules = null; },
+    rect(i) { return { x: 22 + i * 232, y: 120, w: 220, h: 290 }; },
+    pick(g) { DB.Audio.play('transformBoom'); const id = VSM[this.sel].id; g.mode = id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go(id === 'vstory' ? 'vstory' : 'charselect'); },
+    update(g) { const I = DB.Input, n = VSM.length; if (I.wasPressed('left')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('right')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
+      const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
       if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) { g.mode = 'versus'; g.go('modes'); } },
     draw(g, ctx) {
       U.background(ctx, g.t, VSM[this.sel].bg); U.text(ctx, 'COMBATE 1 VS 1 · 3D', W / 2, 74, 44, GOLD, 'center');
@@ -139,7 +141,7 @@
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.1)'); sh.addColorStop(0.6, 'rgba(12,10,14,0.6)'); sh.addColorStop(1, 'rgba(12,10,14,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
         ctx.strokeStyle = on ? '#fff' : '#ff8a1e'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.stroke();
-        U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 62, 38, on ? GOLD : '#fff', 'center'); U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 34, 13, '#ffc46a', 'center', true); });
+        U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 62, m.name.length > 10 ? 28 : 34, on ? GOLD : '#fff', 'center'); U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 34, 13, '#ffc46a', 'center', true); });
       U.panel(ctx, 30, 438, 900, 66); wrap(ctx, VSM[this.sel].desc, 52, 464, 860, 15); hint(ctx, '← → elegir · ENTER aceptar · ESC volver');
     }
   };
@@ -203,6 +205,7 @@
         g.oppId = g.oppTeam[0]; g.charId = g.p1Team[0]; g.teams = n > 1 ? { p: g.p1Team.slice(), o: g.oppTeam.slice(), lo: g.p1Team.map(c => this.loadoutOf(c)) } : null;
         g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.startGame(g.charId, this.loadoutOf(g.charId)); return;
       }
+      if (g.mode === 'tour') { DB.VsModes.tourStart(g, id, this.loadoutOf(id)); return; }   // TORNEO: tu guerrero y al cuadro
       g.charId = id; g.startGame(g.charId, this.loadoutOf(id));
     },   // sin pantalla de habilidades: cada forma trae su kit fijo
     update(g) {
@@ -224,7 +227,7 @@
         for (let i = 0; i < n; i++) { const r = this.tile(i); if (r.r >= 0 && r.r < ROWS && inRect(m, r)) { this.sel = i; if (m.clicked) { this.confirm(g); return; } } }
       }
       if (m.clicked && inRect(m, { x: 700, y: 440, w: 235, h: 58 })) { this.confirm(g); return; }
-      if (I.wasPressed('confirm')) this.confirm(g); if (I.wasPressed('back')) { if ((g.mode === 'versus' || g.mode === 'practice') && ((g.oppTeam || []).length || (g.p1Team || []).length)) { if ((g.oppTeam || []).length) g.oppTeam.pop(); else g.p1Team.pop(); g.p1Id = this.pickingRival(g) ? g.p1Team[0] : null; return; } g.go(g.mode === 'versus' || g.mode === 'practice' ? 'vsmode' : g.mode === 'arcade' || g.mode === 'campaign' ? 'modes' : 'stageselect'); }
+      if (I.wasPressed('confirm')) this.confirm(g); if (I.wasPressed('back')) { if ((g.mode === 'versus' || g.mode === 'practice') && ((g.oppTeam || []).length || (g.p1Team || []).length)) { if ((g.oppTeam || []).length) g.oppTeam.pop(); else g.p1Team.pop(); g.p1Id = this.pickingRival(g) ? g.p1Team[0] : null; return; } g.go(g.mode === 'versus' || g.mode === 'practice' || g.mode === 'tour' ? 'vsmode' : g.mode === 'arcade' || g.mode === 'campaign' ? 'modes' : 'stageselect'); }
     },
     draw(g, ctx) {
       const t = g.t, n = DB.PLAYABLE.length, ch = DB.Characters[DB.PLAYABLE[this.sel]]; U.background(ctx, t, 'torneo_bg');

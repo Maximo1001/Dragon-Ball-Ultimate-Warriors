@@ -66,6 +66,7 @@ DB.AI = {
         }
         if (p && e.state === 'attack' && e.attackHitDone && p.state === 'hurt' && !e.flying && !a.launchTry) { a.launchTry = true; const r = Math.random(); if (r < [0.08, 0.22, 0.4][d]) it.jump = true; else if (r < [0.14, 0.34, 0.55][d]) { it.heavy = true; const q = Math.random(); it.my = q < 0.25 ? -1 : q < 0.5 ? 1 : 0; } if (it.jump || it.heavy) return; }   // remate: neutro, impulso (↑) o rebote (↓)   // combo → lanzador o remate fuerte
         if (e.state !== 'attack') a.launchTry = false;
+        if (p && this.tactics(e, dt, world, a, d, it, p)) return;
         if ((e.state === 'idle' || e.state === 'walk') && world.projectiles.some(q => q.on && q.team !== e.team && Math.sign(e.x - q.x) === q.dir && Math.abs(e.x - q.x) < 110 && Math.abs(e.y - q.y) < 50 && (q.sk.cost || 0) < 40) && !a.defl) { a.defl = true; if (Math.random() < [0.08, 0.25, 0.45][d]) { it.heavy = true; return; } } else if (!world.projectiles.some(q => q.on && q.team !== e.team)) a.defl = false;   // intenta DESVIAR bolas de Ki
         if (e.state === 'charge' && e.ki >= e.stats.maxKi - 1 && !(e.sparkT > 0) && !(e.sparkCd > 0) && Math.random() < [0.2, 0.5, 0.8][d]) { it.charge = true; return; }   // sigue cargando para entrar en SPARKING
         if (e.state === 'hurt' && (e.comboTaken || 0) >= [7, 5, 4][d] && Math.random() < [0.02, 0.05, 0.1][d] && e.burst(world)) return;   // estallido para romper combos
@@ -90,6 +91,40 @@ DB.AI = {
         return;
       }
       this.thinkCore(e, dt, world);
+    },
+    /** TÁCTICA DEL DUELO (1 VS 1): lo que hace que la CPU «juegue» y no solo pulse botones. Cada decisión se toma UNA vez por situación
+        y su probabilidad depende de la dificultad (R): defenderse al ver venir un golpe (bloqueo, paso lateral o esquiva Z), castigar
+        golpes fallados, escapar de combos largos con el teletransporte, perseguir tras un golpe fuerte, entrar con ataque en carrera
+        y rematar con la definitiva. Devuelve true si ya ha decidido este fotograma. */
+    tactics(e, dt, world, a, d, it, p) {
+      const R = [0.12, 0.32, 0.58][d], dx = p.x - e.x, adx = Math.abs(dx), ady = Math.abs(p.y - e.y), near = adx < 150 && ady < 45, free = e.state === 'idle' || e.state === 'walk', clr = () => { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash', 'heavy', 'grab']) it[k] = false; it.mx = it.my = 0; };
+      if (a.guardHold > 0) { a.guardHold -= dt; if (free || e.state === 'guard') { clr(); it.guard = true; return true; } }
+      // 1) DEFENSA: el jugador empieza un golpe a su alcance
+      if (p.state !== 'attack' || p.attackHitDone) a.defSeen = false;
+      if (near && p.state === 'attack' && !p.attackHitDone && free && !a.defSeen) { a.defSeen = true;
+        if (Math.random() < R) { clr(); e.facing = dx >= 0 ? 1 : -1; const r = Math.random();
+          if (d >= 1 && e.ki >= 25 && r < 0.25) { e.vanishWin = 0.3; a.guardHold = 0.3; it.guard = true; return true; }   // esquiva Z
+          if (r < 0.55 && e.dashCd <= 0 && e.character.dash) { it.dash = true; it.mx = -Math.sign(dx || 1); it.my = e.y > world.arena.cy ? -1 : 1; return true; }   // paso lateral y atrás (en diagonal)
+          if (e.form.anims.guard) { a.guardHold = 0.35 + Math.random() * 0.25; it.guard = true; return true; } } }
+      // 2) CASTIGO: el jugador ha fallado un golpe y está recuperándose cerca
+      if (near && free && p.state === 'attack' && p.attackHitDone && p.stateTime > 0.12 && !a.punSeen) { a.punSeen = true; if (Math.random() < R * 1.2) { clr(); e.facing = dx >= 0 ? 1 : -1; it.attack = true; a.comboLeft = e.character.attacks.length - 1; a.cooldown = 0.6; return true; } }
+      if (p.state !== 'attack') a.punSeen = false;
+      // 3) ESCAPE: combo largo encima → teletransporte de escape
+      if (e.state === 'hurt' && (e.comboTaken || 0) >= [8, 5, 3][d] && !a.escTried) { a.escTried = true; if (Math.random() < R) { const sl = ['skill', 'special', 'special2', 'ultimate'].find(x => { const sk = e.skillFor(x); return sk && sk.type === 'blink'; }); if (sl) { clr(); it[sl] = true; return true; } } }
+      if (e.state !== 'hurt') a.escTried = false;
+      // 4) PERSECUCIÓN tras mandarlo lejos o arriba
+      if (e.chaseWin > 0 && e.ki >= 10 && !a.chaseTried) { a.chaseTried = true; if (Math.random() < R * 1.4) { clr(); it.dash = true; return true; } }
+      if (!(e.chaseWin > 0)) a.chaseTried = false;
+      // 5) ATAQUE EN CARRERA para entrar desde media distancia
+      if (e.state === 'dash' && a.dashAtk) { if (adx < 170) { a.dashAtk = false; clr(); it.attack = true; return true; } }
+      else a.dashAtk = false;
+      if (free && adx > 200 && adx < 380 && ady < 30 && e.character.runAttack && e.form.anims.runAttack && e.dashCd <= 0 && Math.random() < R * dt * 0.8) { clr(); a.dashAtk = true; it.dash = true; it.mx = Math.sign(dx); return true; }
+      // 6) REMATE con la definitiva cuando el jugador está tocado y en el suelo / aturdido
+      const us = e.skillFor('ultimate'); if (us && free && e.skillAvailable(us) && e.ki >= us.cost && p.hp < p.stats.maxHp * 0.4 && (p.state === 'knockdown' || p.state === 'hurt') && ady < 40 && !(a.ultCd > 0) && Math.random() < R * 0.35) { a.ultCd = 6; clr(); e.facing = dx >= 0 ? 1 : -1; it.ultimate = true; return true; }
+      if (a.ultCd > 0) a.ultCd -= dt;
+      // 7) TRANSFORMACIÓN cuando hay distancia y Ki de sobra (no solo al ir perdiendo)
+      if (d >= 1 && free && e.form.next && adx > 240 && !a.transformed) { const nf = e.character.forms[e.form.next]; if (e.ki >= (nf.cost || 0) + 25 && Math.random() < dt * [0, 0.05, 0.12][d]) { a.transformed = true; clr(); it.transform = true; return true; } }
+      return false;
     },
     thinkCore(e, dt, world) {
       const it = e.intent, p = world.player, a = e.ai;

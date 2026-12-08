@@ -7,7 +7,7 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 ## Modos
 - **Campaña arcade**: 5 escenarios con oleadas y jefes.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
-- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Incluye **Práctica** con muñeco que no muere.
+- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos, pasivas). Modos: **Combate real**, **Historia Z** (6 sagas y 19 combates con escenas, formas del momento y retos), **Torneo de Artes Marciales** (cuadro de 8 en el ring del Tenkaichi Budokai) y **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
 
 ## Personajes (33 jugables)
@@ -25,6 +25,7 @@ Arena 3D con dos escenarios (Torneo del Poder y Juegos de Cell, con ring out), f
 | K | Saltar · en el 1 VS 1, K dos veces = volar, K otra vez = bajar |
 | L | Bloquear · L + J = rompeguardia |
 | G | Agarre y lanzamiento (1 VS 1, pegado al rival) |
+| Esquiva justo después de un golpe fuerte | 1 VS 1: **PERSECUCIÓN** (vuelas hasta el rival que acabas de mandar lejos o arriba para seguir el combo, 10 Ki) |
 | T | Por equipos (2 VS 2 / 3 VS 3): CAMBIO de guerrero (entra el siguiente; el que sale guarda su vida, Ki y forma) |
 | H | Golpe fuerte: empuja lejos; contra la barrera hace daño extra · justo antes de que te llegue una bola de Ki: **la desvías** |
 | W + H / S + H | 1 VS 1: **IMPULSO** (lo lanza hacia arriba y le sigues) / **REBOTE** (lo estampa contra el suelo y rebota). H a un rival en el aire = **METEORO**, que también rebota una vez por combo |

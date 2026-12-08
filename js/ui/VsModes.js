@@ -1,0 +1,130 @@
+/* MODOS DEL 1 VS 1 además del combate normal y la práctica:
+   · HISTORIA Z (escena 'vstory'): sagas y capítulos de DB.VS_STORY con escenas antes y después, formas del momento y objetivos.
+   · TORNEO DE ARTES MARCIALES (escena 'tour'): cuadro eliminatorio de 8 guerreros (cuartos, semifinal y gran final) en el ring
+     del Tenkaichi Budokai; los demás combates se resuelven solos y el rival es más duro en cada ronda.
+   El combate en sí es el 1 VS 1 de siempre: Game.startGame con g.vsRules (escenario, formas, vida extra del rival, asaltos y objetivo).
+   DB.VsModes.after(g, win) decide qué pasa al terminar cada combate (lo llama la pantalla de resultados). */
+DB.Scenes = DB.Scenes || {};
+(function () {
+  const U = DB.UI, W = DB.Config.VIEW_W, H = DB.Config.VIEW_H, GOLD = ['#fffbd0', '#ff8a1e'], INK = '#0b0b10', PAPER = '#fbf6e8';
+  const portrait = (ctx, id, form, x, y, h, face, dim) => { const ch = DB.Characters[id]; if (!ch) return; const F = ch.forms[form] || ch.forms[ch.defaultForm], ia = F.anims.idle, set = ia.set || F.spriteSet, fr = DB.Assets.frame(set, ia.frames[0]); if (!fr) return;
+    DB.drawFrame(ctx, set, ia.frames[0], x, y, face, { scale: Math.min(5, h / DB.Assets.uh(fr)), alpha: dim ? 0.45 : 1 }); };
+  const inRect = (m, r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
+
+  DB.VsModes = {
+    /** Lanza un combate de la serie con sus reglas. */
+    fight(g, c, extra) {
+      g.mode = g.series.kind === 'tour' ? 'tour' : 'vstory'; g.oppId = c.o; g.teams = null;
+      g.vsRules = Object.assign({ stage: c.stage, pForm: c.pForm, oForm: c.oForm, oHp: c.oHp, oDmg: c.oDmg, rounds: c.rounds, survive: c.survive, goal: c.goal, qP: c.qP, qO: c.qO, noQuotes: c.noQuotes }, extra || {});
+      g.startGame(c.p, g.series.loadout || {});
+    },
+    // ---------------- HISTORIA
+    storyPlay(g, ch) {
+      g.series = { kind: 'story', ch }; g.charId = ch.p;
+      const go = () => this.fight(g, ch, { noQuotes: !!(ch.pre && ch.pre.length) });
+      if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go }); else go();
+    },
+    // ---------------- TORNEO
+    tourStart(g, id, loadout) {
+      const pool = DB.PLAYABLE.filter(k => k !== id && !/saibaman/.test(k)); for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const ent = [id].concat(pool.slice(0, 7));
+      g.series = { kind: 'tour', loadout, ent, round: 0, alive: ent.slice(), res: [[], [], []], champ: null, out: false }; g.charId = id; g.go('tour');
+    },
+    /** Partidos de la ronda r: parejas de los que siguen vivos, en orden del cuadro. */
+    pairs(S, r) { const L = r === 0 ? S.ent : S.res[r - 1]; const out = []; for (let i = 0; i < L.length; i += 2) out.push([L[i], L[i + 1]]); return out; },
+    /** Fuerza aproximada de un guerrero (para resolver los combates de la CPU). */
+    power(id) { const c = DB.Characters[id], st = c.forms[c.defaultForm].stats || c.stats || {}; const forms = Object.keys(c.forms).length; return (st.maxHp || 200) * (st.strength || 1) * (1 + forms * 0.06); },
+    tourFight(g) { const S = g.series, r = S.round, m = this.pairs(S, r).find(p => p.includes(S.ent[0])), o = m[0] === S.ent[0] ? m[1] : m[0];
+      this.fight(g, { p: S.ent[0], o, stage: 'budokai', rounds: r === 2 ? 2 : 1, oHp: [1.0, 1.18, 1.4][r], oDmg: [1, 1.05, 1.12][r], goal: ['CUARTOS DE FINAL', 'SEMIFINAL', 'GRAN FINAL'][r] }); },
+    /** Al acabar un combate de la serie. */
+    after(g, win) {
+      const S = g.series; if (!S) { g.go('menu'); return; }
+      if (S.kind === 'story') {
+        const ch = S.ch; if (win) { DB.Settings.story = DB.Settings.story || {}; const rk = g.lastRank || 'C', prev = DB.Settings.story[ch.id]; if (!prev || 'SABCD'.indexOf(rk) < 'SABCD'.indexOf(prev)) DB.Settings.story[ch.id] = rk; DB.Settings.save(); }
+        const back = () => { g.series = null; g.vsRules = null; g.go('vstory'); };
+        if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back }); else back(); return;
+      }
+      // TORNEO
+      if (!win) { S.out = true; g.go('tour'); return; }
+      const r = S.round, prs = this.pairs(S, r);
+      S.res[r] = prs.map(([a, b]) => { if (a === S.ent[0] || b === S.ent[0]) return S.ent[0]; const pa = this.power(a), pb = this.power(b); return Math.random() < pa / (pa + pb) ? a : b; });
+      if (r === 2) { S.champ = S.ent[0]; DB.Settings.tour = DB.Settings.tour || { wins: 0, best: {} }; DB.Settings.tour.wins = (DB.Settings.tour.wins || 0) + 1; DB.Settings.tour.best = DB.Settings.tour.best || {}; DB.Settings.tour.best[S.ent[0]] = true; DB.Settings.save(); }
+      else S.round++;
+      g.go('tour');
+    },
+  };
+
+  // ======================================================================== HISTORIA Z: sagas y capítulos
+  DB.Scenes.vstory = {
+    enter(g) { this.t0 = g.t; if (this.saga == null) { this.saga = 0; this.ch = 0; }
+      const done = DB.Settings.story || {}, sg = DB.VS_STORY[this.saga]; if (sg) { const k = sg.chapters.findIndex(c => !done[c.id]); this.ch = k < 0 ? Math.min(this.ch, sg.chapters.length - 1) : k; } },
+    sagaRect(i) { return { x: 24, y: 104 + i * 58, w: 250, h: 50 }; },
+    chRect(i) { return { x: 300, y: 104 + i * 96, w: 636, h: 88 }; },
+    pick(g) { const sg = DB.VS_STORY[this.saga], c = sg.chapters[this.ch]; if (!DB.storyUnlocked(sg, this.ch)) { DB.Audio.play('block'); return; } DB.Audio.play('transformBoom'); DB.VsModes.storyPlay(g, Object.assign({ saga: sg }, c)); },
+    update(g) {
+      const I = DB.Input, sg = DB.VS_STORY[this.saga], n = sg.chapters.length;
+      if (I.wasPressed('up')) { this.ch = (this.ch + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('down')) { this.ch = (this.ch + 1) % n; DB.Audio.play('block'); }
+      if (I.wasPressed('left') || I.wasPressed('right')) { this.saga = (this.saga + (I.wasPressed('left') ? DB.VS_STORY.length - 1 : 1)) % DB.VS_STORY.length; this.ch = 0; DB.Audio.play('block'); }
+      const m = I.mouse; if (m.moved || m.clicked) { for (let i = 0; i < DB.VS_STORY.length; i++) if (inRect(m, this.sagaRect(i)) && m.clicked) { this.saga = i; this.ch = 0; DB.Audio.play('block'); m.clicked = false; return; }
+        for (let i = 0; i < n; i++) if (inRect(m, this.chRect(i))) { if (this.ch !== i) { this.ch = i; } if (m.clicked) { this.pick(g); return; } } }
+      if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) g.go('vsmode');
+    },
+    draw(g, ctx) {
+      const t = g.t, done = DB.Settings.story || {}; U.background(ctx, t, 'namek_bg'); U.text(ctx, 'HISTORIA Z', W / 2, 70, 46, GOLD, 'center');
+      const all = DB.storyChapters(), nd = all.filter(c => done[c.id]).length; U.plain(ctx, `${nd} / ${all.length} COMBATES SUPERADOS`, W / 2, 92, 13, '#ffd27a', 'center', true);
+      DB.VS_STORY.forEach((sg, i) => { const r = this.sagaRect(i), on = i === this.saga, k = sg.chapters.filter(c => done[c.id]).length;
+        U.slant(ctx, r.x + (on ? 10 : 0), r.y, r.w, r.h, 12, 3); ctx.fillStyle = on ? PAPER : 'rgba(14,13,18,0.88)'; ctx.fill(); U.ink(ctx, on ? 3 : 1.5, on ? '#ffffff' : false);
+        ctx.fillStyle = sg.color; ctx.fillRect(r.x + (on ? 10 : 0) + 6, r.y + 8, 6, r.h - 16);
+        ctx.font = `22px "Bangers", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = on ? INK : '#f2eee4'; ctx.fillText(sg.name, r.x + (on ? 10 : 0) + 24, r.y + 31);
+        ctx.font = `bold 12px ${U.BODY}`; ctx.textAlign = 'right'; ctx.fillStyle = k === sg.chapters.length ? '#3fbf5a' : on ? '#7a5a2a' : '#ffd27a'; ctx.fillText(`${k}/${sg.chapters.length}${k === sg.chapters.length ? ' ✔' : ''}`, r.x + (on ? 10 : 0) + r.w - 16, r.y + 30); });
+      const sg = DB.VS_STORY[this.saga];
+      sg.chapters.forEach((c, i) => { const r = this.chRect(i), on = i === this.ch, lock = !DB.storyUnlocked(sg, i), rk = done[c.id];
+        U.slant(ctx, r.x, r.y, r.w, r.h, 14, 3); ctx.fillStyle = on ? 'rgba(30,24,20,0.95)' : 'rgba(14,13,18,0.82)'; ctx.fill(); U.ink(ctx, on ? 3.5 : 1.5, on ? sg.color : false);
+        ctx.save(); U.slant(ctx, r.x, r.y, r.w, r.h, 14, 3); ctx.clip();
+        const G = DB.ARENAS[c.stage], im = G && G.img && DB.Stage.img('assets/backgrounds/' + G.img + '.png'); if (im && im.width) { ctx.globalAlpha = on ? 0.45 : 0.22; ctx.imageSmoothingEnabled = false; ctx.drawImage(im, 0, im.height * 0.2, im.width, im.height * 0.6, r.x + r.w - 330, r.y, 330, r.h); ctx.globalAlpha = 1;
+          const fg = ctx.createLinearGradient(r.x + r.w - 330, 0, r.x + r.w - 200, 0); fg.addColorStop(0, on ? 'rgba(30,24,20,0.95)' : 'rgba(14,13,18,0.82)'); fg.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = fg; ctx.fillRect(r.x + r.w - 330, r.y, 140, r.h); }
+        portrait(ctx, c.p, c.pForm, r.x + 70, r.y + r.h + 10, 92, 1, lock); portrait(ctx, c.o, c.oForm, r.x + r.w - 70, r.y + r.h + 10, 92, -1, lock); ctx.restore();
+        U.sfx(ctx, 'VS', r.x + r.w - 140, r.y + 54, 26, ['#ffffff', '#ff8a1e'], 'center');
+        ctx.font = `bold 12px ${U.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = sg.color; ctx.fillText(`CAPÍTULO ${i + 1}`, r.x + 130, r.y + 24);
+        ctx.font = `24px "Bangers", Impact, sans-serif`; ctx.fillStyle = lock ? '#7d7a74' : '#ffffff'; ctx.fillText(lock ? '???' : c.title, r.x + 130, r.y + 52);
+        ctx.font = `bold 12px ${U.BODY}`; ctx.fillStyle = '#d8d2c4'; const pn = DB.Characters[c.p].name, on2 = DB.Characters[c.o].name; ctx.fillText(lock ? 'Supera el capítulo anterior' : `${pn} contra ${on2}  ·  ${(G || DB.ARENAS.tp).name}${c.goal ? '  ·  ' + c.goal : c.rounds === 1 ? '  ·  UN ASALTO' : '  ·  AL MEJOR DE 3'}`, r.x + 130, r.y + 74);
+        if (rk) { ctx.save(); ctx.translate(r.x + r.w - 210, r.y + 44); ctx.rotate(-0.15); U.burst(ctx, 0, 0, 30, 28, 12, 0.25, i); ctx.fillStyle = { S: '#ffb400', A: '#ff6a2a', B: '#3fa0ff', C: '#3fbf5a', D: '#8a8f9a' }[rk]; ctx.fill(); U.ink(ctx, 2.5); U.sfx(ctx, rk, 0, 12, 32, '#ffffff', 'center', false); ctx.restore(); }
+        if (lock) U.text(ctx, '🔒', r.x + 100, r.y + 58, 22, '#fff', 'center'); });
+      U.plain(ctx, '← → saga  ·  ↑ ↓ capítulo  ·  ENTER jugar  ·  ESC volver', W / 2, H - 12, 12, 'rgba(255,255,255,0.75)', 'center', true);
+    }
+  };
+
+  // ======================================================================== TORNEO DE ARTES MARCIALES: cuadro
+  DB.Scenes.tour = {
+    enter(g) { this.t0 = g.t; if (g.series && g.series.champ) DB.Audio.play('levelUp'); },
+    update(g) {
+      const I = DB.Input, S = g.series; if (!S) { g.go('vsmode'); return; } const m = I.mouse;
+      if (S.champ || S.out) { if (g.t - this.t0 > 0.8 && (I.wasPressed('confirm') || m.clicked || I.wasPressed('back'))) { g.series = null; g.vsRules = null; g.mode = 'versus'; g.go('vsmode'); } return; }
+      if (I.wasPressed('confirm') || (m.clicked && inRect(m, { x: W / 2 - 150, y: 470, w: 300, h: 50 }))) { DB.Audio.play('transformBoom'); DB.VsModes.tourFight(g); }
+      if (I.wasPressed('back')) { g.series = null; g.vsRules = null; g.mode = 'versus'; g.go('vsmode'); }
+    },
+    draw(g, ctx) {
+      const S = g.series; if (!S) return; const t = g.t; U.background(ctx, t, 'torneo_bg'); U.text(ctx, 'TORNEO DE ARTES MARCIALES', W / 2, 62, 40, GOLD, 'center');
+      ctx.font = `900 14px "Noto Sans JP","Yu Gothic",sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffd27a'; ctx.fillText('天下一武道会', W / 2, 84);
+      // cuadro: 8 → 4 → 2 → 1
+      const slotY = i => 122 + i * 42, X = [70, 290, 510, 730], me = S.ent[0];
+      const node = (id, x, y, lvl, win, lost) => { const on = id === me; U.slant(ctx, x, y - 17, 170, 34, 8, 2); ctx.fillStyle = on ? PAPER : lost ? 'rgba(20,18,22,0.7)' : 'rgba(14,13,18,0.92)'; ctx.fill(); U.ink(ctx, on ? 3 : 1.5, win ? '#ffcf1f' : on ? '#ffffff' : false);
+        if (!id) return; ctx.save(); U.slant(ctx, x, y - 17, 170, 34, 8, 2); ctx.clip(); portrait(ctx, id, null, x + 22, y + 24, 52, 1, lost); ctx.restore();
+        ctx.font = `17px "Bangers", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = on ? INK : lost ? '#6d6a66' : '#f2eee4'; ctx.fillText(DB.Characters[id].name, x + 46, y + 6); if (lost) { ctx.strokeStyle = '#e8261c'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x + 40, y + 1); ctx.lineTo(x + 160, y + 1); ctx.stroke(); } };
+      const lines = (x0, ys, x1, y1) => { ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2; for (const y of ys) { ctx.beginPath(); ctx.moveTo(x0 + 170, y); ctx.lineTo(x0 + 190, y); ctx.lineTo(x0 + 190, y1); ctx.lineTo(x1, y1); ctx.stroke(); } };
+      const L = [S.ent, S.res[0], S.res[1], S.res[2]], Y = [[0, 1, 2, 3, 4, 5, 6, 7].map(slotY)];
+      for (let r = 1; r <= 3; r++) Y.push(Array.from({ length: 8 >> r }, (_, i) => (Y[r - 1][i * 2] + Y[r - 1][i * 2 + 1]) / 2));
+      for (let r = 0; r < 3; r++) for (let i = 0; i < Y[r + 1].length; i++) lines(X[r], [Y[r][i * 2], Y[r][i * 2 + 1]], X[r + 1], Y[r + 1][i]);
+      for (let r = 0; r <= 3; r++) for (let i = 0; i < Y[r].length; i++) { const id = (L[r] || [])[i], nxt = L[r + 1], won = nxt && nxt.length && nxt.includes(id), lost = nxt && nxt.length && id && !nxt.includes(id); node(id || null, X[r], Y[r][i], r, won, lost); }
+      U.plain(ctx, 'CUARTOS', X[0] + 85, 102, 12, '#ffd27a', 'center', true); U.plain(ctx, 'SEMIFINAL', X[1] + 85, 102, 12, '#ffd27a', 'center', true); U.plain(ctx, 'FINAL', X[2] + 85, 102, 12, '#ffd27a', 'center', true); U.plain(ctx, 'CAMPEÓN', X[3] + 85, 102, 12, '#ffd27a', 'center', true);
+      if (S.champ) { const k = Math.min(1, (g.t - this.t0) * 2); ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(10,8,10,0.6)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
+        for (let i = 0; i < 70; i++) { const r = DB.Stage.n(i, 81), q = DB.Stage.n(i, 83), y = ((q * H + (g.t - this.t0) * (60 + r * 90)) % (H + 20)) - 10, x = r * W + Math.sin(g.t * 2 + i) * 12; ctx.fillStyle = ['#ffcf1f', '#e8261c', '#2f9bff', '#3fbf5a', '#ffffff'][i % 5]; ctx.fillRect(x, y, 6, 3 + (i % 3) * 2); }   // confeti
+        U.burst(ctx, W / 2, 290, 220, 150, 20, 0.22, 5); ctx.fillStyle = '#ffcf1f'; ctx.fill(); U.ink(ctx, 5); U.burst(ctx, W / 2, 290, 170, 116, 20, 0.18, 2); ctx.fillStyle = PAPER; ctx.fill();
+        portrait(ctx, me, null, W / 2, 380, 170, 1); U.sfx(ctx, '¡CAMPEÓN!', W / 2, 200, 64, ['#fff6b0', '#ffb400'], 'center'); U.plain(ctx, `Torneos ganados: ${(DB.Settings.tour || {}).wins || 1}`, W / 2, 455, 15, '#ffffff', 'center', true); ctx.restore();
+        U.plain(ctx, 'ENTER continuar', W / 2, H - 14, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
+      if (S.out) { ctx.fillStyle = 'rgba(10,8,10,0.55)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); U.sfx(ctx, 'ELIMINADO', W / 2, 280, 70, ['#ffd0c8', '#e8261c'], 'center'); U.plain(ctx, `Has caído en ${['cuartos de final', 'la semifinal', 'la gran final'][S.round]}. ¡Entrena y vuelve!`, W / 2, 320, 16, '#ffffff', 'center', true); U.plain(ctx, 'ENTER volver', W / 2, H - 14, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
+      U.button(ctx, W / 2 - 150, 470, 300, 50, `¡COMBATIR! · ${['CUARTOS', 'SEMIFINAL', 'GRAN FINAL'][S.round]}`, true, null, t);
+      U.plain(ctx, 'ENTER combatir  ·  ESC abandonar el torneo', W / 2, H - 8, 12, 'rgba(255,255,255,0.75)', 'center', true);
+    }
+  };
+})();

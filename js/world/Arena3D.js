@@ -16,19 +16,20 @@ DB.ARENAS = {
   space: { name: 'ÓRBITA TERRESTRE', img: 'px_space', hz: 0.7, R: 900, TH: 120, below: 'void', ro: true, top: ['#a79a8c', '#7d7064'], rim: ['#6e6259', '#4b423b'], edge: 'rgba(230,225,215,0.7)', speck: '60,52,45', deco: 'debris', low: '#0605a8' },
   hell: { name: 'INFIERNO', img: 'px_hell', hz: 0.76, R: 920, TH: 90, below: 'void', ro: true, top: ['#b06a52', '#7e4434'], rim: ['#6e3328', '#4f2219'], edge: 'rgba(255,210,170,0.7)', speck: '70,30,20', deco: 'debris', low: '#f2eb98' },
   desert: { name: 'PÁRAMO', img: 'px_desert', hz: 0.72, R: 940, N: 1, TH: 22, below: 'ground', ro: true, fall: 22, top: ['#e2be86', '#c79e66'], rim: ['#b98c58', '#94693c'], tile: [170, 120], joint: 'rgba(120,85,45,0.35)', edge: 'rgba(255,240,205,0.85)', speck: '120,85,45', deco: 'boulders', low: '#f0cb6a' },
+  budokai: { name: 'TORNEO DE ARTES MARCIALES', sky: 'budokai', R: 820, N: 1, TH: 44, below: 'ground', ro: true, fall: 44, top: ['#fdfbf6', '#e2ddd0'], rim: ['#c9c2b2', '#a39b8a'], tile: [164, 118], joint: 'rgba(110,100,85,0.5)', edge: 'rgba(255,255,250,0.85)', speck: '90,80,60', deco: 'palm', low: '#5fae55' },
   rnd: { name: 'ALEATORIO', random: true },
 };
 DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450; this.rx = 1500; this.ry = 560;   // plataforma elíptica (unidades del mundo)
-    this.theme = DB.ARENAS[world.stageKey] && !DB.ARENAS[world.stageKey].random ? world.stageKey : 'tp'; this.G = DB.ARENAS[this.theme]; this.N = 0; this.rx = this.ry = 1000; if (this.theme === 'cell') { this.rx = this.ry = 860; this.N = 1; } if (this.G.img) { this.rx = this.ry = this.G.R; this.N = this.G.N || 0; }   // Torneo del Poder: plataforma CIRCULAR · Juegos de Cell: ring CUADRADO (N = 1)
+    this.theme = DB.ARENAS[world.stageKey] && !DB.ARENAS[world.stageKey].random ? world.stageKey : 'tp'; this.G = DB.ARENAS[this.theme]; this.N = 0; this.rx = this.ry = 1000; if (this.theme === 'cell') { this.rx = this.ry = 860; this.N = 1; } if (this.G.img || this.G.sky) { this.rx = this.ry = this.G.R; this.N = this.G.N || 0; }   // Torneo del Poder: plataforma CIRCULAR · Juegos de Cell: ring CUADRADO (N = 1)
     this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 620; this.CAMH = 235; this.FEET = 432; this.clash = null; this.t = 0; this.craters = []; this.ripples = []; this.scorch = []; this.lifts = [];
     // PILARES de decoración fuera del círculo (no se ponen en el arco más cercano a la cámara para no tapar el combate)
     this.pillars = []; if (this.theme === 'tp') for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, s = Math.sin(a); this.pillars.push(new DB.ArenaPillar(this.cx + Math.cos(a) * this.rx * 1.2, this.cy + s * this.ry * 1.2, 300 + DB.Stage.n(i, 21) * 220, i)); }
     this.debris = Array.from({ length: 9 }, (_, i) => ({ a: i * 0.7 + 0.3, r: 1.25 + DB.Stage.n(i, 11) * 0.5, s: 14 + DB.Stage.n(i, 13) * 30, ph: i * 1.3, h: 40 + DB.Stage.n(i, 17) * 160 }));   // rocas flotando en el vacío
     this.rocks = Array.from({ length: 64 }, (_, i) => { const a = i * 2.39996, r = 0.35 + DB.Stage.n(i, 4) * 0.55; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, s: 6 + DB.Stage.n(i, 7) * 12 }; });
     this.cracks = Array.from({ length: 30 }, (_, i) => { const a = i * 1.7 + 0.4, r = 0.2 + DB.Stage.n(i, 9) * 0.7; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, a: DB.Stage.n(i, 3) * 6.28, l: 40 + DB.Stage.n(i, 5) * 70 }; });
-    if (this.theme === 'cell') this.cellInit(); else if (this.G.img) this.genInit();
+    if (this.theme === 'cell') this.cellInit(); else if (this.G.img || this.G.sky) this.genInit();
     this.resetFrame();
   }
   // ---------- Geometría ----------
@@ -111,7 +112,7 @@ DB.Arena3D = class {
   draw(ctx) {
     const w = this.w, C = DB.Config, cam = w.camera; ctx.save(); ctx.translate(-C.OX + (cam.ox | 0), (cam.oy | 0) + (this.lift || 0) * this.zoom * 0.9);
     if (Math.abs(this.roll || 0) > 0.0005) { const cxs = C.VIEW_W / 2 + C.OX, cys = C.VIEW_H * 0.55, zs = 1 + Math.abs(this.roll) * 2.2; ctx.translate(cxs, cys); ctx.rotate(this.roll); ctx.scale(zs, zs); ctx.translate(-cxs, -cys); }   // plano holandés en los impactos
-    if (this.theme === 'cell') this.drawSkyCell(ctx); else if (this.G.img) this.drawSkyImg(ctx); else this.drawSky(ctx);
+    if (this.theme === 'cell') this.drawSkyCell(ctx); else if (this.G.sky === 'budokai') this.drawSkyBudokai(ctx); else if (this.G.img) this.drawSkyImg(ctx); else this.drawSky(ctx);
     const ents = []; for (const f of w.fighters) ents.push(f); for (const q of w.projectiles) if (q.on) ents.push(q); for (const b of w.beams) if (b.on) ents.push(b); if (w.genki.on) ents.push(w.genki);
     const cY = this.toS(this.cx, this.cy)[1];   // profundidad (en cámara) del centro del escenario
     const pls = []; for (const pl of this.pillars) { const [qx, qy] = this.toS(pl.wx, pl.wy); pl.x = qx; pl.y = qy; const d = this.camY - qy + this.DIST;   // distancia a la cámara
@@ -122,7 +123,7 @@ DB.Arena3D = class {
     behind.sort((a, b) => a.y - b.y);
     for (const pl of pls) { pl.part = 'all'; this.drawEnt(ctx, pl); }   // 1.ª pasada: pilares enteros (la parte que se hunde en el vacío queda DEBAJO de la plataforma)
     for (const e of behind) this.drawEnt(ctx, e);
-    if (this.theme === 'cell') this.drawPlatformCell(ctx); else if (this.G.img) { this.drawDebris(ctx, false); this.drawPlatformCell(ctx, this.G); this.drawDebris(ctx, true); } else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
+    if (this.theme === 'cell') this.drawPlatformCell(ctx); else if (this.G.img || this.G.sky) { this.drawDebris(ctx, false); this.drawPlatformCell(ctx, this.G); this.drawDebris(ctx, true); } else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
     if (this.boulders) for (const b of this.boulders) if (this.toS(b.x, b.y)[1] >= cY) this.boulder(ctx, b);
     for (const pl of pls) { pl.part = 'up'; front.push(pl); }   // 2.ª pasada: solo lo que está por ENCIMA del suelo, ordenado con los luchadores (nunca «salta» de detrás a delante)
     front.sort((a, b) => a.y - b.y); for (const e of front) this.drawEnt(ctx, e);
@@ -388,6 +389,37 @@ DB.Arena3D = class {
       const fog = ctx.createLinearGradient(0, hor, 0, hor + 90); fog.addColorStop(0, 'rgba(235,240,245,1)'); fog.addColorStop(1, 'rgba(235,240,245,0)'); ctx.fillStyle = fog; ctx.fillRect(0, hor - 2, W, 92); }
     if (G.below === 'void') { const fy = Math.max(hor, this.farNear()[0] - 40), glow = ctx.createLinearGradient(0, fy - 40, 0, H); glow.addColorStop(0, 'rgba(0,0,0,0)'); glow.addColorStop(1, this.theme === 'hell' ? 'rgba(255,120,40,0.25)' : 'rgba(80,140,255,0.25)'); ctx.fillStyle = glow; ctx.fillRect(0, fy - 40, W, H - fy + 40); }
   }
+  /** TORNEO DE ARTES MARCIALES (Tenkaichi Budokai): cielo de verano, montañas, el templo del torneo con su tejado naranja y sus
+      estandartes, las gradas llenas de público que se mueve y el césped alrededor del ring de piedra. */
+  drawSkyBudokai(ctx) {
+    const C = DB.Config, W = C.VIEW_W, H = C.VIEW_H, hor = this.hor, t = this.t, px = k => this.pan * k, A = this.panA;
+    const g = ctx.createLinearGradient(0, hor - 700, 0, hor); g.addColorStop(0, '#2f7fe0'); g.addColorStop(0.65, '#7fc0f5'); g.addColorStop(1, '#d8efff'); ctx.fillStyle = g; ctx.fillRect(0, -900, W, hor + 900);
+    { const sx = W * 0.18 + A * 0.8, sy = hor - 380, sg = ctx.createRadialGradient(sx, sy, 8, sx, sy, 200); sg.addColorStop(0, 'rgba(255,253,225,1)'); sg.addColorStop(0.12, 'rgba(255,248,200,0.6)'); sg.addColorStop(1, 'rgba(255,248,200,0)'); ctx.fillStyle = sg; ctx.fillRect(sx - 200, sy - 200, 400, 400); }
+    const cl = this.clouds || (this.clouds = this.buildClouds()), cw = cl.width, ox = ((px(0.04) + t * 5) % cw + cw) % cw; for (let i = -1; i <= Math.ceil(W / cw) + 1; i++) ctx.drawImage(cl, Math.round(i * cw - ox), Math.round(hor - 540));
+    const hills = (seed, base, amp, step, col, par) => { const o = px(par); ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-10, hor + 2); for (let x = -200; x <= W + 200; x += step) { const k = Math.floor((x + o) / step), v = DB.Stage.n(k, seed); ctx.lineTo(x - ((o % step) + step) % step, hor - base - v * amp); } ctx.lineTo(W + 10, hor + 2); ctx.closePath(); ctx.fill(); };
+    hills(51, 50, 110, 110, '#8fb7d8', 0.05); hills(57, 20, 60, 80, '#6f9f7a', 0.09);
+    // TEMPLO: cuerpo blanco, pilares rojos, tejado naranja de aleros curvos y el cartel 天下一武道会
+    { const k = 0.62 * Math.max(0.8, Math.min(1.1, this.zoom)), cx = W / 2 - (this.camX - this.cx) * 0.12 + A * 1.1, by = hor - 30, w = 520 * k, h = 120 * k;
+      ctx.fillStyle = '#efe6d2'; ctx.fillRect(cx - w / 2, by - h, w, h); ctx.fillStyle = 'rgba(120,100,70,0.18)'; ctx.fillRect(cx - w / 2, by - h * 0.35, w, h * 0.35);
+      ctx.fillStyle = '#c8321e'; for (let i = 0; i <= 8; i++) ctx.fillRect(cx - w / 2 + 10 * k + i * (w - 28 * k) / 8, by - h + 8 * k, 8 * k, h - 8 * k);
+      ctx.fillStyle = '#3a2a1e'; ctx.fillRect(cx - 50 * k, by - h * 0.62, 100 * k, h * 0.62); ctx.fillStyle = '#5a4030'; ctx.fillRect(cx - 44 * k, by - h * 0.58, 88 * k, h * 0.58);   // puerta
+      const roof = (yb, rw, rh) => { ctx.fillStyle = '#e8691c'; ctx.beginPath(); ctx.moveTo(cx - rw / 2 - 30 * k, yb + 6 * k); ctx.quadraticCurveTo(cx - rw / 2, yb - 4 * k, cx - rw / 2 + 30 * k, yb - rh); ctx.lineTo(cx + rw / 2 - 30 * k, yb - rh); ctx.quadraticCurveTo(cx + rw / 2, yb - 4 * k, cx + rw / 2 + 30 * k, yb + 6 * k); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#b84a10'; ctx.fillRect(cx - rw / 2 - 20 * k, yb - 2 * k, rw + 40 * k, 7 * k); ctx.strokeStyle = 'rgba(120,40,0,0.45)'; ctx.lineWidth = 1.5; for (let x = cx - rw / 2 + 20 * k; x < cx + rw / 2 - 20 * k; x += 12 * k) { ctx.beginPath(); ctx.moveTo(x, yb - 2 * k); ctx.lineTo(x + (x - cx) * 0.04, yb - rh + 3 * k); ctx.stroke(); } };
+      roof(by - h, w + 30 * k, 46 * k); ctx.fillStyle = '#efe6d2'; ctx.fillRect(cx - w * 0.28, by - h - 46 * k - 44 * k, w * 0.56, 44 * k); ctx.fillStyle = '#c8321e'; for (let i = 0; i <= 4; i++) ctx.fillRect(cx - w * 0.28 + 6 * k + i * (w * 0.56 - 18 * k) / 4, by - h - 90 * k, 6 * k, 44 * k);
+      roof(by - h - 90 * k, w * 0.62, 40 * k);
+      ctx.fillStyle = '#f7e9b0'; ctx.fillRect(cx - 74 * k, by - h - 84 * k, 148 * k, 30 * k); ctx.strokeStyle = '#7a3a10'; ctx.lineWidth = 2; ctx.strokeRect(cx - 74 * k, by - h - 84 * k, 148 * k, 30 * k);
+      ctx.fillStyle = '#7a1a0a'; ctx.font = `900 ${Math.round(20 * k)}px "Noto Sans JP","Yu Gothic",sans-serif`; ctx.textAlign = 'center'; ctx.fillText('天下一武道会', cx, by - h - 62 * k);
+      for (const sgn of [-1, 1]) for (let i = 0; i < 3; i++) { const fx = cx + sgn * (w / 2 + 40 * k + i * 70 * k), fy = by - h - 40 * k; ctx.fillStyle = '#6b4a2a'; ctx.fillRect(fx - 2, fy - 60 * k, 3, 90 * k + h * 0.4);   // estandartes
+        const wv = Math.sin(t * 3 + i + sgn) * 6 * k, col = ['#e83a2a', '#ffd23c', '#2f8fff'][i]; ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(fx + 1, fy - 58 * k); ctx.quadraticCurveTo(fx + 20 * k, fy - 52 * k + wv, fx + 34 * k, fy - 56 * k + wv); ctx.lineTo(fx + 34 * k, fy - 26 * k + wv); ctx.quadraticCurveTo(fx + 20 * k, fy - 22 * k + wv, fx + 1, fy - 28 * k); ctx.closePath(); ctx.fill(); } }
+    // GRADAS con público (filas de cabezas de colores que botan)
+    { const o = px(0.3), rows = 5; for (let r = 0; r < rows; r++) { const y = hor - 8 - r * 13, step = 13 - r * 0.6; ctx.fillStyle = r % 2 ? '#8a7a64' : '#9a8a72'; ctx.fillRect(0, y - 4, W, 13);
+        for (let x = -((o * (1 - r * 0.08)) % step + step) % step - step; x < W + step; x += step) { const k = Math.floor((x + o) / step) + r * 97, v = DB.Stage.n(k, 71), cx2 = x + v * 5, bob = Math.max(0, Math.sin(t * (4 + v * 4) + k)) * (2 + v * 2);
+          if (r >= 2 && Math.abs(cx2 - (W / 2 - (this.camX - this.cx) * 0.12 + A * 1.1)) < 175 * 0.62 * Math.max(0.8, Math.min(1.1, this.zoom))) continue;   // hueco del templo (las filas altas)
+          ctx.fillStyle = ['#e85a3a', '#3a7fe8', '#f0c040', '#4fbf5a', '#e8e0d0', '#a04fd8', '#2a2a2a'][Math.floor(v * 7)]; ctx.fillRect(cx2 - 3, y - 6 - bob, 6, 8); ctx.fillStyle = '#f2c9a0'; ctx.beginPath(); ctx.arc(cx2, y - 9 - bob, 3, 0, 6.283); ctx.fill(); } }
+      ctx.fillStyle = '#d9cbb0'; ctx.fillRect(0, hor - 4, W, 6); }
+    const gg = ctx.createLinearGradient(0, hor, 0, H + 200); gg.addColorStop(0, '#8fcf6e'); gg.addColorStop(1, '#4f9a47'); ctx.fillStyle = gg; ctx.fillRect(0, hor, W, H - hor + 400);   // césped
+    ctx.strokeStyle = 'rgba(60,120,50,0.35)'; ctx.lineWidth = 1.5; for (let j = 0; j < 8; j++) { const yy = this.cy - this.ry * (3.4 - j * 0.4), a = this.projW(this.cx - 6000, yy, 0), b = this.projW(this.cx + 6000, yy, 0); if (a[1] < hor) continue; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }   // franjas de corte del césped
+  }
   /** Mar alrededor de la isla: reflejo oscuro bajo el canto y espuma que late en la orilla. */
   drawWaterRing(ctx, P) {
     const t = this.t; ctx.save(); ctx.fillStyle = 'rgba(0,40,70,0.22)'; this.path(ctx, 1.06, 0, 96); ctx.fill();
@@ -577,7 +609,8 @@ DB.StageTree = class {
   draw(ctx, camX) {
     const S = DB.Solid, x = this.x - camX, y = this.y, h = this.h, G = this.G, t = performance.now() / 1000;
     ctx.save(); if (this.part === 'up') { ctx.beginPath(); ctx.rect(x - 600, y - 2000, 1200, 2000 + 60 * Math.max(0, S.tilt(this, 0))); ctx.clip(); }
-    if (this.part !== 'up') { const tl = Math.max(0.08, S.tilt(this, 0)); ctx.fillStyle = G.rim[1]; ctx.beginPath(); ctx.ellipse(x, y + 8, 78, 78 * tl + 8, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = G.top[1]; ctx.beginPath(); ctx.ellipse(x, y, 74, 74 * tl, 0, 0, 6.283); ctx.fill();   // islote
+    if (this.part !== 'up' && G.below !== 'water') { const tl = Math.max(0.08, S.tilt(this, 0)); ctx.fillStyle = 'rgba(40,70,30,0.35)'; ctx.beginPath(); ctx.ellipse(x + 10, y + 2, 60, 60 * tl + 4, 0, 0, 6.283); ctx.fill(); }   // sombra sobre la hierba
+    if (this.part !== 'up' && G.below === 'water') { const tl = Math.max(0.08, S.tilt(this, 0)); ctx.fillStyle = G.rim[1]; ctx.beginPath(); ctx.ellipse(x, y + 8, 78, 78 * tl + 8, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = G.top[1]; ctx.beginPath(); ctx.ellipse(x, y, 74, 74 * tl, 0, 0, 6.283); ctx.fill();   // islote
       ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y + 6, 84 + Math.sin(t * 2 + this.i) * 3, (84 * tl + 9), 0, 0.1, Math.PI - 0.1); ctx.stroke(); }
     if (this.kind === 'ntree') {
       S.side(ctx, this, x, y, 7, 0, h, ['#4f3a24', '#8a6a42', '#b4915e', '#40301e']);

@@ -53,7 +53,11 @@ DB.Scenes = DB.Scenes || {};
   DB.Scenes.results = {
     enter(g) {
       const again = () => g.startGame(g.charId, g.loadout);   // versus: misma pelea, mismo rival y escenario
-      this.menu = new DB.Menu([{ label: 'REINTENTAR', action: again }, { label: 'CAMBIAR PERSONAJE', action: () => g.go('charselect') }, { label: 'MENÚ PRINCIPAL', action: () => g.go('menu') }]);
+      const S = g.series, win = g.result.win, w = g.world; g.lastRank = w && w.mode === 'versus' && w.vsStats ? this.rank(w, win)[1] : null;
+      const menu = () => { g.series = null; g.vsRules = null; g.go('menu'); };
+      if (S && S.kind === 'story') this.menu = new DB.Menu(win ? [{ label: 'CONTINUAR', action: () => DB.VsModes.after(g, true) }, { label: 'REPETIR CAPÍTULO', action: again }, { label: 'MENÚ PRINCIPAL', action: menu }] : [{ label: 'REINTENTAR', action: again }, { label: 'VOLVER A LA HISTORIA', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
+      else if (S && S.kind === 'tour') this.menu = new DB.Menu(win ? [{ label: S.round === 2 ? '¡RECOGER EL TÍTULO!' : 'SIGUIENTE RONDA', action: () => DB.VsModes.after(g, true) }, { label: 'MENÚ PRINCIPAL', action: menu }] : [{ label: 'VER EL CUADRO', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
+      else this.menu = new DB.Menu([{ label: 'REINTENTAR', action: again }, { label: 'CAMBIAR PERSONAJE', action: () => g.go('charselect') }, { label: 'MENÚ PRINCIPAL', action: () => g.go('menu') }]);
       this.t0 = g.t; this.stamped = false; DB.Audio.play(g.result.win ? 'levelUp' : 'explosion');
     },
     update(g) { if (g.t - this.t0 > 0.6) this.menu.update(); },

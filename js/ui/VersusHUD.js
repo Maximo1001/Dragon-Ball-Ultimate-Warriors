@@ -145,7 +145,8 @@
       if (T.pi + 1 < T.p.length && !(DB.Touch && DB.Touch.visible())) { const rd = !(T.tagCd0 > 0), lbl = rd ? 'T  ⇄ CAMBIO' : `⇄ ${Math.ceil(T.tagCd0)} s`; manga(ctx, 13); const tw = ctx.measureText(lbl).width + 18, tx = cx - tw / 2, ty = 114;
         slant(ctx, tx, ty, tw, 17, 6, 2); ctx.fillStyle = rd ? GOLD : 'rgba(11,11,16,0.8)'; ctx.fill(); ink(ctx, 2, rd ? '#ffffff' : false); ctx.textAlign = 'center'; ctx.fillStyle = rd ? INK : '#bbb'; ctx.fillText(lbl, cx, ty + 13); }
       return; }
-    if (world.practice) return; for (let i = 0; i < 2; i++) for (const [sg, won, col] of [[-1, i < v.wins[0], P1], [1, i < v.wins[1], P2]]) dball(ctx, cx + sg * (16 + i * 20), 100, 8, won ? i + 1 : 0, col);   // RONDAS = BOLAS DE DRAGÓN
+    if (world.rules && world.rules.goal) { const lbl = world.rules.goal; manga(ctx, 13); const tw = ctx.measureText(lbl).width + 22; slant(ctx, cx - tw / 2, 114, tw, 18, 6, 2); ctx.fillStyle = GOLD; ctx.fill(); ink(ctx, 2, '#ffffff'); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, cx, 128); }   // OBJETIVO del combate (Historia)
+    if (world.practice) return; for (let i = 0; i < (world.need || 2); i++) for (const [sg, won, col] of [[-1, i < v.wins[0], P1], [1, i < v.wins[1], P2]]) dball(ctx, cx + sg * (16 + i * 20), 100, 8, won ? i + 1 : 0, col);   // RONDAS = BOLAS DE DRAGÓN
   };
   /** Rótulo central (ROUND / FIGHT / K.O.): viñeta inclinada con líneas cinéticas radiales y onomatopeya. */
   const banner = (ctx, world) => {
@@ -196,7 +197,7 @@
     const rk = { x: x0 + 434, y: y0 + 8, w: 62, h: 20, ki: true }, rres = { x: x0 + 502, y: y0 + 8, w: 62, h: 20, reset: true }; rects.push(rk, rres); chip(rk, '0 KI ∞', P.infKi, GOLD); chip(rres, 'R RESET', false);
     manga(ctx, 15); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(`COMBO  ${P.curHits || 0} GOLPES · ${Math.round(P.curDmg || 0)} DAÑO`, W / 2 - 120, y0 + 48); ctx.fillStyle = GOLD; ctx.fillText(`RÉCORD  ${P.maxHits} GOLPES · ${Math.round(P.maxDmg)} DAÑO`, W / 2 + 130, y0 + 48);
     world.practiceRects = rects.map(r => Object.assign({}, r, { x: r.x - DB.Config.OX }));
-    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote';
+    if (!(DB.Touch && DB.Touch.visible())) { font(ctx, 11, 700); ctx.textAlign = 'center'; ctx.lineJoin = 'round'; const s = 'SHIFT justo al golpe: esquiva perfecta  ·  L justo al golpe: guardia perfecta  ·  teletransporte mientras te pegan: escape  ·  K al caer: en pie  ·  H al rival en el aire: meteoro (rebota)  ·  W/S + H: impulso / rebote  ·  esquiva tras mandarlo lejos: persecución';
       ctx.strokeStyle = INK; ctx.lineWidth = 3; ctx.strokeText(s, W / 2, DB.Config.VIEW_H - 52); ctx.fillStyle = 'rgba(240,242,248,0.9)'; ctx.fillText(s, W / 2, DB.Config.VIEW_H - 52); }
   };
   /** Peligro: con menos del 25 % de vida los bordes de la pantalla laten en rojo. */

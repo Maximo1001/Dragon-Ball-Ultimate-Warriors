@@ -63,6 +63,7 @@ DB.Fighter = class {
   update(dt, world) {
     this.world0 = world; if (this.vanishWin > 0) this.vanishWin -= dt; if (this.heavyCd > 0) this.heavyCd -= dt; if (this.sparkCd > 0 && !(this.sparkT > 0)) this.sparkCd -= dt; if (this.deflectT > 0) this.deflectT -= dt;
     if (this.sparkT > 0) { this.sparkT -= dt; this.auraT = Math.max(this.auraT, 0.3); this.auraColor = '255,215,80'; if (this.sparkT <= 0) { this.sparkT = 0; this.recalc(); } } if (this.burstCd > 0) this.burstCd -= dt;
+    if (this.chaseWin > 0) this.chaseWin -= dt;
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
@@ -148,6 +149,7 @@ DB.Fighter = class {
     if (it.transform && this.tryTransform(world)) return;
     if (it.attack) { this.startAttack(0); return; }
     if (it.heavy) this.deflectT = 0.22;   // H justo antes de que llegue una bola de Ki = DESVIARLA
+    if (it.dash && this.chaseWin > 0 && world.arena && this.chase(world)) return;   // PERSECUCIÓN: esquiva justo después de mandarlo lejos
     if (it.heavy && this.heavyAttack(world)) return;
     if (it.grab && this.tryGrab(world)) return;
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return; }
@@ -193,6 +195,7 @@ DB.Fighter = class {
   tryCancel(world) {
     const it = this.intent, ch = this.character;
     if (world.arena && (it.jump || this.launchBuf > 0) && !this.flying && this.state === 'attack' && !(this.currentAttack && this.currentAttack.launch)) { this.launchBuf = 0; this.launcher(world); return true; }   // combo + SALTO = LANZADOR
+    if (it.dash && this.chaseWin > 0 && world.arena && this.chase(world)) return true;   // PERSECUCIÓN
     if (it.dash && this.dashCd <= 0 && ch.dash) { this.startDash(); return true; }
     if (it.jump && ch.jump && !this.flying) { this.vz = ch.jump; this.airAttacked = false; this.setState('jump'); this.play('jump', true); DB.Audio.play('jump'); if (this.world0 && this.z <= 0) this.world0.effects.ground('jumpDust', this.x, this.y, this.facing, 0.8); return true; }
     for (const slot of ['skill', 'special', 'special2', 'ultimate']) if (it[slot] && this.startSkill(slot, world)) return true;
@@ -208,7 +211,7 @@ DB.Fighter = class {
   /** PERSECUCIÓN (1 VS 1): te teletransportas junto al rival que acabas de mandar lejos y sigues golpeando (10 Ki). */
   chase(world) {
     const t = this.chaseTgt; if (!t || !t.alive || t.ringOut || this.ki < 10) return false;
-    this.ki -= 10; this.chaseT = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
+    this.ki -= 10; this.chaseT = 0; this.chaseWin = 0; this.rushTgt = t; this.rushT = 0; if (t.z > 30 && !this.flying) this.startFly(world);
     this.setState('rush'); this.play(this.form.anims.dash ? 'dash' : 'idle', true); this.invuln = Math.max(this.invuln, 0.2); world.effects.shockwave(this.x, this.y - this.z - 50, 60, this.auraColor || '220,235,255'); world.effects.popup && world.effects.popup(this.x, this.y - this.stats.hurtH - this.z - 10, '¡PERSECUCIÓN!', '#9fe0ff', 18); DB.Audio.play('teleport'); return true;
   }
   /** PERSECUCIÓN visible: vuela a toda velocidad hasta el rival (sin teletransporte), dejando estela; al llegar queda listo para seguir el combo. */
