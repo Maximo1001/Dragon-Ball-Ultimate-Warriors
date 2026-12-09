@@ -1,0 +1,374 @@
+'use strict';
+/* ESCENARIO 3D REAL del 1 VS 1 (WebGL con three.js r128, MIT).
+   Todo el decorado (cielo, plataforma, mar o suelo, pilares, árboles, gradas, montañas) es geometría 3D de verdad con luz, sombras y niebla,
+   así que al moverse o girar la cámara no se deforma nada. La cámara de three.js copia EXACTAMENTE la proyección de Arena3D.proj
+   (agujero estenopeico sin inclinación con el horizonte desplazado), por eso los sprites, sombras, cráteres y efectos que se siguen
+   dibujando en 2D encajan píxel a píxel encima de la imagen 3D.
+   Capas: 0 = fondo (cielo, mar, lejanía) · 1 = plataforma · 2 = objetos que quedan DELANTE de los luchadores (se dibujan después, translúcidos).
+   Coordenadas: X = x del mundo, Y = altura (z del juego), Z = y del mundo (profundidad). */
+DB.ArenaGL = {
+  ok: null, cur: null, M: 48,
+  init() {
+    if (this.ok !== null) return this.ok;
+    try {
+      if (!window.THREE) throw new Error('sin three.js');
+      const c = this.canvas = document.createElement('canvas'), r = this.r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.shadowMap.autoUpdate = false;
+      this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = true; this.ok = true;
+    } catch (e) { console.warn('[ArenaGL] WebGL no disponible, escenario 2D sencillo:', e.message); this.ok = false; }
+    return this.ok;
+  },
+  /** Escena del escenario (se reutiliza si es el mismo; si no, se libera la anterior). */
+  get(A) {
+    if (!this.init()) return null; const key = A.theme + ':' + A.rx + ':' + A.N;
+    if (this.cur && this.cur.key === key) return this.cur;
+    if (this.cur) this.free(this.cur);
+    try { this.cur = DB.ArenaGLBuild.build(A); this.cur.key = key; this.r.shadowMap.needsUpdate = true; this.cam.layers.enableAll(); this.r.render(this.cur.scene, this.cam); /* sombras: una sola vez (el decorado no se mueve) */ } catch (e) { console.error('[ArenaGL] error al construir el escenario', e); this.cur = null; this.ok = false; }
+    return this.cur;
+  },
+  free(S) { S.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) for (const q of Array.isArray(m) ? m : [m]) { for (const k of ['map', 'bumpMap', 'normalMap', 'emissiveMap']) if (q[k]) q[k].dispose(); q.dispose(); } }); },
+  /** Coloca la cámara, anima el escenario y decide qué objetos quedan delante de los luchadores. Una vez por fotograma. */
+  frame(A, S) {
+    const C = DB.Config, cam = this.cam, w = A.w, sh = w.camera, M = this.M;
+    const lift = (A.lift || 0) * A.zoom * 0.9, L = -(sh.ox | 0) - M, T = -(sh.oy | 0) - lift - M, Wr = C.VIEW_W + 2 * M, Hr = C.VIEW_H + 2 * M;
+    const gc = DB.Game.canvas, Q = Math.min(2, Math.max(1, (gc && gc.width / C.VIEW_W) || 1)), pw = Math.round(Wr * Q), ph = Math.round(Hr * Q);
+    if (this.canvas.width !== pw || this.canvas.height !== ph) this.r.setSize(pw, ph, false);
+    this.rect = [L, T, Wr, Hr];
+    const f = A.zoom * A.DIST, N = 30, F = 120000, a = 2 * f / Wr, b = 2 * (C.VIEW_W / 2 - L) / Wr - 1, c = 2 * f / Hr, e = 1 - 2 * (A.hor - T) / Hr;
+    cam.projectionMatrix.set(a, 0, -b, 0, 0, c, -e, 0, 0, 0, -(F + N) / (F - N), -2 * F * N / (F - N), 0, 0, -1, 0); cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+    const [wx, wy] = A.toW(A.camX, A.camY + A.DIST); cam.position.set(wx, A.CAMH, wy); cam.rotation.set(0, -(A.th || 0), 0); cam.updateMatrixWorld(true);
+    S.sky.position.copy(cam.position); S.skyU.uT.value = A.t;
+    for (const u of S.anim) u(A.t, A);
+    // luces de Ki: rayos, bolas, auras y Genkidama iluminan el escenario de verdad
+    const Ls = []; for (const q of w.beams) if (q.on && !q.ky) { const col = (q.pieces && q.pieces.proc && q.pieces.proc.c) || '150,200,255'; Ls.push([q.x0 + q.dir * q.len * 0.5, q.y, q.z + 40, 1.6, col, 520 + q.len * 0.4]); }
+    for (const q of w.projectiles) if (q.on) Ls.push([q.x, q.y, (q.z || 60) + 20, 1.1, (q.sk && q.sk.color) || '180,220,255', 380]);
+    for (const p of w.fighters) if (p.alive && !p.ringOut && (p.state === 'charge' || p.state === 'transform' || p.sparkT > 0 || p.state === 'powerup')) Ls.push([p.x, p.y, p.z + 90, p.state === 'charge' ? 1.3 : 0.9, p.auraColor || '255,230,150', 460]);
+    if (w.genki && w.genki.on) Ls.push([w.genki.x, w.genki.y || A.cy, w.genki.z || 300, 2.2, '170,220,255', 1400]);
+    S.ki.forEach((l, i) => { const q = Ls[i]; if (!q) { l.intensity = 0; return; } const [lx, ly] = A.toW(q[0], q[1]), rgb = q[4].split(',').map(v => +v / 255); l.position.set(lx, q[2], ly); l.color.setRGB(rgb[0], rgb[1], rgb[2]); l.intensity = q[3]; l.distance = q[5]; });
+    // lo que queda entre la cámara y los luchadores pasa a la capa de delante y se vuelve translúcido (sin saltos: la opacidad se suaviza)
+    const live = w.fighters.filter(p => !p.ringOut), fy = live.length ? Math.max(...live.map(p => p.y)) : A.cy, dt = Math.min(0.05, A.dtLast || 0.016);
+    for (const o of S.occ) { const sy = A.toS(o.x, o.z)[1], d = A.camY + A.DIST - sy, front = sy - o.r * 0.4 > fy + 30;
+      const want = front ? Math.max(0.1, Math.min(0.5, (d - 120) / 900)) : 1; o.a += (want - o.a) * Math.min(1, dt * 8); if (Math.abs(o.a - want) < 0.01) o.a = want;
+      const lay = front || o.a < 0.98 ? 2 : 0; if (lay !== o.lay) { o.lay = lay; o.g.traverse(m => m.layers.set(lay)); }
+      for (const m of o.mats) { m.opacity = o.a; m.transparent = o.a < 0.995; m.depthWrite = o.a > 0.6; } }
+  },
+  /** Dibuja las capas pedidas (bits: 1 fondo · 2 plataforma · 4 delante) en el contexto 2D, ya transformado como el mundo. */
+  draw(ctx, mask, alpha) {
+    const cam = this.cam, S = this.cur; cam.layers.mask = mask; this.r.render(S.scene, cam);
+    const [L, T, Wr, Hr] = this.rect; if (alpha !== undefined) { ctx.save(); ctx.globalAlpha = alpha; }
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = true; ctx.drawImage(this.canvas, L, T, Wr, Hr); ctx.imageSmoothingEnabled = sm; if (alpha !== undefined) ctx.restore();
+  },
+};
+
+/* ---------------- Constructor de escenarios ---------------- */
+DB.ArenaGLBuild = {
+  /** Ruido de valor TILEABLE (0-1) de S×S con «cells» celdas en la octava base. */
+  noise(S, cells, oct, seed) {
+    const out = new Float32Array(S * S); let amp = 1, tot = 0, rs = seed || 1; const rnd = () => (rs = (rs * 16807) % 2147483647) / 2147483647;
+    for (let o = 0; o < oct; o++) { const n = cells << o, g = new Float32Array(n * n); for (let i = 0; i < n * n; i++) g[i] = rnd(); const k = n / S;
+      for (let y = 0; y < S; y++) { const fy = y * k, y0 = fy | 0, ty = fy - y0, sy = ty * ty * (3 - 2 * ty), y1 = (y0 + 1) % n;
+        for (let x = 0; x < S; x++) { const fx = x * k, x0 = fx | 0, tx = fx - x0, sx = tx * tx * (3 - 2 * tx), x1 = (x0 + 1) % n;
+          const a = g[y0 * n + x0], b = g[y0 * n + x1], c = g[y1 * n + x0], d = g[y1 * n + x1]; out[y * S + x] += amp * (a + (b - a) * sx + (c - a + (a - b - c + d) * sx) * sy); } }
+      tot += amp; amp *= 0.5; }
+    for (let i = 0; i < out.length; i++) out[i] /= tot; return out;
+  },
+  /** Lienzo a partir de ruido: fn(v, x, y) → [r, g, b]. */
+  canvasFrom(S, nz, fn) { const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d'), im = x.createImageData(S, S), d = im.data;
+    for (let i = 0; i < S * S; i++) { const [r, g, b] = fn(nz[i], i % S, (i / S) | 0); d[i * 4] = r; d[i * 4 + 1] = g; d[i * 4 + 2] = b; d[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); return c; },
+  tex(c, rx, ry, aniso) { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx || 1, ry || 1); t.anisotropy = aniso || 8; return t; },
+  hex(c) { return new THREE.Color(c); },
+  css(col, k, a) { const q = new THREE.Color(col).multiplyScalar(k); return `rgba(${Math.round(Math.min(1, q.r) * 255)},${Math.round(Math.min(1, q.g) * 255)},${Math.round(Math.min(1, q.b) * 255)},${a === undefined ? 1 : a})`; },
+
+  /** Parámetros de cada escenario: cielo, luz, niebla, suelo y decorado. */
+  P: {
+    tp: { sky: ['#07031a', '#3c1870', '#120830', '#d6b8ff'], sunDir: [0.25, 0.32, -1], stars: 1.6, neb: 1, clouds: 0, hemi: ['#c9b8ff', '#40305a', 0.85], sun: ['#fff0dc', 0.95], ldir: [-0.45, 0.85, 0.3], fog: ['#2a1450', 5000, 46000],
+      floor: 'rings', stone: '#d2c9b2', side: '#857b6b', TH: 170, below: 'void', under: '#5a5068', deco: ['pillars', 'stands', 'rocks', 'glow'] },
+    cell: { sky: ['#2f7fd6', '#cfe9ff', '#a8c8e0', '#fff4d8'], sunDir: [-0.5, 0.5, -0.7], stars: 0, clouds: 0.8, hemi: ['#dcecff', '#8a7050', 0.75], sun: ['#fff6e4', 1.0], ldir: [-0.5, 0.8, 0.35], fog: ['#cfe2f0', 6000, 40000],
+      floor: 'tiles', tile: 150, stone: '#f2eee2', side: '#bab3a2', TH: 60, below: 'ground', ground: '#c6a272', deco: ['posts', 'boulders', 'mesas'] },
+    namek: { sky: ['#3d9e7a', '#d6f2c8', '#8cc8a8', '#fffbe0'], sunDir: [0.4, 0.42, -0.8], suns: 3, stars: 0, clouds: 0.55, hemi: ['#d8ffe0', '#3a6a5a', 0.8], sun: ['#fffbe8', 0.95], ldir: [0.45, 0.8, -0.3], fog: ['#c9ecd0', 5000, 36000],
+      floor: 'grass', stone: '#5fae48', side: '#8a6a48', TH: 40, below: 'water', water: '#1d8a80', deco: ['ntrees', 'nmesas'] },
+    kame: { sky: ['#1f78e0', '#c8ecff', '#9fd4f0', '#fff8e0'], sunDir: [-0.3, 0.55, -0.8], stars: 0, clouds: 0.75, hemi: ['#e0f4ff', '#8a7a5a', 0.8], sun: ['#fff8e8', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#c8e8fa', 6000, 42000],
+      floor: 'sand', stone: '#f4d48a', side: '#d0b078', TH: 30, below: 'water', water: '#1f86d6', deco: ['palms', 'islands', 'house'] },
+    time: { sky: ['#f4f2ec', '#ffffff', '#ffffff', '#ffffff'], sunDir: [0, 1, 0], stars: 0, clouds: 0, hemi: ['#ffffff', '#c8ccd6', 0.95], sun: ['#ffffff', 0.55], ldir: [0.3, 0.9, 0.2], fog: ['#f8f8f6', 2500, 16000],
+      floor: 'tiles', tile: 170, stone: '#eceef2', side: '#d8dce4', TH: 0, below: 'plane', ground: '#e6e9ef', deco: ['building'] },
+    space: { sky: ['#000004', '#0a0a24', '#000000', '#fff6e0'], sunDir: [0.7, 0.3, -0.6], stars: 2, neb: 0.35, clouds: 0, hemi: ['#a8b8e0', '#30282a', 0.6], sun: ['#fff4e0', 1.2], ldir: [0.7, 0.55, -0.3], fog: ['#05061a', 9000, 90000],
+      floor: 'rock', stone: '#a49888', side: '#6e6259', TH: 120, below: 'void', under: '#4e443c', deco: ['earth', 'rocks'] },
+    hell: { sky: ['#4a0808', '#ff7a32', '#f2eb98', '#ffe0a0'], sunDir: [-0.4, 0.2, -0.9], stars: 0, clouds: 0.9, cloudCol: '#ffd27a', hemi: ['#ffb48a', '#4a1a10', 0.75], sun: ['#ffd8a8', 0.85], ldir: [-0.5, 0.7, -0.4], fog: ['#e88a4a', 5000, 38000],
+      floor: 'rock', stone: '#b06a52', side: '#6e3328', TH: 100, below: 'void', under: '#4f2219', deco: ['spikes', 'cloudsea', 'rocks'] },
+    desert: { sky: ['#4a8ad0', '#ffe2b0', '#e8c090', '#fff0c8'], sunDir: [0.5, 0.35, -0.8], stars: 0, clouds: 0.35, hemi: ['#ffe8c8', '#8a5a30', 0.8], sun: ['#fff0d8', 1.05], ldir: [0.5, 0.75, -0.35], fog: ['#f0d0a0', 5000, 38000],
+      floor: 'tiles', tile: 170, stone: '#dfba84', side: '#a8804c', TH: 40, below: 'ground', ground: '#d4a466', deco: ['boulders', 'mesas'] },
+    budokai: { sky: ['#2a80e0', '#d4eeff', '#a8d0ea', '#fffae8'], sunDir: [-0.35, 0.6, -0.7], stars: 0, clouds: 0.7, hemi: ['#e8f4ff', '#5a7a3a', 0.8], sun: ['#fffaf0', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#d0e8f8', 6000, 42000],
+      floor: 'tiles', tile: 160, stone: '#fbf9f2', side: '#c9c2b2', TH: 60, below: 'ground', ground: '#6aa84e', grass: 1, deco: ['grandstands', 'temple', 'palms'] },
+  },
+
+  build(A) {
+    const P = this.P[A.theme] || this.P.tp, R = A.rx, cx = A.cx, cz = A.cy, sq = !!A.N, S = { scene: new THREE.Scene(), anim: [], occ: [], ki: [] }, sc = S.scene;
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; this.rnd = rnd; this.A = A; this.S = S;
+    sc.fog = new THREE.Fog(P.fog[0], P.fog[1], P.fog[2]);
+    // CIELO (shader propio: degradado, sol(es), nubes, estrellas y nebulosa)
+    const U = S.skyU = { uTop: { value: this.hex(P.sky[0]) }, uHor: { value: this.hex(P.sky[1]) }, uLow: { value: this.hex(P.sky[2]) }, uSun: { value: this.hex(P.sky[3]) }, uDir: { value: new THREE.Vector3(...P.sunDir).normalize() },
+      uT: { value: 0 }, uStars: { value: P.stars || 0 }, uNeb: { value: P.neb || 0 }, uCl: { value: P.clouds || 0 }, uClC: { value: this.hex(P.cloudCol || '#ffffff') }, uSuns: { value: P.suns || 1 } };
+    S.sky = new THREE.Mesh(new THREE.SphereGeometry(100000, 48, 24), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false,
+      vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform vec3 uTop, uHor, uLow, uSun, uDir, uClC; uniform float uT, uStars, uNeb, uCl, uSuns; varying vec3 vD;
+        float h3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+        float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
+        float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ v += a * n2(p); p = p * 2.03 + 11.7; a *= 0.5; } return v; }
+        vec3 sunC(vec3 d, vec3 dir, float k){ float s = max(dot(d, dir), 0.0); return uSun * (smoothstep(0.9993, 0.9997, s) * 2.2 * k + pow(s, 14.0) * 0.28 * k + pow(s, 3.0) * 0.06); }
+        void main(){ vec3 d = normalize(vD); float y = d.y;
+          vec3 c = y > 0.0 ? mix(uHor, uTop, pow(smoothstep(0.0, 0.85, y), 0.65)) : mix(uHor, uLow, smoothstep(0.0, -0.25, y));
+          c += sunC(d, uDir, 1.0);
+          if (uSuns > 1.5) { c += sunC(d, normalize(uDir + vec3(0.28, 0.12, 0.1)), 0.55); c += sunC(d, normalize(uDir + vec3(-0.22, 0.2, 0.18)), 0.45); }
+          if (uNeb > 0.0) { vec2 q = d.xz / (abs(d.y) + 0.6) * 1.4 + vec2(d.y * 2.0, 0.0); float n = fbm(q * 1.3 + 3.0), m = fbm(q * 2.6 - 7.0 + n);
+            vec3 nc = mix(vec3(0.55, 0.15, 0.9), vec3(0.95, 0.25, 0.6), m) * smoothstep(0.45, 0.85, n) + vec3(0.15, 0.45, 1.0) * smoothstep(0.55, 0.9, m) * 0.6;
+            c += nc * uNeb * 0.55 * (0.4 + 0.6 * (1.0 - abs(d.y))); }
+          if (uStars > 0.0) { vec3 g = floor(d * 260.0); float st = step(0.9965, h3(g)) * (0.55 + 0.45 * sin(uT * 2.5 + h3(g + 3.0) * 60.0)); c += vec3(st) * uStars * smoothstep(-0.3, 0.2, y); vec3 g2 = floor(d * 90.0); c += vec3(0.8, 0.85, 1.0) * step(0.9985, h3(g2)) * uStars * 0.8; }
+          if (uCl > 0.0 && y > 0.0) { vec2 q = d.xz / (y + 0.18); float cl = fbm(q * 0.9 + vec2(uT * 0.006, 0.0)); float a = smoothstep(0.5, 0.78, cl) * smoothstep(0.0, 0.22, y) * uCl;
+            vec3 cc = mix(uClC, uHor, 0.25) * (0.82 + 0.3 * smoothstep(0.5, 0.9, cl)) + uSun * pow(max(dot(d, uDir), 0.0), 6.0) * 0.3; c = mix(c, cc, a); }
+          gl_FragColor = vec4(c, 1.0); }` }));
+    S.sky.renderOrder = -10; sc.add(S.sky);
+    // LUZ: cielo/suelo, sol con sombras y luces de Ki (siempre existen: así no se recompilan los shaders en mitad del combate)
+    const hemi = new THREE.HemisphereLight(this.hex(P.hemi[0]), this.hex(P.hemi[1]), P.hemi[2]); hemi.layers.enableAll(); sc.add(hemi);
+    const sun = new THREE.DirectionalLight(this.hex(P.sun[0]), P.sun[1]), ld = new THREE.Vector3(...P.ldir).normalize(); sun.position.set(cx + ld.x * R * 3, ld.y * R * 3, cz + ld.z * R * 3); sun.target.position.set(cx, 0, cz);
+    sun.castShadow = true; const shc = sun.shadow.camera, E = R * 1.9; shc.left = shc.bottom = -E; shc.right = shc.top = E; shc.near = R * 0.5; shc.far = R * 7; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 2.5;
+    sun.layers.enableAll(); sc.add(sun); sc.add(sun.target);
+    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffffff, 0, 500, 1.6); l.layers.enableAll(); sc.add(l); S.ki.push(l); }
+    // texturas comunes
+    const rockN = this.noise(256, 8, 5, 3); this.rockC = this.canvasFrom(256, rockN, v => { const k = 120 + v * 135; return [k, k, k]; });
+    this.platform(P, R, cx, cz, sq);
+    for (const d of P.deco) this['d_' + d](P, R, cx, cz);
+    sc.traverse(o => { if (o.isMesh && o !== S.sky && o.layers.mask === 1 && o.userData.plat) o.layers.set(1); });
+    return S;
+  },
+  std(col, o) { o = o || {}; const m = new THREE.MeshStandardMaterial({ color: this.hex(col), roughness: o.rough === undefined ? 0.9 : o.rough, metalness: o.metal || 0, flatShading: !!o.flat });
+    if (o.map) m.map = o.map; if (o.bump) { m.bumpMap = o.bump; m.bumpScale = o.bs || 1; } if (o.em) { m.emissive = this.hex(o.em); m.emissiveIntensity = o.ei === undefined ? 1 : o.ei; } if (o.side) m.side = o.side; if (o.nofog) m.fog = false; return m; },
+  rockTex(rx, ry) { return this.tex(this.rockC, rx, ry, 4); },
+  mesh(geo, mat, x, y, z, parent, o) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); o = o || {}; m.castShadow = o.cast !== false; m.receiveShadow = o.recv !== false; if (o.plat) m.userData.plat = 1; (parent || this.S.scene).add(m); return m; },
+  /** Desplaza los vértices de una geometría con ruido (rocas, montañas, conos): da volumen orgánico. */
+  rough(geo, k, seed) { const p = geo.attributes.position, v = new THREE.Vector3(); let s = seed || 3; const h = (x, y, z) => { const n = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + s) * 43758.5453; return n - Math.floor(n); };
+    const map = new Map(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const key = v.x.toFixed(2) + ',' + v.y.toFixed(2) + ',' + v.z.toFixed(2); let r = map.get(key); if (r === undefined) { r = 1 + (h(v.x * 0.01, v.y * 0.01, v.z * 0.01) - 0.5) * k; map.set(key, r); } p.setXYZ(i, v.x * r, v.y * (1 + (r - 1) * 0.5), v.z * r); }
+    geo.computeVertexNormals(); return geo; },
+  /** Objeto que puede quedar entre la cámara y los luchadores (pilar, árbol, poste): sus materiales son propios para poder hacerlo translúcido. */
+  occ(g, x, z, r) { const mats = []; g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); } }); this.S.occ.push({ g, x, z, r, a: 1, lay: 0, mats }); },
+
+  /* ---------- PLATAFORMA ---------- */
+  platform(P, R, cx, cz, sq) {
+    const TH = P.TH;
+    if (P.below === 'plane') {   // Sala del Tiempo: suelo de baldosas infinito; la zona de combate se marca con un filo de luz
+      const gc = this.tileCanvas(P, 4), gt = this.tex(gc, 80000 / (4 * P.tile), 80000 / (4 * P.tile), 16); this.mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), this.std('#ffffff', { map: gt, bump: gt, bs: 0.8, rough: 0.55 }), cx, 0, cz, null, { cast: false, plat: 1 });
+      const em = this.std('#bcd8ff', { em: '#9cc4ff', ei: 0.5 }); for (const [w, d, x, z] of [[2 * R, 8, 0, R], [2 * R, 8, 0, -R], [8, 2 * R, R, 0], [8, 2 * R, -R, 0]]) this.mesh(new THREE.BoxGeometry(w, 2, d), em, cx + x, 0.5, cz + z, null, { cast: false, plat: 1 }); return; }
+    const fc = this.floorCanvas(P, R, sq), ft = this.tex(fc, 1, 1, 16); ft.wrapS = ft.wrapT = THREE.ClampToEdgeWrapping;
+    const floorM = this.std('#ffffff', { map: ft, bump: ft, bs: 1.6, rough: P.floor === 'tiles' ? 0.62 : 0.92 });
+    const sideM = this.std(P.side, { map: this.rockTex(sq ? 10 : 22, 1), bump: this.rockTex(sq ? 10 : 22, 1), bs: 3, rough: 0.95 });
+    if (sq) { const g = new THREE.BoxGeometry(2 * R, TH, 2 * R); this.mesh(g, [sideM, sideM, floorM, sideM, sideM, sideM], cx, -TH / 2, cz, null, { plat: 1 });
+      const trim = this.std(this.css(P.stone, 0.82), { rough: 0.7 }); for (const [w, d, x, z] of [[2 * R + 16, 14, 0, R], [2 * R + 16, 14, 0, -R], [14, 2 * R, R, 0], [14, 2 * R, -R, 0]]) this.mesh(new THREE.BoxGeometry(w, 6, d), trim, cx + x, 0, cz + z, null, { plat: 1 });
+      const step = this.std(P.side, { map: this.rockTex(12, 1), rough: 0.95 }); this.mesh(new THREE.BoxGeometry(2 * R + 70, TH * 0.45, 2 * R + 70), step, cx, -TH + TH * 0.225, cz, null, { plat: 1 }); }   // escalón al pie del ring
+    else {
+      this.mesh(new THREE.CircleGeometry(R, 160).rotateX(-Math.PI / 2), floorM, cx, 0, cz, null, { cast: false, plat: 1 });
+      const below = P.below === 'water' ? TH + 260 : TH, kb = P.below === 'water' ? 1.14 : 0.985;
+      this.mesh(new THREE.CylinderGeometry(R, R * kb, below, 160, 3, true), sideM, cx, -below / 2, cz, null, { plat: 1 });
+      this.mesh(new THREE.TorusGeometry(R, P.below === 'water' ? 5 : 9, 6, 160).rotateX(Math.PI / 2), this.std(this.css(P.stone, 0.9), { rough: 0.8 }), cx, 0, cz, null, { plat: 1 });
+      if (P.below === 'void') {   // roca que cuelga bajo la plataforma flotante
+        const D = R * 0.95, g = this.rough(new THREE.ConeGeometry(R * kb, D, 40, 8), 0.22, 5).rotateX(Math.PI); this.mesh(g, this.std(P.under, { map: this.rockTex(18, 6), bump: this.rockTex(18, 6), bs: 6, flat: true }), cx, -TH - D / 2 + 4, cz, null, { plat: 1 }); } }
+    // lo que hay alrededor
+    if (P.below === 'water') this.water(P, R, cx, cz);
+    if (P.below === 'ground') { const gc = this.groundCanvas(P), gt = this.tex(gc, 120, 120, 16); this.mesh(new THREE.PlaneGeometry(100000, 100000).rotateX(-Math.PI / 2), this.std('#ffffff', { map: gt, bump: gt, bs: 1.5, rough: 1 }), cx, -TH, cz, null, { cast: false }); }
+  },
+  water(P, R, cx, cz) {
+    const nz = this.noise(256, 6, 4, 11), nc = this.canvasFrom(256, nz, (v, x, y) => { const a = nz[y * 256 + (x + 1) % 256], b = nz[((y + 1) % 256) * 256 + x]; return [128 + (v - a) * 900, 128 + (v - b) * 900, 255]; });
+    const nt = this.tex(nc, 160, 160, 8), m = this.std(P.water, { rough: 0.18, metal: 0.1 }); m.normalMap = nt; m.normalScale.set(0.6, 0.6);
+    const sea = this.mesh(new THREE.PlaneGeometry(100000, 100000).rotateX(-Math.PI / 2), m, cx, -P.TH - 2, cz, null, { cast: false });
+    this.S.anim.push(t => { nt.offset.set(t * 0.012, t * 0.007); });
+    // espuma en la orilla
+    const fc = document.createElement('canvas'); fc.width = 512; fc.height = 32; const g = fc.getContext('2d'); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${0.3 + this.rnd() * 0.6})`; g.beginPath(); g.ellipse(this.rnd() * 512, 6 + this.rnd() * 20, 3 + this.rnd() * 10, 2 + this.rnd() * 3, 0, 0, 6.28); g.fill(); }
+    const ft = this.tex(fc, 18, 1), foam = new THREE.Mesh(new THREE.RingGeometry(R * 1.12, R * 1.2, 160, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: 0.75, depthWrite: false }));
+    foam.position.set(cx, -P.TH + 0.5, cz); this.S.scene.add(foam); this.S.anim.push(t => { ft.offset.x = t * 0.01; foam.material.opacity = 0.55 + 0.2 * Math.sin(t * 1.4); });
+    return sea;
+  },
+
+  /* ---------- TEXTURAS DEL SUELO (lienzo único de toda la plataforma) ---------- */
+  grain(S, k, seed) { const nz = this.noise(256, 16, 4, seed || 21), c = this.canvasFrom(256, nz, v => { const q = 255 - (1 - v) * k; return [q, q, q]; }); return c; },
+  floorCanvas(P, R, sq) {
+    const S = 2048, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), m = S / 2, rnd = this.rnd, css = (k, a) => this.css(P.stone, k, a);
+    g.fillStyle = css(0.95); g.fillRect(0, 0, S, S);
+    if (P.floor === 'rings') {   // Torneo del Poder: anillos de losas, círculo central de pizarra y emblema
+      const rings = [1, 0.93, 0.8, 0.66, 0.52, 0.38];
+      for (let r = 0; r < rings.length - 1; r++) { const r0 = rings[r] * m, r1 = rings[r + 1] * m, n = [72, 60, 50, 40, 30][r];
+        for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832 + r * 0.21, a1 = (i + 1) / n * 6.2832 + r * 0.21; g.beginPath(); g.arc(m, m, r0, a0, a1); g.arc(m, m, r1, a1, a0, true); g.closePath(); g.fillStyle = r === 0 ? css(0.78 + rnd() * 0.1) : css(0.86 + rnd() * 0.18); g.fill(); g.lineWidth = 5; g.strokeStyle = css(0.5); g.stroke(); } }
+      for (let i = 0; i < 24; i++) { const a0 = i / 24 * 6.2832, a1 = (i + 1) / 24 * 6.2832; g.beginPath(); g.arc(m, m, 0.38 * m, a0, a1); g.arc(m, m, 0.17 * m, a1, a0, true); g.closePath(); g.fillStyle = i % 2 ? '#8196b0' : '#6c819d'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#3a4760'; g.stroke(); }
+      g.beginPath(); g.arc(m, m, 0.17 * m, 0, 6.2832); g.fillStyle = '#dfe4ec'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#46526a'; g.stroke();
+      g.save(); g.translate(m, m); for (const [R0, r0, col] of [[0.15, 0.05, '#7f93ad'], [0.1, 0.035, '#c9d2e0']]) { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, q = (i % 2 ? r0 : R0) * m; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 4; g.strokeStyle = '#3a4760'; g.stroke(); }
+      g.beginPath(); g.arc(0, 0, 0.025 * m, 0, 6.2832); g.fillStyle = '#3a4760'; g.fill(); g.restore();
+      for (const [r, w, col] of [[0.995, 14, css(0.45)], [0.93, 8, css(0.55)], [0.385, 10, '#e9edf4'], [0.4, 5, '#3a4760']]) { g.beginPath(); g.arc(m, m, r * m, 0, 6.2832); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+    } else if (P.floor === 'tiles') { const n = Math.max(6, Math.round(2 * R / P.tile)), w = S / n;   // losas cuadradas: tono propio, juntas, desconchones
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = css(0.86 + rnd() * 0.16); g.fillRect(i * w + 3, j * w + 3, w - 6, w - 6); g.fillStyle = css(1.08, 0.35); g.fillRect(i * w + 3, j * w + 3, w - 6, 4); g.fillStyle = css(0.7, 0.3); g.fillRect(i * w + 3, j * w + w - 7, w - 6, 4);
+        if (rnd() < 0.25) { g.fillStyle = css(0.72, 0.5); g.beginPath(); const x = i * w + rnd() * w, y = j * w + rnd() * w; g.ellipse(x, y, 6 + rnd() * 18, 4 + rnd() * 10, rnd() * 3, 0, 6.28); g.fill(); } }
+      g.strokeStyle = css(0.52); g.lineWidth = 6; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w, 0); g.lineTo(i * w, S); g.moveTo(0, i * w); g.lineTo(S, i * w); g.stroke(); }
+      if (P.below !== 'plane') { g.lineWidth = 26; g.strokeStyle = css(0.78); g.strokeRect(13, 13, S - 26, S - 26); } else { g.lineWidth = 10; g.strokeStyle = 'rgba(150,165,195,0.55)'; g.strokeRect(5, 5, S - 10, S - 10); }
+    } else {   // suelo natural: hierba (Namek), arena (Kame) o roca (espacio, Infierno)
+      const gr = P.floor === 'grass', sand = P.floor === 'sand';
+      for (let i = 0; i < 900; i++) { const x = rnd() * S, y = rnd() * S, r = 20 + rnd() * 120; g.fillStyle = css(0.78 + rnd() * 0.4, 0.18); g.beginPath(); g.ellipse(x, y, r, r * (0.5 + rnd() * 0.5), rnd() * 3, 0, 6.28); g.fill(); }
+      if (gr) for (let i = 0; i < 14000; i++) { const x = rnd() * S, y = rnd() * S, l = 6 + rnd() * 12; g.strokeStyle = css(0.7 + rnd() * 0.6, 0.6); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 6, y - l); g.stroke(); }
+      if (sand) { for (let i = 0; i < 60; i++) { const y = rnd() * S; g.strokeStyle = css(0.85, 0.35); g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= S; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + i) * 14); g.stroke(); } for (let i = 0; i < 40; i++) { g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(rnd() * S, rnd() * S, 3 + rnd() * 4, 0, 6.28); g.fill(); } }
+      if (!gr && !sand) for (let i = 0; i < 26; i++) { const x = rnd() * S, y = rnd() * S, r = 14 + rnd() * 60; g.fillStyle = css(0.62, 0.55); g.beginPath(); g.ellipse(x, y, r, r, 0, 0, 6.28); g.fill(); g.lineWidth = 3 + r * 0.08; g.strokeStyle = css(1.18, 0.7); g.beginPath(); g.arc(x, y, r * 1.08, 3.6, 6.0); g.stroke(); g.strokeStyle = css(0.45, 0.6); g.beginPath(); g.arc(x, y, r * 1.08, 0.5, 2.6); g.stroke(); }   // cráteres
+      if (!gr && !sand) for (let i = 0; i < 160; i++) { let x = rnd() * S, y = rnd() * S; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (rnd() - 0.5) * 70; y += (rnd() - 0.5) * 70; g.lineTo(x, y); } g.lineWidth = 2 + rnd() * 3; g.strokeStyle = css(0.45, 0.6); g.stroke(); }
+      for (let i = 0; i < 500; i++) { const x = rnd() * S, y = rnd() * S, r = 3 + rnd() * 9; g.fillStyle = gr ? css(0.55, 0.5) : css(0.6 + rnd() * 0.5, 0.8); g.beginPath(); g.ellipse(x, y, r, r * 0.7, rnd() * 3, 0, 6.28); g.fill(); }
+      const eg = g.createRadialGradient(m, m, m * 0.82, m, m, m); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, gr ? 'rgba(70,50,25,0.55)' : 'rgba(40,25,15,0.35)'); g.fillStyle = eg; g.fillRect(0, 0, S, S);   // borde más oscuro (tierra o canto)
+    }
+    if (P.floor !== 'tiles' || P.below !== 'plane') for (let i = 0; i < 90; i++) { let x = m + (rnd() - 0.5) * S * 0.9, y = m + (rnd() - 0.5) * S * 0.9; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (rnd() - 0.5) * 60; y += (rnd() - 0.5) * 60; g.lineTo(x, y); } g.lineWidth = 1.5 + rnd() * 2; g.strokeStyle = 'rgba(40,30,25,' + (0.18 + rnd() * 0.25) + ')'; g.stroke(); }   // grietas
+    g.globalCompositeOperation = 'multiply'; const pat = g.createPattern(this.grain(256, 70, 31), 'repeat'); g.fillStyle = pat; g.fillRect(0, 0, S, S); g.globalCompositeOperation = 'source-over';
+    return c;
+  },
+  tileCanvas(P, n) { const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), w = S / n, css = (k, a) => this.css(P.ground || P.stone, k, a);
+    g.fillStyle = css(0.96); g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = css(0.9 + this.rnd() * 0.1); g.fillRect(i * w + 2, j * w + 2, w - 4, w - 4); }
+    g.strokeStyle = 'rgba(120,132,160,0.6)'; g.lineWidth = 4; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * w, 0); g.lineTo(i * w, S); g.moveTo(0, i * w); g.lineTo(S, i * w); g.stroke(); } return c; },
+  groundCanvas(P) { const nz = this.noise(512, 8, 5, 17), base = new THREE.Color(P.ground), gr = P.grass;
+    const c = this.canvasFrom(512, nz, (v, x, y) => { const k = 0.72 + v * 0.5 + ((x * 7 + y * 13) % 5) * 0.012; return [base.r * 255 * k, base.g * 255 * k, base.b * 255 * k]; }), g = c.getContext('2d');
+    for (let i = 0; i < (gr ? 2600 : 260); i++) { const x = this.rnd() * 512, y = this.rnd() * 512; if (gr) { g.strokeStyle = this.css(P.ground, 0.7 + this.rnd() * 0.6, 0.7); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (this.rnd() - 0.5) * 3, y - 4 - this.rnd() * 5); g.stroke(); } else { g.fillStyle = this.css(P.ground, 0.6 + this.rnd() * 0.6, 0.7); g.beginPath(); g.arc(x, y, 1 + this.rnd() * 2.5, 0, 6.28); g.fill(); } }
+    return c; },
+
+  /* ---------- DECORADO ---------- */
+  /** Pilares del Torneo del Poder: unos enteros con capitel, otros rotos; cada uno sobre su roca flotante. */
+  d_pillars(P, R, cx, cz) {
+    const st = this.std('#d8d0be', { map: this.rockTex(2, 4), bump: this.rockTex(2, 4), bs: 2, rough: 0.85, flat: true }), dk = this.std('#8d8474', { map: this.rockTex(2, 1), rough: 0.9, flat: true }), rk = this.std(P.under, { map: this.rockTex(3, 3), flat: true });
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, r = R * 1.28, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, broken = i % 3 === 1, h = broken ? 140 + this.rnd() * 120 : 360 + this.rnd() * 220, rr = 34, g = new THREE.Group(); g.position.set(x, -60, z); this.S.scene.add(g);
+      this.mesh(new THREE.CylinderGeometry(rr, rr * 1.12, h, 16, 4), st, 0, h / 2, 0, g); this.mesh(new THREE.BoxGeometry(rr * 3, 28, rr * 3), dk, 0, 14, 0, g);
+      if (!broken) { this.mesh(new THREE.BoxGeometry(rr * 2.8, 26, rr * 2.8), st, 0, h + 13, 0, g); this.mesh(new THREE.CylinderGeometry(rr * 1.25, rr, 22, 16), dk, 0, h - 8, 0, g); }
+      else for (let k = 0; k < 4; k++) { const gg = this.rough(new THREE.ConeGeometry(rr * 0.5, 30 + this.rnd() * 40, 5), 0.3, i + k); this.mesh(gg, st, Math.cos(k * 1.6) * rr * 0.5, h + 10, Math.sin(k * 1.6) * rr * 0.5, g); }
+      const isl = this.rough(new THREE.ConeGeometry(rr * 3, 260, 7, 3), 0.3, i).rotateX(Math.PI); this.mesh(isl, rk, 0, -130, 0, g);
+      this.occ(g, x, z, rr * 3); }
+  },
+  /** Rocas que flotan alrededor subiendo y bajando. */
+  d_rocks(P, R, cx, cz) {
+    const mats = [this.std(P.under || P.side, { map: this.rockTex(2, 2), flat: true }), this.std(this.css(P.side, 1.15), { map: this.rockTex(2, 2), flat: true })], list = [];
+    for (let i = 0; i < 46; i++) { const a = this.rnd() * 6.2832, r = R * (1.6 + this.rnd() * 5), s = 30 + this.rnd() * 140, y = -400 + this.rnd() * 1300, m = this.mesh(this.rough(new THREE.IcosahedronGeometry(s, 1), 0.45, i), mats[i % 2], cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, null, { cast: false });
+      m.scale.y = 0.6 + this.rnd() * 0.6; m.rotation.set(this.rnd() * 3, this.rnd() * 3, 0); list.push([m, y, this.rnd() * 6, 0.2 + this.rnd() * 0.3]); }
+    this.S.anim.push(t => { for (const [m, y, p, v] of list) { m.position.y = y + Math.sin(t * v + p) * 30; m.rotation.y = p + t * v * 0.2; } });
+  },
+  /** Resplandor de energía bajo la plataforma del Torneo del Poder. */
+  d_glow(P, R, cx, cz) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), gr = g.createRadialGradient(128, 128, 0, 128, 128, 128); gr.addColorStop(0, 'rgba(170,120,255,0.9)'); gr.addColorStop(0.4, 'rgba(110,60,220,0.35)'); gr.addColorStop(1, 'rgba(60,20,140,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(R * 6, R * 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: this.tex(c), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.position.set(cx, -R * 1.3, cz); this.S.scene.add(m);
+    this.S.anim.push(t => { m.material.opacity = 0.7 + 0.3 * Math.sin(t * 0.9); }); },
+  /** GRADAS DE LOS DIOSES (Torneo del Poder): palcos flotantes en 3D con asientos, barandilla dorada, estandarte con el número del universo
+      y cristal de energía debajo, y el gran palco de Zeno-sama. Sin personajes: solo el decorado. */
+  d_stands(P, R, cx, cz) {
+    const col = ['#ff5a5a', '#5aaaff', '#ffc846', '#78e678', '#c86eff', '#5ae6e6', '#ff82c8', '#ffa050', '#a0c8ff', '#e6e678', '#8cffc8', '#ff6e96'];
+    const slab = this.std('#ddd5c4', { map: this.rockTex(3, 1), rough: 0.7 }), under = this.std('#6d6478', { flat: true, rough: 0.8 }), gold = this.std('#efc65a', { rough: 0.35, metal: 0.6, em: '#5a4010', ei: 0.4 }), seatDk = this.std('#4a4358', { rough: 0.8 });
+    const balcony = (ang, dist, y, w, n, c, big) => {
+      const g = new THREE.Group(); g.position.set(cx + Math.cos(ang) * dist, y, cz + Math.sin(ang) * dist); g.lookAt(cx, y, cz); this.S.scene.add(g); const d = w * 0.5;
+      this.mesh(new THREE.BoxGeometry(w, 34, d), slab, 0, 0, 0, g); this.mesh(new THREE.BoxGeometry(w + 10, 8, 8), gold, 0, 19, d / 2, g);
+      for (let k = 0; k < 3; k++) { const tz = d / 2 - d * (0.28 + k * 0.22), ty = 17 + 16 + k * 22; this.mesh(new THREE.BoxGeometry(w * 0.86, 22 + k * 22, d * 0.2), seatDk, 0, ty - (11 + k * 11) + 6, tz, g);   // gradas escalonadas con asientos
+        const seat = this.std(c, { rough: 0.6 }); for (let s = 0; s < (big ? 10 : 6); s++) { const sx = -w * 0.38 + s * (w * 0.76) / ((big ? 10 : 6) - 1); this.mesh(new THREE.BoxGeometry(w * 0.05, 14, d * 0.1), seat, sx, ty + 13, tz + d * 0.03, g); this.mesh(new THREE.BoxGeometry(w * 0.05, 24, 4), seat, sx, ty + 22, tz - d * 0.05, g); } }
+      for (let k = 0; k <= 8; k++) this.mesh(new THREE.BoxGeometry(4, 30, 4), gold, -w / 2 + 6 + k * (w - 12) / 8, 34, d / 2 - 4, g); this.mesh(new THREE.BoxGeometry(w - 4, 5, 5), gold, 0, 50, d / 2 - 4, g);
+      this.mesh(this.rough(new THREE.ConeGeometry(w * 0.34, w * 0.75, 6, 2), 0.18, n).rotateX(Math.PI), under, 0, -17 - w * 0.375, 0, g);
+      const cry = this.mesh(new THREE.OctahedronGeometry(w * 0.06), this.std(c, { em: c, ei: 1.6, rough: 0.3 }), 0, -17 - w * 0.8, 0, g, { cast: false }); this.S.anim.push(t => { cry.rotation.y = t * 0.8 + n; });
+      const bc = document.createElement('canvas'); bc.width = 128; bc.height = 192; const bg = bc.getContext('2d'); bg.fillStyle = c; bg.fillRect(0, 0, 128, 192); bg.fillStyle = 'rgba(255,255,255,0.25)'; bg.fillRect(0, 0, 128, 14); bg.fillStyle = 'rgba(0,0,0,0.25)'; bg.fillRect(0, 160, 128, 32);
+      bg.font = 'italic 900 92px "Saira Condensed", Arial'; bg.textAlign = 'center'; bg.lineWidth = 8; bg.strokeStyle = '#1b1426'; bg.strokeText(String(n), 64, 120); bg.fillStyle = '#fff6d0'; bg.fillText(String(n), 64, 120);
+      this.mesh(new THREE.PlaneGeometry(w * 0.32, w * 0.48), this.std('#ffffff', { map: this.tex(bc), em: '#ffffff', ei: 0.25, side: THREE.DoubleSide }), 0, 34 + w * 0.3, -d / 2 + 6, g, { cast: false });
+      this.mesh(new THREE.BoxGeometry(6, w * 0.62, 6), gold, -w * 0.17, 34 + w * 0.26, -d / 2 + 4, g); this.mesh(new THREE.BoxGeometry(6, w * 0.62, 6), gold, w * 0.17, 34 + w * 0.26, -d / 2 + 4, g);
+      return g; };
+    // palcos de los 12 universos en dos alturas alrededor de toda la arena (gira la cámara: se ven desde cualquier lado)
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 6.2832, hi = i % 2; balcony(a, R * (hi ? 5.4 : 4.2), hi ? 1300 : 650, hi ? 560 : 640, i + 1, col[i]); }
+    // palco de Zeno-sama: trono doble con respaldo alto, emblema y luz dorada
+    const a = -Math.PI / 2, zg = balcony(a, R * 6.6, 2100, 1400, 0, '#7a5ad8', true), throne = this.std('#3a3290', { rough: 0.5 }), throne2 = this.std('#5446b8', { rough: 0.5 });
+    zg.children.filter(o => o.geometry && o.geometry.type === 'PlaneGeometry').forEach(o => o.visible = false);
+    this.mesh(new THREE.BoxGeometry(760, 520, 60), throne, 0, 290, -230, zg); this.mesh(new THREE.CylinderGeometry(380, 380, 60, 40, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), throne, 0, 550, -230, zg);
+    this.mesh(new THREE.BoxGeometry(660, 460, 20), throne2, 0, 280, -195, zg); this.mesh(new THREE.TorusGeometry(380, 12, 6, 40, Math.PI), gold, 0, 550, -196, zg);
+    this.mesh(new THREE.CylinderGeometry(70, 70, 16, 32).rotateX(Math.PI / 2), this.std('#e8e2ff', { em: '#a090ff', ei: 0.6 }), 0, 640, -186, zg, { cast: false });
+    for (let k = 0; k < 7; k++) this.mesh(new THREE.SphereGeometry(16, 10, 8), gold, -330 + k * 110, 760 - Math.sin(k / 6 * Math.PI) * 60 - 60, -196, zg);
+  },
+  /** Juegos de Cell: los cuatro postes de las esquinas del ring. */
+  d_posts(P, R, cx, cz) {
+    const m = this.std('#f4f0e6', { rough: 0.6 }), b = this.std('#bab3a2', { rough: 0.8 });
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const x = cx + sx * (R - 30), z = cz + sz * (R - 30), g = new THREE.Group(); g.position.set(x, 0, z); this.S.scene.add(g);
+      this.mesh(new THREE.BoxGeometry(70, 40, 70), b, 0, 20, 0, g); this.mesh(new THREE.CylinderGeometry(18, 22, 190, 12), m, 0, 135, 0, g); this.mesh(new THREE.SphereGeometry(34, 16, 12), m, 0, 250, 0, g); this.occ(g, x, z, 60); }
+  },
+  /** Peñascos sobre el suelo, alrededor del ring (no estorban: están fuera de la zona de combate). */
+  d_boulders(P, R, cx, cz) { const m = this.std(this.css(P.ground, 0.9), { map: this.rockTex(1, 1), bump: this.rockTex(1, 1), bs: 4, flat: true });
+    for (let i = 0; i < 60; i++) { const a = i * 2.39996 + 0.3, r = R * (1.45 + this.rnd() * 3.5), s = 30 + this.rnd() * (r > R * 3 ? 240 : 120), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = this.rough(new THREE.DodecahedronGeometry(s, 1), 0.5, i);
+      const o = this.mesh(g, m, x, -P.TH + s * 0.25, z); o.scale.y = 0.5 + this.rnd() * 0.5; o.rotation.y = this.rnd() * 6; } },
+  /** Mesetas y peñones lejanos (Páramo, Juegos de Cell), con estratos de color. */
+  d_mesas(P, R, cx, cz) { const sc = document.createElement('canvas'); sc.width = 64; sc.height = 256; const g = sc.getContext('2d'); for (let y = 0; y < 256; y += 4) { g.fillStyle = this.css(P.ground, 0.62 + 0.3 * Math.sin(y * 0.09) * Math.sin(y * 0.031) + this.rnd() * 0.08); g.fillRect(0, y, 64, 4); }
+    const m = this.std('#ffffff', { map: this.tex(sc, 6, 1), bump: this.rockTex(6, 3), bs: 8, flat: true });
+    for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832 + this.rnd() * 0.2, r = 9000 + this.rnd() * 9000, h = 900 + this.rnd() * 2400, w = 700 + this.rnd() * 1600, geo = this.rough(new THREE.CylinderGeometry(w * 0.72, w, h, 9, 4), 0.25, i);
+      this.mesh(geo, m, cx + Math.cos(a) * r, h / 2 - P.TH - 40, cz + Math.sin(a) * r, null, { cast: false, recv: false }).rotation.y = this.rnd() * 6; } },
+  /** Árbol de Namek: tronco fino y copa redonda. */
+  ntree(h, s, parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); (parent || this.S.scene).add(g);
+    const trunk = this.std('#8a7a5a', { rough: 0.9 }), leaf = this.std(this.rnd() < 0.5 ? '#86d870' : '#6ec462', { rough: 0.85, flat: true }), cur = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3((this.rnd() - 0.5) * 30 * s, h * 0.5, (this.rnd() - 0.5) * 30 * s), new THREE.Vector3((this.rnd() - 0.5) * 40 * s, h, 0)]);
+    this.mesh(new THREE.TubeGeometry(cur, 8, 9 * s, 6), trunk, 0, 0, 0, g); const top = cur.getPoint(1);
+    for (let k = 0; k < 5; k++) { const r = (52 + this.rnd() * 30) * s; this.mesh(new THREE.IcosahedronGeometry(r, 1), leaf, top.x + (this.rnd() - 0.5) * 70 * s, top.y + 30 * s + (this.rnd() - 0.3) * 40 * s, top.z + (this.rnd() - 0.5) * 70 * s, g); } return g; },
+  d_ntrees(P, R, cx, cz) {
+    const cliff = this.std('#7a8a74', { map: this.rockTex(3, 1), bump: this.rockTex(3, 1), bs: 3, flat: true }), grass = this.std('#79c06a', { rough: 0.95 });
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.25 + this.rnd() * 0.2, r = R * (1.5 + this.rnd() * 0.5), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, ir = 110 + this.rnd() * 90, g = new THREE.Group(); g.position.set(x, -P.TH, z); this.S.scene.add(g);
+      this.mesh(this.rough(new THREE.CylinderGeometry(ir, ir * 1.3, 90, 10, 2), 0.2, i), cliff, 0, 20, 0, g); this.mesh(new THREE.CylinderGeometry(ir * 0.98, ir * 0.98, 6, 12), grass, 0, 66, 0, g);
+      this.ntree(320 + this.rnd() * 220, 1, g, 0, 66, 0); if (this.rnd() < 0.5) this.ntree(200 + this.rnd() * 120, 0.7, g, ir * 0.5, 66, ir * 0.3); this.occ(g, x, z, ir); }
+  },
+  /** Mesetas altas de Namek con árboles encima, perdidas en la bruma. */
+  d_nmesas(P, R, cx, cz) { const m = this.std('#6a9a90', { map: this.rockTex(4, 2), bump: this.rockTex(4, 2), bs: 6, flat: true }), top = this.std('#7cc06a', { rough: 1 });
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.2832 + this.rnd() * 0.25, r = 6000 + this.rnd() * 9000, h = 700 + this.rnd() * 1800, w = 400 + this.rnd() * 800, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      this.mesh(this.rough(new THREE.CylinderGeometry(w, w * 1.25, h, 9, 3), 0.18, i), m, x, h / 2 - P.TH - 20, z, null, { cast: false, recv: false }); this.mesh(new THREE.CylinderGeometry(w * 1.02, w * 1.02, 20, 9), top, x, h - P.TH - 20, z, null, { cast: false, recv: false });
+      for (let k = 0; k < 3; k++) this.ntree(500 + this.rnd() * 300, 2.2, null, x + (this.rnd() - 0.5) * w, h - P.TH - 20, z + (this.rnd() - 0.5) * w); } },
+  /** Palmera: tronco curvo anillado y hojas que caen. */
+  palm(h, s, parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); (parent || this.S.scene).add(g); const lean = (this.rnd() - 0.5) * 140 * s, rot = this.rnd() * 6.28; g.rotation.y = rot;
+    if (!this.barkT) { const c = document.createElement('canvas'); c.width = 32; c.height = 128; const q = c.getContext('2d'); for (let yy = 0; yy < 128; yy += 8) { q.fillStyle = '#8c6c48'; q.fillRect(0, yy, 32, 8); q.fillStyle = '#5e4630'; q.fillRect(0, yy + 6, 32, 2); } this.barkT = c; }
+    const cur = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3(lean * 0.2, h * 0.4, 0), new THREE.Vector3(lean * 0.6, h * 0.75, 0), new THREE.Vector3(lean, h, 0)]);
+    this.mesh(new THREE.TubeGeometry(cur, 12, 11 * s, 7), this.std('#ffffff', { map: this.tex(this.barkT, 6, 3) }), 0, 0, 0, g);
+    const top = cur.getPoint(1), L = 240 * s, lm = this.std(this.rnd() < 0.5 ? '#3f9a3a' : '#4aa846', { side: THREE.DoubleSide, rough: 0.8, flat: true });
+    for (let k = 0; k < 8; k++) { const geo = new THREE.PlaneGeometry(L, 56 * s, 8, 2), p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const u = (p.getX(i) + L / 2) / L, w = p.getY(i) * Math.pow(Math.sin(Math.PI * Math.min(1, u * 1.1)), 0.7); p.setXYZ(i, u * L, -u * u * 110 * s + Math.abs(w) * 0.25, w); } geo.computeVertexNormals();
+      const lf = this.mesh(geo, lm, top.x, top.y, top.z, g); lf.rotation.y = k / 8 * 6.2832 + this.rnd() * 0.3; lf.rotation.z = 0.15 + this.rnd() * 0.25; }
+    for (let k = 0; k < 3; k++) this.mesh(new THREE.SphereGeometry(10 * s, 8, 6), this.std('#6a4a26'), top.x + Math.cos(k * 2.1) * 12 * s, top.y - 12 * s, top.z + Math.sin(k * 2.1) * 12 * s, g);
+    return g; },
+  d_palms(P, R, cx, cz) { const kame = this.A.theme === 'kame';
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.3 + this.rnd() * 0.25, r = kame ? R * (1.02 + this.rnd() * 0.06) : R * (1.5 + this.rnd() * 0.7), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = kame ? -P.TH + 6 : -P.TH;
+      if (kame) this.mesh(new THREE.CylinderGeometry(70, 110, 40, 10), this.std('#e8cc90', { rough: 1 }), x, y + 4, z);
+      const g = this.palm(380 + this.rnd() * 200, 1, null, x, y, z); this.occ(g, x, z, 120); } },
+  /** Islotes lejanos con palmeras (Isla Kame). */
+  d_islands(P, R, cx, cz) { const sand = this.std('#ecd39a', { rough: 1, flat: true }), green = this.std('#5aa84a', { rough: 1, flat: true });
+    for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + this.rnd() * 0.4, r = 5000 + this.rnd() * 9000, w = 500 + this.rnd() * 900, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, m = this.mesh(this.rough(new THREE.SphereGeometry(w, 16, 8, 0, 6.2832, 0, Math.PI / 2), 0.15, i), i % 3 ? sand : green, x, -P.TH - 10, z, null, { cast: false, recv: false });
+      m.scale.y = 0.18 + this.rnd() * 0.25; for (let k = 0; k < 2; k++) this.palm(500, 1.6, null, x + (this.rnd() - 0.5) * w * 0.5, -P.TH - 10 + w * m.scale.y * 0.9, z + (this.rnd() - 0.5) * w * 0.5); } },
+  /** La casa de la isla: rosa, con tejado rojo (sobre su propio islote, lejos de la zona de combate). */
+  d_house(P, R, cx, cz) { const a = -Math.PI / 2 - 0.5, r = R * 2.6, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = new THREE.Group(); g.position.set(x, -P.TH, z); g.lookAt(cx, -P.TH, cz); this.S.scene.add(g);
+    this.mesh(this.rough(new THREE.CylinderGeometry(520, 640, 50, 14), 0.1, 3), this.std('#ecd39a', { rough: 1 }), 0, 10, 0, g);
+    this.mesh(new THREE.BoxGeometry(380, 230, 300), this.std('#f08aa6', { rough: 0.7 }), 0, 150, 0, g); this.mesh(new THREE.ConeGeometry(300, 150, 4).rotateY(Math.PI / 4), this.std('#d6402e', { rough: 0.6 }), 0, 340, 0, g);
+    this.mesh(new THREE.BoxGeometry(70, 120, 6), this.std('#6a4a30'), 0, 95, 152, g); for (const sx of [-120, 120]) this.mesh(new THREE.BoxGeometry(60, 50, 6), this.std('#8ad0ff', { em: '#204060', ei: 0.3 }), sx, 170, 152, g);
+    this.palm(420, 1, g, -260, 35, -120); this.palm(360, 0.9, g, 250, 35, -160); },
+  /** Sala del Tiempo: la casa de la entrada, blanca, con cúpula y columnas, perdida en el blanco infinito. */
+  d_building(P, R, cx, cz) { const g = new THREE.Group(), x = cx, z = cz - R * 3.2; g.position.set(x, 0, z); this.S.scene.add(g); const w = this.std('#ffffff', { rough: 0.6 }), sh = this.std('#e6e8ee', { rough: 0.6 });
+    this.mesh(new THREE.BoxGeometry(900, 60, 700), sh, 0, 30, 0, g); this.mesh(new THREE.BoxGeometry(800, 380, 600), w, 0, 250, 0, g); this.mesh(new THREE.SphereGeometry(340, 32, 16, 0, 6.2832, 0, Math.PI / 2), w, 0, 440, 0, g);
+    for (const sx of [-260, 260]) { this.mesh(new THREE.CylinderGeometry(50, 50, 420, 16), w, sx, 270, 330, g); this.mesh(new THREE.ConeGeometry(70, 110, 16).rotateX(Math.PI), sh, sx, 120, 330, g); this.mesh(new THREE.ConeGeometry(70, 110, 16), sh, sx, 420, 330, g); }
+    this.mesh(new THREE.BoxGeometry(160, 230, 8), this.std('#c8ccd6'), 0, 175, 302, g); },
+  /** Órbita: la Tierra enorme abajo (con nubes y atmósfera) y la Luna a lo lejos. */
+  d_earth(P, R, cx, cz) {
+    const S = 1024, nz = this.noise(S, 6, 6, 41), cl = this.noise(S, 10, 5, 77), c = this.canvasFrom(S, nz, (v, x, y) => { const lat = Math.abs(y / S - 0.5) * 2, q = cl[y * S + x], ice = lat > 0.86;
+      let col = v > 0.54 ? (v > 0.66 ? [150, 128, 90] : [78, 140, 64]) : [24, 72 + v * 80, 160 + v * 60]; if (ice) col = [235, 240, 248]; const k = Math.max(0, (q - 0.52) * 3.2); return col.map(u => u + (255 - u) * Math.min(1, k)); });
+    const earth = this.mesh(new THREE.SphereGeometry(16000, 64, 48), this.std('#ffffff', { map: this.tex(c, 1, 1), rough: 0.8, nofog: true }), cx + 9000, -12500, cz - 38000, null, { cast: false, recv: false });
+    const atm = new THREE.Mesh(new THREE.SphereGeometry(16800, 64, 48), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false,
+      vertexShader: 'varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix * normal); vec4 mv = modelViewMatrix * vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+      fragmentShader: 'varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 2.5); gl_FragColor = vec4(vec3(0.35,0.65,1.0) * f * 1.6, f); }' }));
+    atm.position.copy(earth.position); this.S.scene.add(atm); this.S.anim.push(t => { earth.rotation.y = t * 0.004; });
+    this.mesh(new THREE.SphereGeometry(2200, 32, 24), this.std('#c8c4bc', { map: this.rockTex(4, 2), bump: this.rockTex(4, 2), bs: 3, nofog: true }), cx - 30000, 9000, cz - 40000, null, { cast: false, recv: false });
+  },
+  /** Infierno: picos rojos que salen de un mar de nubes amarillas. */
+  d_spikes(P, R, cx, cz) { const m = this.std('#7a2a1e', { map: this.rockTex(3, 6), bump: this.rockTex(3, 6), bs: 6, flat: true });
+    for (let i = 0; i < 40; i++) { const a = this.rnd() * 6.2832, r = 4000 + this.rnd() * 14000, h = 1800 + this.rnd() * 4000, w = 200 + this.rnd() * 500; this.mesh(this.rough(new THREE.ConeGeometry(w, h, 6, 4), 0.25, i), m, cx + Math.cos(a) * r, h / 2 - 2200, cz + Math.sin(a) * r, null, { cast: false, recv: false }); } },
+  d_cloudsea(P, R, cx, cz) { const nz = this.noise(512, 6, 5, 9), c = this.canvasFrom(512, nz, v => { const k = 0.7 + v * 0.45; return [242 * k, 220 * k, 140 * k]; }), t = this.tex(c, 30, 30);
+    const m = this.mesh(new THREE.PlaneGeometry(100000, 100000).rotateX(-Math.PI / 2), this.std('#ffffff', { map: t, rough: 1, em: '#806020', ei: 0.35 }), cx, -1800, cz, null, { cast: false, recv: false }); this.S.anim.push(tt => { t.offset.set(tt * 0.002, tt * 0.001); }); },
+  /** Torneo de Artes Marciales: gradas escalonadas con asientos a los cuatro lados (sin público) */
+  d_grandstands(P, R, cx, cz) {
+    const conc = this.std('#d8d2c4', { map: this.rockTex(8, 1), rough: 0.9 }), seatC = ['#d84a3a', '#3a7ad8', '#e8c040'], wall = this.std('#c8baa0', { map: this.rockTex(10, 2), rough: 0.9 }), roof = this.std('#b8382a', { rough: 0.6 });
+    for (let s = 0; s < 4; s++) { const a = s * Math.PI / 2 + Math.PI / 4, D = R * 2.6, L = R * 2.4, g = new THREE.Group(); g.position.set(cx + Math.cos(a) * D, -P.TH, cz + Math.sin(a) * D); g.lookAt(cx, -P.TH, cz); this.S.scene.add(g);
+      for (let k = 0; k < 7; k++) { const y = 40 + k * 55, z = -k * 85; this.mesh(new THREE.BoxGeometry(L, 55, 90), conc, 0, y - 27, z, g, { cast: k > 4 });
+        const seat = this.std(seatC[k % 3], { rough: 0.6 }), nS = 24; for (let i = 0; i < nS; i++) { const x = -L / 2 + 40 + i * (L - 80) / (nS - 1); this.mesh(new THREE.BoxGeometry(L / nS * 0.6, 16, 30), seat, x, y + 8, z + 18, g, { cast: false }); this.mesh(new THREE.BoxGeometry(L / nS * 0.6, 30, 6), seat, x, y + 22, z - 2, g, { cast: false }); } }
+      this.mesh(new THREE.BoxGeometry(L + 40, 460, 30), wall, 0, 230, -640, g); this.mesh(new THREE.BoxGeometry(L + 120, 24, 420), roof, 0, 470, -470, g);
+      for (const sx of [-L / 2 - 20, L / 2 + 20]) this.mesh(new THREE.BoxGeometry(40, 470, 640), wall, sx, 235, -320, g); }
+  },
+  /** El templo detrás de las gradas: base de piedra, columnas rojas y tres tejados de alero ancho. */
+  d_temple(P, R, cx, cz) { const g = new THREE.Group(), a = -Math.PI / 2, D = R * 5.2; g.position.set(cx + Math.cos(a) * D, -P.TH, cz + Math.sin(a) * D); g.lookAt(cx, -P.TH, cz); this.S.scene.add(g);
+    const stone = this.std('#d8d0be', { map: this.rockTex(6, 2) }), red = this.std('#c8382a', { rough: 0.6 }), roof = this.std('#2f6a5a', { rough: 0.5 }), wallW = this.std('#f2ead8', { rough: 0.8 });
+    this.mesh(new THREE.BoxGeometry(2000, 160, 1400), stone, 0, 80, 0, g);
+    for (let k = 0; k < 3; k++) { const w = 1500 - k * 380, y = 160 + k * 420, h = 330; this.mesh(new THREE.BoxGeometry(w * 0.78, h, w * 0.56), wallW, 0, y + h / 2, 0, g);
+      for (let i = 0; i < 6; i++) this.mesh(new THREE.CylinderGeometry(22, 22, h, 10), red, -w * 0.36 + i * w * 0.72 / 5, y + h / 2, w * 0.3, g);
+      this.mesh(new THREE.ConeGeometry(w * 0.78, 200, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.75), roof, 0, y + h + 90, 0, g); }
+    this.mesh(new THREE.SphereGeometry(40, 12, 8), this.std('#efc65a', { metal: 0.6, rough: 0.3 }), 0, 160 + 2 * 420 + 330 + 230, 0, g); },
+};

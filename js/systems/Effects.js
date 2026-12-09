@@ -47,7 +47,7 @@ DB.Effects = class {
     const sc = small ? Math.max(0.45, Math.min(0.8, r / 26)) : big ? Math.max(0.45, Math.min(0.85, r / 120)) : Math.max(0.28, Math.min(0.6, r / 130));
     const lite = this.zfx(k, x, y + (big && /dome|ground|blueUlt/.test(k) ? r * 0.6 : 0), sc); if (lite && !small && Math.random() < 0.6) this.zfx('dust', x, y + r * 0.5, sc);
     this.booms.push({ x, y, r, P, life, max: life, rot: Math.random() * 6.283, big, lite });
-    if (big) { this.shockwave(x, y, r * 4, P.light); this.shockwave(x, y, r * 2.6, '255,255,255'); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
+    if (big) { this.shockwave(x, y, r * 3.2, P.light); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
     for (let i = 0; i < (big ? 26 : 14); i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
   }
   /** Chispa de golpe de juego de lucha: estrella afilada blanca con borde de color, líneas de impacto y un aro que se abre. */
@@ -73,17 +73,14 @@ DB.Effects = class {
       for (let i = 0; i < 12; i++) { const an = b.rot + i * 0.5236 + (i % 2) * 0.2, L = R * (1.4 + 1.0 * ((i * 7) % 5) / 5) * (0.6 + e * 0.7), w = 0.05;
         ctx.beginPath(); ctx.moveTo(x + Math.cos(an - w) * R * 0.35, y + Math.sin(an - w) * R * 0.35); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L); ctx.lineTo(x + Math.cos(an + w) * R * 0.35, y + Math.sin(an + w) * R * 0.35); ctx.closePath(); ctx.fill(); }
       ctx.restore();
-      if (b.lite) { ctx.strokeStyle = `rgba(${P.sat},${a * 0.7})`; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.ellipse(x, y, b.r * (0.6 + 2.8 * e), b.r * (0.2 + 0.75 * e), 0, 0, 6.283); ctx.stroke(); continue; }
+      if (b.lite) continue;   // la explosión es el sprite dibujado a mano: aquí solo su luz y sus rayos
       // racimo de burbujas cel: cada capa interior se consume antes (la explosión "se apaga" de dentro afuera)
       const bub = []; for (let i = 0; i < n; i++) { const an = b.rot * 3 + i * 6.283 / n, d = i ? R * 0.42 : 0; bub.push([x + Math.cos(an) * d, y + Math.sin(an) * d * 0.75 - (i ? R * 0.05 : 0), R * (i ? 0.5 + 0.12 * Math.sin(i * 3.7 + b.rot) : 0.72)]); }
       const layers = [[1, P.deep, 0.9], [0.9, P.sat, 1], [0.72, P.light, 1], [0.5, P.pale, 1], [0.3, '255,255,255', 1]];
       layers.forEach(([s, col, al], li) => { const shrink = Math.max(0, 1 - Math.max(0, k - 0.15 - (4 - li) * 0.1) * 2.2); if (shrink <= 0.02) return; ctx.fillStyle = `rgba(${col},${al * Math.min(1, a * 1.6)})`; ctx.beginPath();
         for (const [bx, by, br] of bub) { const rr = br * s * shrink, ox = li ? -br * 0.08 * li : 0, oy = li ? -br * 0.1 * li : 0; ctx.moveTo(bx + ox + rr, by + oy); ctx.arc(bx + ox, by + oy, rr, 0, 6.283); } ctx.fill(); });
       if (k < 0.14) { ctx.fillStyle = `rgba(255,255,255,${1 - k / 0.14})`; ctx.beginPath(); ctx.arc(x, y, R * (b.big ? 1.1 : 0.8), 0, 6.283); ctx.fill(); }   // destello inicial
-      // anillo y onda plana en el suelo
-      ctx.strokeStyle = `rgba(${P.light},${a})`; ctx.lineWidth = 2 + 5 * a; ctx.beginPath(); ctx.arc(x, y, b.r * (0.4 + 2.0 * e), 0, 6.283); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + a * 0.8 + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, b.r * (0.35 + 2.0 * e), 0, 6.283); ctx.stroke();
-      ctx.strokeStyle = `rgba(${P.sat},${a * 0.7})`; ctx.lineWidth = 2 + 4 * a; ctx.beginPath(); ctx.ellipse(x, y, b.r * (0.6 + 2.8 * e), b.r * (0.2 + 0.75 * e), 0, 0, 6.283); ctx.stroke(); }
+    }
   }
   update(dt) {
     for (let i = this.booms.length - 1; i >= 0; i--) if ((this.booms[i].life -= dt) <= 0) this.booms.splice(i, 1);
@@ -105,12 +102,9 @@ DB.Effects = class {
     for (const q of this.pops) { ctx.globalAlpha = Math.min(1, q.life * 2.5); DB.UI.text(ctx, q.text, q.x - camX, q.y, q.size, q.color, 'center'); } ctx.globalAlpha = 1;
     this.drawBursts(ctx, camX); if (this.booms.length) this.drawBooms(ctx, camX); if (this.sparks.length) this.drawSparks(ctx, camX);
     for (const r of this.rings) { const a = Math.max(0, r.life / r.max_life), c = r.color || '255,255,255', x = r.x - camX;
-      if ((r.thick || 3) >= 5) {   // ONDA DE CHOQUE: banda de aire comprimido (relleno translúcido + borde ancho de color + filo blanco)
-        const g = ctx.createRadialGradient(x, r.y, r.r * 0.55, x, r.y, r.r); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.8, `rgba(${c},${0.18 * a})`); g.addColorStop(1, `rgba(255,255,255,${0.32 * a})`);
-        ctx.save(); ctx.translate(x, r.y); ctx.scale(1, 0.55); ctx.translate(-x, -r.y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, r.y, r.r, 0, 6.283); ctx.fill(); ctx.restore();
-        ctx.strokeStyle = `rgba(${c},${0.5 * a})`; ctx.lineWidth = (r.thick || 6) * (1.6 + a); ctx.beginPath(); ctx.ellipse(x, r.y, r.r * 0.97, r.r * 0.53, 0, 0, 6.283); ctx.stroke();
-        ctx.strokeStyle = `rgba(255,255,255,${0.9 * a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke();
-        ctx.fillStyle = `rgba(255,255,255,${0.8 * a})`; for (let i = 0; i < 10; i++) { const an = i * 0.628 + r.max * 0.01, px = x + Math.cos(an) * r.r * 1.03, py = r.y + Math.sin(an) * r.r * 0.57; ctx.beginPath(); ctx.ellipse(px, py, 5 * a + 1, 1.6, an + 1.57, 0, 6.283); ctx.fill(); }   // fragmentos en el filo
+      if ((r.thick || 3) >= 5) {   // ONDA DE CHOQUE: banda de aire comprimido suave (sin aros duros): se nota como un golpe de luz que se abre y se disipa
+        const g = ctx.createRadialGradient(x, r.y, r.r * 0.35, x, r.y, r.r); g.addColorStop(0, `rgba(${c},0)`); g.addColorStop(0.72, `rgba(${c},${0.1 * a})`); g.addColorStop(0.92, `rgba(255,255,255,${0.22 * a})`); g.addColorStop(1, `rgba(255,255,255,0)`);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, r.y); ctx.scale(1, 0.5); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r.r, 0, 6.283); ctx.fill(); ctx.restore();
       } else { ctx.strokeStyle = `rgba(${c},${a})`; ctx.lineWidth = r.thick || 3; ctx.beginPath(); ctx.ellipse(x, r.y, r.r, r.r * 0.55, 0, 0, 6.283); ctx.stroke(); } }
   }
   drawFlash(ctx) { if (this.flashA > 0.01) { ctx.fillStyle = `rgba(${this.flashColor},${Math.min(1, this.flashA)})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, DB.Config.VIEW_H); } }

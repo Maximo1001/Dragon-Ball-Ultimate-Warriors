@@ -443,7 +443,7 @@
           skills: { skill: ['blueBlast'], skillAlt: ['blueSphere'], special: ['blueKame'], specialAlt: ['blueComet'], special2: ['teleport'], special2Alt: ['blueWhirl'], ultimate: ['blueSuper'] },
           mods: { strength: 2.3, speed: 1.35, defense: 1.5, kiRegen: 2.4 }, anims: gokuBlue },
         ui: { name: 'GOKU ULTRA INSTINTO', spriteSet: 'goku_ui', next: null, cost: 60, aura: { color: '210,225,255' }, sequence: { flashFrame: 1 }, kiDrain: 3.0,
-          skills: { skill: ['uiBlast'], special: ['uiKame'], special2: ['teleport'], ultimate: ['uiSphere'] },
+          skills: { skill: ['uiBlast'], special: ['uiKame'], special2: ['teleport'], ultimate: ['uiDivineKame'], ultimateAlt: ['uiSphere'] },
           mods: { strength: 2.7, speed: 1.5, defense: 1.5, kiRegen: 2.6 }, anims: gokuUI },
         ue: { name: 'GOKU ULTRA EGO', spriteSet: 'goku_ue', next: null, cost: 60, aura: { color: '200,60,230' }, sequence: { flashFrame: 4 }, kiDrain: 3.0,
           skills: { skill: ['gueBlast'], skillAlt: ['guePunch'], special: ['gueSphere'], specialAlt: ['gueRush'], special2: ['teleport'], special2Alt: ['dashKick'], ultimate: ['gueDestruction'], ultimateAlt: ['gueKame'] },
@@ -509,7 +509,7 @@
       skills: { skill: ['ggBlast'], special: ['ggRush'], special2: ['teleport'], ultimate: ['kiNova'] },
       forms: {   // su hoja solo tiene combate completo en SSJ Blue: la fusión, la forma base y el SSJ van en la animación inicial
         blue: { name: 'GOGETA SSJ BLUE', spriteSet: 'gogeta', next: null, mods: { strength: 1.8, speed: 1.25, defense: 1.4, kiRegen: 2.0 }, aura: { color: '90,200,255' },
-          skills: { skill: ['ggBlueBlast'], skillAlt: ['ggWave'], special: ['ggStardust'], special2: ['teleport'], special2Alt: ['ggRush'], ultimate: ['ggBigBang'] }, anims: gogetaBlue }
+          skills: { skill: ['ggBlueBlast'], skillAlt: ['ggWave'], special: ['ggStardust'], special2: ['teleport'], special2Alt: ['ggRush'], ultimate: ['ggMeteorExplosion'], ultimateAlt: ['ggBigBang'] }, anims: gogetaBlue }
       }
     },
     krillin: {

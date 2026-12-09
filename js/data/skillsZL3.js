@@ -87,5 +87,17 @@
     attack: { damage: 14, hitbox: { ox: -20, w: 170 }, knockback: 320, stun: 0.5, hitstop: 0.06, shake: 4 } };
   K.gigaImpact = Object.assign({}, K.gigaRoar, { name: 'IMPACTO GIGANTE', cost: 80, requireAnim: 'impactCharge', flash: '170,255,90', desc: 'Concentra su furia y estalla en una esfera de energía verde que lo arrasa todo.',
     timeline: [{ t: 0, anim: 'impactCharge', sfx: 'genkiCharge' }, { t: 1.0, anim: 'impact', fire: true }, { t: 1.5, end: true }] });
+  // ---- DEFINITIVOS CINEMÁTICOS con las animaciones originales de Z Legends 3 (Cine.js)
+  K.brolyBreath = { type: 'cine', name: 'ALIENTO GIGANTE', cost: 80, damage: 160, requireAnim: 'u_beam', flash: '150,255,80', invuln: 6,
+    desc: 'Se desata, embiste y, si atrapa al rival, lo barre con un rayo de Ki que escupe por la boca y lo lanza al cielo.',
+    cine: { reach: 200, miss: 'u_miss', steps: [{ a: 'u_up', aura: true }, { a: 'u_dash', lunge: true, check: true }, { a: 'u_surge', at: 95, hits: 2, dmg: 0.14 }, { a: 'u_beam', at: 330, hits: 8, dmg: 0.5, beam: true }, { a: 'u_fin', at: 330, final: 0.1, dmg: 0.32, beam: true, launch: 950 }] } };
+  K.ggMeteorExplosion = { type: 'cine', name: 'METEOR EXPLOSION', cost: 80, damage: 80, requireAnim: 'm_p7', flash: '120,210,255', invuln: 6,
+    desc: 'Se lanza como un cometa; si lo atrapa, lo atraviesa una y otra vez, lo machaca a puñetazos y lo hace estallar con un gesto.',
+    cine: { reach: 190, steps: [{ a: 'm_up', aura: true }, { a: 'm_dash', lunge: true, check: true }, { a: 'm_z3', zip: 1, at: 55, hits: 1, dmg: 0.07 }, { a: 'm_z4', zip: 1, at: 55, hits: 1, dmg: 0.07 }, { a: 'm_z5', zip: 1, at: 55, hits: 1, dmg: 0.07 },
+      { a: 'm_z6', zip: 1, at: 55, hits: 2, dmg: 0.1 }, { a: 'm_p7', at: 72, hits: 4, dmg: 0.2 }, { a: 'm_p8', at: 80, hits: 1, dmg: 0.06 }, { a: 'm_p9', at: 240 }, { a: 'm_p10', at: 240 }, { a: 'm_fin', at: 240, final: 0.15, dmg: 0.43, boom: true, beam: true, launch: 800 }] } };
+  K.uiDivineKame = { type: 'cine', name: 'KAMEHAMEHA DEL ULTRA INSTINTO', cost: 80, damage: 55, requireAnim: 'i_p5', flash: '200,230,255', invuln: 6,
+    desc: 'Cruza como un cometa; si lo atrapa, lo atraviesa, lo lanza al aire con una onda y lo remata con un Kamehameha.',
+    cine: { reach: 200, steps: [{ a: 'i_up', aura: true }, { a: 'i_p2', lunge: true, check: true }, { a: 'i_p3', zip: 1, at: 55, hits: 1, dmg: 0.1 }, { a: 'i_p4', zip: 1, at: 55, hits: 2, dmg: 0.14 },
+      { a: 'i_p5', at: 110, hits: 1, ht: [0.24], dmg: 0.16, fz: 270 }, { a: 'i_p6', at: 380, fz: 270 }, { a: 'i_fin', at: 380, fz: 270, final: 0.2, dmg: 0.5, beam: true, boom: true, launch: 600 }] } };
   DB.ZKB_SKILL && Object.assign(DB.ZKB_SKILL, { brolySBlast: 'lime', meteorShower: 'lime' });
 })();

@@ -80,7 +80,7 @@
     desc: 'El Broly de Dragon Ball Super: fuerza descomunal, una furia que no para de crecer, carga en cometa verde y el Impacto Gigante.',
     stats: { maxHp: 245, maxKi: 120, speed: 220, strength: 1.18, defense: 1.08, kiRegen: 1.5, hurtW: 50, hurtH: 170 }, jump: 620, dash: DASH,
     attacks: atk('brolys', [[13, 100, 100, 0.28], [15, 104, 110, 0.3], [17, 108, 130, 0.32], [29, 130, 480, 0.65, true]]), airAttack: AIR, runAttack: RUN,
-    skills: { skill: ['brolySBlast'], skillAlt: ['meteorShower'], special: ['gigaFury'], special2: ['teleport'], special2Alt: ['gigaCharge'], ultimate: ['gigaImpact'] },
+    skills: { skill: ['brolySBlast'], skillAlt: ['meteorShower'], special: ['gigaFury'], special2: ['teleport'], special2Alt: ['gigaCharge'], ultimate: ['brolyBreath'], ultimateAlt: ['gigaImpact'] },
     forms: { base: { name: 'BROLY (SUPER)', spriteSet: 'brolys', next: null, mods: {}, aura: { color: '140,255,70', bolts: true }, anims: anims('brolys') } } };
   for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby', 'brolys']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();
