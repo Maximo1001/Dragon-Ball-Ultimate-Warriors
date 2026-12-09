@@ -26,14 +26,23 @@ DB.Scenes = DB.Scenes || {};
     }
   };
   /** Fin de etapa: resumen breve y paso automático a la siguiente. */
+  /** MEJORAS entre etapas: al completar una etapa eliges una de tres (se acumulan durante la campaña). */
+  const UPGRADES = [{ k: 'hp', name: 'CUERPO DE GUERRERO', d: '+15 % de vida máxima' }, { k: 'str', name: 'PUÑOS DE ACERO', d: '+12 % de fuerza' }, { k: 'def', name: 'ENTRENAMIENTO CON PESAS', d: '+12 % de defensa' },
+    { k: 'ki', name: 'RESERVA DE KI', d: '+15 de Ki máximo' }, { k: 'regen', name: 'MEDITACIÓN', d: '+30 % de recarga de Ki' }, { k: 'senzu', name: 'ALUBIA MÁGICA', d: 'Vida y Ki al máximo ahora' }];
   DB.Scenes.stageclear = {
-    enter(g) { this.t0 = g.t; DB.Audio.play('levelUp'); },
-    update(g) { if (g.t - this.t0 > 3.2 || (g.t - this.t0 > 0.8 && (DB.Input.wasPressed('confirm') || DB.Input.mouse.clicked))) g.nextStage(); },
+    enter(g) { this.t0 = g.t; DB.Audio.play('levelUp'); const pool = UPGRADES.slice(); this.opts = []; while (this.opts.length < 3) this.opts.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); this.sel = 1; },
+    rect(i) { return { x: 120 + i * 250, y: 390, w: 230, h: 110 }; },
+    pick(g) { const o = this.opts[this.sel], p = g.world.player; DB.Audio.play('transformBoom'); if (o.k === 'senzu') { p.hp = p.stats.maxHp; p.ki = p.stats.maxKi; } else { p.up = p.up || {}; p.up[o.k] = (p.up[o.k] || 0) + 1; p.recalc(); } g.nextStage(); },
+    update(g) { if (g.t - this.t0 < 0.8) return; const I = DB.Input, m = I.mouse; if (I.wasPressed('left')) { this.sel = (this.sel + 2) % 3; DB.Audio.play('block'); } if (I.wasPressed('right')) { this.sel = (this.sel + 1) % 3; DB.Audio.play('block'); }
+      if (m.moved || m.clicked) for (let i = 0; i < 3; i++) { const r = this.rect(i); if (m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h) { this.sel = i; if (m.clicked) { this.pick(g); return; } } }
+      if (I.wasPressed('confirm')) this.pick(g); },
     draw(g, ctx) {
       const w = g.world; w.draw(ctx); ctx.fillStyle = 'rgba(12,10,14,0.7)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
       U.text(ctx, '¡ETAPA COMPLETADA!', W / 2, 130, 56, ['#fff7b0', '#ffc46a'], 'center'); U.panel(ctx, 280, 160, 400, 120, 0.8);
       [['PUNTOS', w.score], ['ENEMIGOS DERROTADOS', w.kills], ['NIVEL', w.player.level]].forEach((r, i) => { U.plain(ctx, r[0], 310, 195 + i * 30, 16, '#ffe08a', 'left', true); U.plain(ctx, String(r[1]), 650, 195 + i * 30, 18, '#fff', 'right', true); });
-      U.plain(ctx, `Siguiente: ${g.list[g.stageIndex + 1].title || DB.Stages[g.list[g.stageIndex + 1].stage].name}`, W / 2, 330, 18, '#ffd27a', 'center', true); U.plain(ctx, 'Recuperas algo de vida y Ki', W / 2, 356, 14, '#ffe08a', 'center');
+      U.plain(ctx, `Siguiente: ${g.list[g.stageIndex + 1].title || DB.Stages[g.list[g.stageIndex + 1].stage].name}`, W / 2, 312, 18, '#ffd27a', 'center', true); U.plain(ctx, 'Recuperas algo de vida y Ki · ELIGE UNA MEJORA', W / 2, 345, 15, '#ffe08a', 'center', true);
+      (this.opts || []).forEach((o, i) => { const r = this.rect(i), on = i === this.sel, lv = (w.player.up && w.player.up[o.k]) || 0; U.panel(ctx, r.x, r.y - (on ? 8 : 0), r.w, r.h, on ? 0.95 : 0.7); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y - 8, r.w, r.h); }
+        U.text(ctx, o.name, r.x + r.w / 2, r.y + 40 - (on ? 8 : 0), 19, on ? ['#fff7b0', '#ffc46a'] : '#fff', 'center'); U.plain(ctx, o.d, r.x + r.w / 2, r.y + 70 - (on ? 8 : 0), 13, '#ffe08a', 'center', true); if (lv) U.plain(ctx, `NIVEL ACTUAL ${lv}`, r.x + r.w / 2, r.y + 92 - (on ? 8 : 0), 11, '#9fd0ff', 'center', true); });
     }
   };
   DB.Scenes.paused = {
@@ -56,6 +65,9 @@ DB.Scenes = DB.Scenes || {};
       const S = g.series, win = g.result.win, w = g.world; g.lastRank = w && w.mode === 'versus' && w.vsStats ? this.rank(w, win)[1] : null;
       const menu = () => { g.series = null; g.vsRules = null; g.go('menu'); };
       if (S && S.kind === 'story') this.menu = new DB.Menu(win ? [{ label: 'CONTINUAR', action: () => DB.VsModes.after(g, true) }, { label: 'REPETIR CAPÍTULO', action: again }, { label: 'MENÚ PRINCIPAL', action: menu }] : [{ label: 'REINTENTAR', action: again }, { label: 'VOLVER A LA HISTORIA', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
+      else if (S && S.kind === 'surv') this.menu = new DB.Menu(win ? [{ label: 'SIGUIENTE RIVAL', action: () => DB.VsModes.after(g, true) }, { label: 'RETIRARSE', action: () => { DB.VsModes.after(g, false); } }] : [{ label: 'VER RESULTADO', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
+      else if (S && S.kind === 'chal') { const ok = win && S.c.ok(w); if (ok) { DB.Settings.chal = DB.Settings.chal || {}; DB.Settings.chal[S.c.id] = true; DB.Settings.save(); } this.chalOk = ok;
+        this.menu = new DB.Menu([{ label: ok ? 'VOLVER A LOS DESAFÍOS' : 'REINTENTAR', action: ok ? () => DB.VsModes.after(g, true) : again }, { label: ok ? 'REPETIR' : 'VOLVER A LOS DESAFÍOS', action: ok ? again : () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]); }
       else if (S && S.kind === 'tour') this.menu = new DB.Menu(win ? [{ label: S.round === 2 ? '¡RECOGER EL TÍTULO!' : 'SIGUIENTE RONDA', action: () => DB.VsModes.after(g, true) }, { label: 'MENÚ PRINCIPAL', action: menu }] : [{ label: 'VER EL CUADRO', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
       else this.menu = new DB.Menu([{ label: 'REINTENTAR', action: again }, { label: 'CAMBIAR PERSONAJE', action: () => g.go('charselect') }, { label: 'MENÚ PRINCIPAL', action: () => g.go('menu') }]);
       this.t0 = g.t; this.stamped = false; DB.Audio.play(g.result.win ? 'levelUp' : 'explosion');
@@ -64,7 +76,10 @@ DB.Scenes = DB.Scenes || {};
     draw(g, ctx) {
       const w = g.world, win = g.result.win; w.draw(ctx); ctx.fillStyle = 'rgba(12,10,14,0.72)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
       U.text(ctx, w.mode === 'versus' ? (win ? '¡HAS GANADO!' : 'HAS PERDIDO') : win ? (w.mode === 'arcade' ? '¡CAMPAÑA COMPLETADA!' : '¡VICTORIA!') : w.mode === 'survival' ? 'FIN DE LA PARTIDA' : 'DERROTA', W / 2, 105, 70, win ? ['#fff7b0', '#ffc46a'] : ['#ffb0a0', '#e02a1a'], 'center');
-      if (w.mode === 'versus' && w.vsStats) { this.drawRank(g, ctx, w, win); return; }
+      if (w.mode === 'versus' && w.vsStats) { this.drawRank(g, ctx, w, win);
+        const S = g.series; if (S && S.kind === 'chal') { const ok = this.chalOk, lbl = ok ? '★ DESAFÍO SUPERADO ★' : win ? 'GANASTE, PERO NO CUMPLISTE EL DESAFÍO' : 'DESAFÍO NO SUPERADO'; U.text(ctx, lbl, W / 2, 150, ok ? 30 : 22, ok ? ['#fffbd0', '#ffd23c'] : ['#ffd0c0', '#ff6a4a'], 'center'); }
+        if (S && S.kind === 'surv') U.text(ctx, win ? `¡COMBATE ${S.n + 1} SUPERADO!` : `SUPERVIVENCIA: ${S.n} COMBATES`, W / 2, 150, 26, ['#fffbd0', '#ffd23c'], 'center');
+        return; }
       U.panel(ctx, 280, 130, 400, 150, 0.8);
       const rows = w.mode === 'versus' ? [['RONDAS GANADAS', w.v.wins[0]], ['RONDAS DEL RIVAL', w.v.wins[1]], ['RIVAL', w.opp.character.name], ['DIFICULTAD', DB.Settings.difficultyName()], ['TIEMPO', Math.round(w.time) + ' s']] : [['PUNTOS', w.score], ['NIVEL', w.player.level], ['ENEMIGOS DERROTADOS', w.kills], ['COMBO MÁXIMO', w.combat.comboMax], w.mode === 'survival' ? ['OLEADA ALCANZADA', w.wave] : w.mode === 'arcade' ? ['ETAPA', `${w.stageIndex + 1}/${DB.Campaign.length}`] : ['TIEMPO', Math.round(w.time) + ' s']];
       rows.forEach((r, i) => { U.plain(ctx, r[0], 310, 160 + i * 26, 16, '#ffe08a', 'left', true); U.plain(ctx, String(r[1]), 650, 160 + i * 26, 18, '#fff', 'right', true); });

@@ -150,7 +150,11 @@
     ctx.restore();
     if (world.teams) { const T = world.teams;   // POR EQUIPOS: una bola por guerrero; las de los ya derrotados se apagan
       T.p.forEach((id, i) => dball(ctx, cx - 16 - i * 20, 100, 8, i >= T.pi ? i + 1 : 0, P1)); T.o.forEach((id, i) => dball(ctx, cx + 16 + i * 20, 100, 8, i >= T.oi ? i + 1 : 0, P2));
-      if (T.pi + 1 < T.p.length && !(DB.Touch && DB.Touch.visible())) { const rd = !(T.tagCd0 > 0), lbl = rd ? 'T  ⇄ CAMBIO' : `⇄ ${Math.ceil(T.tagCd0)} s`; manga(ctx, 13); const tw = ctx.measureText(lbl).width + 18, tx = cx - tw / 2, ty = 114;
+      { const Z = T.fz0 || T.fz1; if (Z) { const sd = T.fz0 ? 0 : 1, f = sd ? world.opp : world.player, k = Math.max(0, Z.t / 25), lbl = `FUSIÓN  ${Math.ceil(Z.t)} s`; manga(ctx, 13); const tw = 150, tx = cx - tw / 2, ty = 134;   // tiempo que le queda a la fusión
+          slant(ctx, tx, ty, tw, 17, 6, 2); ctx.fillStyle = 'rgba(11,11,16,0.85)'; ctx.fill(); ctx.save(); slant(ctx, tx, ty, tw * k, 17, 6, 2); ctx.fillStyle = sd ? P2 : P1; ctx.fill(); ctx.restore(); ink(ctx, 2, GOLD); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText(lbl, cx, ty + 13); } }
+      if (world.fusionOf && world.fusionOf(0) && !(DB.Touch && DB.Touch.visible())) { const lbl = world.player.character.id === 'goku' ? 'F  FUSIÓN → GOGETA' : 'F  POTARA → VEGITO'; manga(ctx, 13); const tw = ctx.measureText(lbl).width + 18, tx = cx - tw / 2, ty = 134;
+        slant(ctx, tx, ty, tw, 17, 6, 2); ctx.fillStyle = 'rgba(255,214,60,' + (0.75 + 0.25 * Math.sin(performance.now() / 150)) + ')'; ctx.fill(); ink(ctx, 2, '#ffffff'); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, cx, ty + 13); }
+      if (T.pi + 1 < T.p.length && !T.fz0 && !(DB.Touch && DB.Touch.visible())) { const rd = !(T.tagCd0 > 0), lbl = rd ? 'T  ⇄ CAMBIO' : `⇄ ${Math.ceil(T.tagCd0)} s`; manga(ctx, 13); const tw = ctx.measureText(lbl).width + 18, tx = cx - tw / 2, ty = 114;
         slant(ctx, tx, ty, tw, 17, 6, 2); ctx.fillStyle = rd ? GOLD : 'rgba(11,11,16,0.8)'; ctx.fill(); ink(ctx, 2, rd ? '#ffffff' : false); ctx.textAlign = 'center'; ctx.fillStyle = rd ? INK : '#bbb'; ctx.fillText(lbl, cx, ty + 13); }
       return; }
     if (world.rules && world.rules.goal) { const lbl = world.rules.goal; manga(ctx, 13); const tw = ctx.measureText(lbl).width + 22; slant(ctx, cx - tw / 2, 114, tw, 18, 6, 2); ctx.fillStyle = GOLD; ctx.fill(); ink(ctx, 2, '#ffffff'); ctx.textAlign = 'center'; ctx.fillStyle = INK; ctx.fillText(lbl, cx, 128); }   // OBJETIVO del combate (Historia)
@@ -259,6 +263,8 @@
     danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
     banner(ctx, world); quotes(ctx, world); storyEv(ctx, world);
+    if (world.fuseFx) { const F = world.fuseFx, k = Math.min(1, F.t * 4), out = Math.min(1, (2.2 - F.t) * 3); ctx.save(); ctx.globalAlpha = out; ctx.translate(W / 2, 210); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k);   // ¡FUSIÓN!
+      (DB.UI.sfx || DB.UI.text)(ctx, F.how, 0, -30, 34, ['#ffffff', '#ffd23c'], 'center'); (DB.UI.sfx || DB.UI.text)(ctx, F.name, 0, 30, 64, ['#ffffff', F.col], 'center'); ctx.restore(); }
     { const q = world.player; if (q && q.alive && !world.practice && (q.comboTaken || 0) >= 3 && (q.state === 'hurt' || (q.state === 'knockdown' && !q.hardKD && q.z > 4)) && q.ki >= 30) {   // aviso: te están combeando → puedes escapar
         const k = 1 + Math.sin(performance.now() / 90) * 0.06, tch = DB.Touch && DB.Touch.visible(); ctx.save(); ctx.translate(W / 2, DB.Config.VIEW_H - 92); ctx.scale(k, k);
         (DB.UI.sfx || DB.UI.text)(ctx, tch ? '¡ESQUIVA = ESCAPE!  30 KI' : '¡SHIFT = ESCAPE!  30 KI', 0, 0, 24, ['#e8fbff', '#5fc8ff'], 'center'); ctx.restore(); } }

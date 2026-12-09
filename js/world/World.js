@@ -14,7 +14,7 @@ DB.World = class {
     const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.player.hpMul = 1.3; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.fighters.push(this.player); this.timeTotal = 0;   // un poco más de aguante en los modos de campaña
     if (opts.carry) {                                                  // paso de etapa: se conservan nivel, puntos y estado
       const c = opts.carry, p = this.player; this.score = c.score; this.kills = c.kills; this.xp = c.xp; this.timeTotal = c.timeTotal + c.time; this.combat.comboMax = c.combat.comboMax;
-      p.level = c.player.level; p.recalc(); p.hp = Math.min(p.stats.maxHp, c.player.hp + p.stats.maxHp * 0.4); p.ki = Math.min(p.stats.maxKi, c.player.ki + 20);
+      p.level = c.player.level; p.up = Object.assign({}, c.player.up || {}); p.recalc(); p.hp = Math.min(p.stats.maxHp, c.player.hp + p.stats.maxHp * 0.4); p.ki = Math.min(p.stats.maxKi, c.player.ki + 20);
     }
     this.camera.x = this.mode === 'arcade' ? 0 : this.camera.minX; this.hitStop = 0; this.msg = null; this.goT = 0; this.finished = false; this.time = 0; this.lock = null;
     this.timers = [];   // acciones retardadas (lluvias de Ki, remates...)
@@ -45,6 +45,7 @@ DB.World = class {
     this.storyLock = null; if (RU.story && RU.survive) this.overwhelm(this.opp);
     this.player.hpMul = 2.1; this.player.recalc(); this.player.hp = this.player.stats.maxHp; this.player.facing = 1; this.opp.facing = -1;   // en el duelo todos tienen más vida: combates más largos y tácticos
     this.player.ki = this.player.stats.maxKi * 0.4; this.opp.ki = this.opp.stats.maxKi * 0.4;
+    if (RU.pHp) this.player.hp = this.player.stats.maxHp * Math.max(0.05, Math.min(1, RU.pHp));   // SUPERVIVENCIA: la vida se arrastra
     if (T && T.save) for (const [f, id] of [[this.player, this.charId], [this.opp, this.oppId]]) { const sv = T.save[id]; if (sv) { if (sv.form && f.character.forms[sv.form]) f.setForm(sv.form); f.hp = Math.min(f.stats.maxHp, sv.hp); f.ki = sv.ki; delete T.save[id]; } }   // vuelve quien salió con un CAMBIO: con lo que tenía
     this.inputLock = false; this.v.timer = this.vTime || 99; this.v.phase = 'intro'; this.v.t = 0; this.finished = false; this._hudHp = null; this.combat.combo = 0;
     if (this.practice) { this.v.phase = 'fight'; this.v.t = 2; this.opp.immortal = true; this.player.immortal = true; this.player.ki = this.player.stats.maxKi; }
@@ -107,9 +108,42 @@ DB.World = class {
   }
   /** POR EQUIPOS — CAMBIO (T): el guerrero activo sale y entra el siguiente de la reserva cayendo desde arriba; el que sale guarda su vida,
       su Ki y su forma para cuando vuelva. Enfriamiento de 6 s por bando. La IA cambia cuando va muy tocada. */
+  /** FUSIÓN (por equipos, 1 vez por combate y bando): si el guerrero en pista es Goku o Vegeta y el otro sigue vivo en el banquillo,
+      F (o el botón FUSIÓN) los fusiona: con Goku en pista, la Danza de la Fusión → GOGETA; con Vegeta en pista, los pendientes Potara →
+      VEGITO. Cuesta 50 Ki, dura 25 s y luego se separan con la vida repartida. Si derrotan a la fusión, caen los dos. */
+  fusionOf(side) {
+    const T = this.teams; if (!T || !this.arena || this.v.phase !== 'fight' || T['fused' + side] || T['fz' + side]) return null;
+    const arr = side ? T.o : T.p, idx = side ? T.oi : T.pi, cur = side ? this.opp : this.player, id = arr[idx], other = id === 'goku' ? 'vegeta' : id === 'vegeta' ? 'goku' : null;
+    if (!other || !arr.slice(idx + 1).includes(other) || !cur.alive || cur.ki < 50 || !['idle', 'walk', 'guard', 'jump', 'fly'].includes(cur.state)) return null;
+    const fid = id === 'goku' ? 'gogeta' : 'vegito'; return DB.Characters[fid] ? { fid, other } : null;
+  }
+  fuse(side) {
+    const F = this.fusionOf(side); if (!F) return false; const T = this.teams, arr = side ? T.o : T.p, idx = side ? T.oi : T.pi, cur = side ? this.opp : this.player, id = arr[idx], d = this.diff;
+    T.save = T.save || {}; const rA = cur.hp / cur.stats.maxHp, sv = T.save[F.other], rB = sv ? Math.min(1, sv.hp / Math.max(1, cur.stats.maxHp)) : 1;
+    T['fz' + side] = { a: id, b: F.other, t: 25, form: cur.formId }; T['fused' + side] = true; arr.splice(arr.indexOf(F.other, idx + 1), 1); arr[idx] = F.fid;
+    let f; if (!side) { f = new DB.Player(F.fid, cur.x, cur.y, {}); f.hpMul = 2.1; f.recalc(); } else f = new DB.Enemy(F.fid, cur.x, cur.y, { ai: 'duelist', boss: false, hpMul: [1.6, 2.05, 2.4][d], dmgMul: [0.6, 0.8, 1.0][d] });
+    const ch = f.character, top = ['blue', 'ssj', 'base'].find(k => ch.forms[k]); if (top) f.setForm(top);
+    f.hp = f.stats.maxHp * Math.min(1, (rA + rB) / 2 + 0.25); f.ki = f.stats.maxKi; f.facing = cur.facing; f.z = cur.z; f.flying = cur.flying; f.invuln = 1; f.world0 = this; f.toIdle();
+    this.fighters = this.fighters.filter(q => q !== cur); this.fighters.push(f); if (side) this.opp = f; else this.player = f; this[side ? '_hudHp2' : '_hudHp'] = null;
+    this.fuseFx = { t: 0, name: ch.name, how: F.fid === 'gogeta' ? '¡FU-SIÓN! ¡HA!' : '¡PENDIENTES POTARA!', col: ch.color || '#ffd23c' };
+    this.hitStop = 0.5; this.effects.flash(0.9, '255,250,220'); this.effects.shockwave(f.x, f.y - 70, 260, '255,240,180'); this.effects.shockwave(f.x, f.y - 70, 160, '255,255,255'); this.cameraShake(12); DB.Audio.play('transformBoom'); if (this.arena) this.arena.punch = 0.2;
+    return true;
+  }
+  /** Fin de la fusión: vuelven a separarse (el que estaba en pista vuelve a ella; el otro, al banquillo), con la vida de la fusión repartida. */
+  defuse(side) {
+    const T = this.teams, Z = T['fz' + side], arr = side ? T.o : T.p, idx = side ? T.oi : T.pi, cur = side ? this.opp : this.player, d = this.diff; if (!Z || !cur.alive) return;
+    if (!['idle', 'walk', 'guard', 'jump', 'fly'].includes(cur.state) && Z.t > -3) return; const r = cur.hp / cur.stats.maxHp; T['fz' + side] = null;
+    arr[idx] = Z.a; arr.splice(idx + 1, 0, Z.b); T.save = T.save || {}; let f;
+    if (!side) { f = new DB.Player(Z.a, cur.x, cur.y, {}); f.hpMul = 2.1; f.recalc(); } else f = new DB.Enemy(Z.a, cur.x, cur.y, { ai: 'duelist', boss: false, hpMul: [1.6, 2.05, 2.4][d], dmgMul: [0.6, 0.8, 1.0][d] });
+    if (Z.form && f.character.forms[Z.form]) f.setForm(Z.form); f.hp = f.stats.maxHp * Math.max(0.1, r); f.ki = f.stats.maxKi * 0.3; f.facing = cur.facing; f.z = cur.z; f.flying = cur.flying; f.invuln = 0.6; f.world0 = this; f.toIdle();
+    T.save[Z.b] = { hp: f.stats.maxHp * Math.max(0.1, r), ki: f.stats.maxKi * 0.3 };
+    this.fighters = this.fighters.filter(q => q !== cur); this.fighters.push(f); if (side) this.opp = f; else this.player = f; this[side ? '_hudHp2' : '_hudHp'] = null;
+    this.effects.flash(0.5); this.effects.shockwave(f.x, f.y - 70, 160, '255,255,255'); this.effects.popup(f.x, f.y - 200, '¡SE SEPARAN!', '#ffffff', 24); DB.Audio.play('heavy');
+  }
   tagSwap(side) {
     const T = this.teams; if (!T || !this.arena || this.v.phase !== 'fight') return false;
     const arr = side ? T.o : T.p, idx = side ? T.oi : T.pi, cur = side ? this.opp : this.player, ck = 'tagCd' + side;
+    if (T['fz' + side]) return false;   // fusionados no se puede cambiar
     if (idx + 1 >= arr.length || !cur.alive || (T[ck] || 0) > 0 || !['idle', 'walk', 'guard', 'jump', 'fly'].includes(cur.state)) return false;
     T.save = T.save || {}; T.save[arr[idx]] = { hp: cur.hp, ki: cur.ki, form: cur.formId };
     [arr[idx], arr[idx + 1]] = [arr[idx + 1], arr[idx]]; if (!side && T.lo) [T.lo[idx], T.lo[idx + 1]] = [T.lo[idx + 1], T.lo[idx]];
@@ -126,9 +160,14 @@ DB.World = class {
   updateVersus(dtReal) {
     { const S = this.vsStats || (this.vsStats = { maxCombo: 0, maxDmg: 0, dealt: 0, taken: 0, t: 0 }), p = this.player, o = this.opp;   // estadísticas para el RANGO final
       if (this.v.phase === 'fight') S.t += dtReal; S.maxCombo = Math.max(S.maxCombo, o.comboTaken || 0); S.maxDmg = Math.max(S.maxDmg, (o.comboTaken || 0) >= 2 ? o.comboDmg || 0 : 0);
+      S.maxVar = Math.max(S.maxVar || 0, o.cTags && (o.comboTaken || 0) >= 2 ? o.cTags.size : 0); if (p.state === 'cast' && S.pst !== 'cast') S.casts = (S.casts || 0) + 1; S.pst = p.state;   // para los DESAFÍOS
+      { const fl = p.state === 'attack' && p.currentAttack && p.currentAttack.flurry != null; if (fl && !S.inFl) S.flurries = (S.flurries || 0) + 1; S.inFl = fl; } if (o.ringOut) S.roWin = true;
       if (S.o === o && o.hp < S.oh) S.dealt += S.oh - o.hp; if (S.p === p && p.hp < S.ph) S.taken += S.ph - p.hp; S.o = o; S.oh = o.hp; S.p = p; S.ph = p.hp; }
     { const T = this.teams; if (T) { T.tagCd0 = Math.max(0, (T.tagCd0 || 0) - dtReal); T.tagCd1 = Math.max(0, (T.tagCd1 || 0) - dtReal);
-      if (DB.Input.wasPressed('tag')) this.tagSwap(0);
+      if (DB.Input.wasPressed('tag')) this.tagSwap(0); if (DB.Input.wasPressed('fuse')) this.fuse(0);
+      for (const sd of [0, 1]) { const Z = T['fz' + sd]; if (Z && this.v.phase === 'fight') { Z.t -= dtReal; if (Z.t <= 0) this.defuse(sd); } }
+      if (this.fuseFx) { this.fuseFx.t += dtReal; if (this.fuseFx.t > 2.2) this.fuseFx = null; }
+      { const oo = this.opp; if (this.fusionOf(1) && oo.hp < oo.stats.maxHp * 0.6 && Math.random() < dtReal * 0.5) this.fuse(1); }   // la CPU también se fusiona
       const o = this.opp, nx = T.o[T.oi + 1], sv = nx && T.save && T.save[nx], nk = sv ? sv.hp / Math.max(1, o.stats.maxHp) : 1;   // la IA solo cambia si quien entra está bastante mejor
       if (nx && o.alive && o.hp < o.stats.maxHp * 0.35 && nk > o.hp / o.stats.maxHp + 0.25 && Math.random() < dtReal * 0.6) this.tagSwap(1); } }
     const v = this.v, p = this.player, o = this.opp, lane = this.lane; v.t += dtReal; this.time += dtReal;
@@ -172,7 +211,7 @@ DB.World = class {
     } else if (v.phase === 'ko') {
       step(); if (v.t > 1.2 && v.winner >= 0) { const wf = v.winner === 0 ? p : o; if (wf.alive && (wf.state === 'idle' || wf.state === 'walk') && wf.form.anims.taunt && wf.animName !== 'taunt') { wf.setState('idle'); wf.play('taunt', true); } } if (v.t > 1.1 && v.winner >= 0) v.text = v.perfect ? '¡PERFECTO!' : (v.winner === 0 ? '¡GANAS LA RONDA!' : 'RONDA PARA EL RIVAL');
       if (v.t > 3.2) { const T = this.teams;
-        if (T) { if (v.winner !== 0) T.pi++; if (v.winner !== 1) T.oi++; if (T.pi >= T.p.length || T.oi >= T.o.length) { this.vWin = T.oi >= T.o.length && T.pi < T.p.length; this.finished = true; v.phase = 'end'; } else { v.round++; this.nextBout(v.winner); } }
+        if (T) { if (v.winner !== 0) T.fz0 = null; if (v.winner !== 1) T.fz1 = null; if (v.winner !== 0) T.pi++; if (v.winner !== 1) T.oi++; if (T.pi >= T.p.length || T.oi >= T.o.length) { this.vWin = T.oi >= T.o.length && T.pi < T.p.length; this.finished = true; v.phase = 'end'; } else { v.round++; this.nextBout(v.winner); } }
         else if (v.wins[0] >= this.need || v.wins[1] >= this.need) { this.vWin = v.wins[0] >= this.need; this.finished = true; v.phase = 'end'; } else { v.round++; this.newRound(); } }
     }
     this.effects.update(dt); this.camera.follow(this.player, dt); this.arena.update(dt); if (this.msg && (this.msg.t -= dt) <= 0) this.msg = null;
@@ -251,9 +290,11 @@ DB.World = class {
       if (go) {
         enc.triggered = true; this.lock = enc; const lockX = Math.max(this.camera.minX, Math.min(this.stage.length - C.VIEW_W, enc.x - 330));
         this.camera.minX = this.camera.maxX = lockX;
-        enc.enemies.forEach((type, i) => {   // cada elemento: 'saibaman' o {type, boss, hpMul, dmgMul}
+        const sid = this.stage.data.id, last = idx === this.stage.pending.length - 1, G = DB.STAGE_GRUNTS && DB.STAGE_GRUNTS[sid];
+        const list = enc.enemies.slice(); if (last && G && G.E && !enc.elite && (this.stageIndex || 0) + idx >= 2) { enc.elite = G.E[(this.stageIndex || 0) % G.E.length]; list.splice(Math.min(2, list.length), 0, enc.elite); }   // ÉLITE en la última oleada
+        list.forEach((type, i) => {   // cada elemento: 'saibaman' o {type, boss, hpMul, dmgMul}
           const right = i % 2 === 0, x = right ? lockX + C.VIEW_W + 50 + (i >> 1) * 70 : lockX - 50 - (i >> 1) * 70;
-          const spec = typeof type === 'string' ? { type } : type;
+          const spec = typeof type === 'string' ? { type: DB.gruntFor ? DB.gruntFor(sid, type, i + idx * 3) : type } : type;   // tropa propia del escenario
           if (spec.type === 'boss') this.spawnBoss(x, enc, spec.hpMul);
           else if (spec.boss) { const b = this.spawnEnemy(spec.type, x, C.FLOOR_TOP + 40, enc, { ai: 'duelist', boss: true, hpMul: spec.hpMul || 2, dmgMul: spec.dmgMul || 0.8 }); this.boss = b; if (spec.form && b.character.forms[spec.form]) b.setForm(spec.form); if (this.entry && this.entry.bossLines && this.entry.bossLines.length && !this.bossTalked) { this.bossTalked = true; this.pendingDialogue = this.entry.bossLines; } this.msg = { text: `¡JEFE: ${b.character.name}!`, t: 2.4 }; this.effects.flash(0.5); DB.Audio.play('bigBang'); }
           else this.spawnEnemy(spec.type, x, C.FLOOR_TOP + 10 + Math.random() * (C.FLOOR_BOTTOM - C.FLOOR_TOP - 20), enc);

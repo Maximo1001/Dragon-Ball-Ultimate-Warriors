@@ -5,10 +5,18 @@ Beat 'em up y juego de lucha de Dragon Ball hecho con **HTML5 Canvas y JavaScrip
 **Jugar online:** https://maximo1001.github.io/Dragon-Ball-Ultimate-Warriors/
 
 ## Modos
-- **Campaña arcade**: 5 escenarios con oleadas y jefes.
+El menú JUGAR separa los dos bloques del juego:
+
+**BEAT 'EM UP**
+- **Campaña arcade**: 5 escenarios con oleadas, tropa propia de cada lugar (soldados de Freezer, Appule, Frost, Kyabe, Caulifla), élites (Metal Cooler blindado, Majin Buu, Kale en furia), jefes por fases y una mejora a elegir entre etapas.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
-- **Combate 1 VS 1 · 3D**: duelo contra la CPU en 8 escenarios (Torneo del Poder, Juegos de Cell, Planeta Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, o aleatorio; perspectiva 3D, vuelo, barrera de energía que daña al estrellarse, choques de rayos, agarres, golpe fuerte, combos con rutas y rango COMBO Z, pasivas). Modos: **Combate real**, **Historia Z** (7 sagas y 36 combates, con la saga ¿Y SI...? de historias alternativas con escenas, solo las transformaciones canónicas de cada momento y sucesos en pleno combate: Goku despierta el SSJ al morir Krillin, Cell absorbe a 18, la Genkidama final, choques de ondas...), **Torneo de Artes Marciales** (cuadro de 8 en el ring del Tenkaichi Budokai) y **Práctica** con muñeco que no muere.
 - **Supervivencia** y **Entrenamiento**.
+
+**LUCHA 1 VS 1 · 3D**
+- **Combate**: contra la CPU (cada guerrero con su estilo de lucha), 1 VS 1 o por equipos; con Goku y Vegeta en el mismo equipo, FUSIÓN (Gogeta o Vegito, tecla F).
+- **Historia Z**: 7 sagas y 36 combates, con la saga ¿Y SI...? de historias alternativas.
+- **Torneo de Artes Marciales**, **Supervivencia Z** (rivales sin fin, récord por personaje), **Desafíos** (12 combates con condición) y **Práctica** (con la lista de combos).
+- Escenarios destructibles (rocas, agujas y columnas que se rompen) y luz dinámica de rayos y auras.
 
 ## Personajes (33 jugables)
 Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Super Saiyan → SSJ Dios → Blue → Ultra Ego), Broly (Super), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer (→ Black Freezer), Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu Fusionado, Nappa, Capitán Ginyu, Ten Shin Han y Super Baby 2. Raditz y Turles son jefes.

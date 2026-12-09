@@ -30,7 +30,7 @@ DB.Arena3D = class {
     this.rocks = Array.from({ length: 64 }, (_, i) => { const a = i * 2.39996, r = 0.35 + DB.Stage.n(i, 4) * 0.55; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, s: 6 + DB.Stage.n(i, 7) * 12 }; });
     this.cracks = Array.from({ length: 30 }, (_, i) => { const a = i * 1.7 + 0.4, r = 0.2 + DB.Stage.n(i, 9) * 0.7; return { x: this.cx + Math.cos(a) * this.rx * r, y: this.cy + Math.sin(a) * this.ry * r, a: DB.Stage.n(i, 3) * 6.28, l: 40 + DB.Stage.n(i, 5) * 70 }; });
     if (this.theme === 'cell') this.cellInit(); else if (this.G.img || this.G.sky) this.genInit();
-    this.resetFrame();
+    this.resetFrame(); this.chunks = []; this.initProps();
   }
   // ---------- Geometría ----------
   /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
@@ -42,7 +42,7 @@ DB.Arena3D = class {
   /** BARRERA DE ENERGÍA en el borde de la plataforma: nadie sale (tampoco volando). Si un luchador sale despedido con fuerza contra ella,
       rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
   constrain(f) {
-    if (f.ringOut) return; const k = this.edgeK(f.x, f.y); if (k <= 1) return;
+    if (f.ringOut) return; this.propHit(f); const k = this.edgeK(f.x, f.y); if (k <= 1) return;
     if (this.G.ro && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && !(this.w.rules && this.w.rules.story) && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
     { const [wx, wy] = this.toW(f.x, f.y); [f.x, f.y] = this.toS(this.cx + (wx - this.cx) / k, this.cy + (wy - this.cy) / k); }
     const sp = Math.abs(f.kbx || 0), v = this.w.v;
@@ -97,7 +97,7 @@ DB.Arena3D = class {
     this.zoom += (zt - this.zoom) * k; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : evF ? mx * 0.45 + evF.x * 0.55 : mx + lead) - this.camX) * (ev ? Math.min(1, dt * 1.6) : k); this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
-    this.updAmbient(dt);
+    this.updAmbient(dt); this.updProps(dt);
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
     for (const f of [p, o]) if (f.wallCd > 0) f.wallCd -= dt;
     for (let i = this.scorch.length - 1; i >= 0; i--) if ((this.scorch[i].t += dt) > 14) this.scorch.splice(i, 1);
@@ -131,8 +131,11 @@ DB.Arena3D = class {
     for (const e of behind) this.drawEnt(ctx, e);
     if (this.theme === 'cell') this.drawPlatformCell(ctx); else if (this.G.img || this.G.sky) { this.drawDebris(ctx, false); this.drawPlatformCell(ctx, this.G); this.drawDebris(ctx, true); } else { this.drawPlatform(ctx); this.drawDebris(ctx, true); }
     if (this.boulders) for (const b of this.boulders) if (this.toS(b.x, b.y)[1] >= cY) this.boulder(ctx, b);
+    this.drawLights(ctx);   // LUZ DINÁMICA sobre el suelo
+    if (this.props) for (const pr of this.props) { const [qx, qy] = this.toS(pr.wx, pr.wy); pr.x = qx; pr.y = qy; pr.fadeA = qy > cY + 250 ? 0.55 : 1; front.push(pr); }
     for (const pl of pls) { pl.part = 'up'; front.push(pl); }   // 2.ª pasada: solo lo que está por ENCIMA del suelo, ordenado con los luchadores (nunca «salta» de detrás a delante)
     front.sort((a, b) => a.y - b.y); for (const e of front) this.drawEnt(ctx, e);
+    this.drawChunks(ctx);
     if (this.clash) this.drawClash(ctx);
     this.drawAmbient(ctx, true, cY);   // y las cercanas a la cámara, por delante de todo (profundidad)
     // efectos (partículas, ondas): se proyectan a la profundidad media del combate
@@ -148,7 +151,7 @@ DB.Arena3D = class {
     }
     if (e.pillar) { const [qx, qy] = this.toS(e.wx, e.wy); e.x = qx; e.y = qy; }   // pilares y postes: viven en el mundo, se pasan a coordenadas de cámara
     const x0 = e instanceof DB.Beam ? e.x0 : e.x, [sx, sy, s] = this.proj(x0, e.y, 0); ctx.save(); ctx.translate(sx, sy + (e.rofall || 0) * s); ctx.scale(s, s); ctx.translate(0, -e.y);
-    if (e.pillar && e.fadeA < 1) ctx.globalAlpha = e.fadeA;
+    if ((e.pillar || e.prop) && e.fadeA < 1) ctx.globalAlpha = e.fadeA;
     if (e.ringOut && this.G.below === 'water') ctx.globalAlpha = Math.max(0.15, 1 - Math.max(0, (e.rofall || 0) - (this.G.TH || 0)) / 110); else if (e.ringOut && this.theme !== 'cell' && this.G.below !== 'ground') ctx.globalAlpha = Math.max(0, 1 - (e.rofall || 0) / 600);
     e.draw(ctx, x0, this.w.effects); ctx.restore();
   }
@@ -369,6 +372,55 @@ DB.Arena3D = class {
     this.debris = []; this.rocks = Array.from({ length: 22 }, (_, i) => { const a = i * 2.39996, r = 0.3 + n(i, 4) * 0.6; return { x: cx + Math.cos(a) * this.rx * r, y: cy + Math.sin(a) * this.ry * r, s: 5 + n(i, 7) * 8 }; });
     this.cracks = this.cracks.slice(0, 16);
   }
+  /** ESCENARIO DESTRUCTIBLE: rocas (y columnas rotas, cristales…) repartidas por la plataforma. Bloquean el paso; si alguien sale despedido
+      contra una, la revienta y se estampa (daño y pose de impacto); los rayos y las bolas de Ki también las destrozan. Quedan escombros. */
+  initProps() {
+    const K = { tp: ['#bdb6c9', '#8f879e', '#e3def0', 'col'], cell: ['#d9d4c4', '#a9a290', '#f1ecdc', 'rock'], namek: ['#7c9c86', '#56705f', '#a9c7b1', 'spire'], kame: ['#b9a888', '#8a7b5e', '#ddd0b3', 'rock'],
+      space: ['#8d8178', '#5e544c', '#b3a79c', 'rock'], hell: ['#7a3e30', '#4f241b', '#b5654c', 'spire'], desert: ['#c39462', '#8f6539', '#e2bb88', 'rock'] }[this.theme];
+    this.props = []; if (!K) return; const n = (i, k) => DB.Stage.n(i + 3, k);
+    for (let i = 0, made = 0; i < 14 && made < 5; i++) { const a = i * 2.39996 + 0.9, r = 0.42 + n(i, 7) * 0.4; if (Math.abs(Math.sin(a)) < 0.42) continue;   // fuera de la línea donde empiezan los luchadores
+      const wx = this.cx + Math.cos(a) * this.rx * r, wy = this.cy + Math.sin(a) * this.ry * r, big = n(i, 9);
+      this.props.push(new DB.ArenaProp(this, wx, wy, 30 + big * 26, (K[3] === 'spire' ? 150 : K[3] === 'col' ? 170 : 70) + big * 60, K, i)); made++; }
+  }
+  /** Revienta un elemento del escenario: trozos que salen volando (3D), polvo, temblor y escombros en el suelo. */
+  smash(pr, dir) {
+    if (!pr.alive) return; pr.alive = false; if (this.w.vsStats) this.w.vsStats.smash = (this.w.vsStats.smash || 0) + 1; const w = this.w, [sx, sy] = this.toS(pr.wx, pr.wy);
+    for (let i = 0; i < 16; i++) { const a = Math.random() * 6.283, sp = 120 + Math.random() * 380; this.chunks.push({ x: pr.wx, y: pr.wy, z: 10 + Math.random() * pr.h * 0.7, vx: Math.cos(a) * sp + (dir || 0) * 160, vy: Math.sin(a) * sp * 0.6, vz: 200 + Math.random() * 420, s: 5 + Math.random() * pr.r * 0.35, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 12, c: pr.K[i % 3], t: 0 }); }
+    for (let i = 0; i < 3; i++) w.effects.dust(sx + (Math.random() - 0.5) * pr.r, sy); w.effects.shockwave(sx, sy - pr.h * 0.4, 90 + pr.r * 2, '230,220,200'); w.cameraShake(8); DB.Audio.play('bigBoom');
+    if (this.chunks.length > 120) this.chunks.splice(0, this.chunks.length - 120);
+  }
+  updProps(dt) {
+    const w = this.w; if (!this.props || !this.props.length) return;
+    for (const c of this.chunks) { c.t += dt; c.vz -= 1500 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.rot += c.vr * dt; if (c.z < 0) { c.z = 0; c.vz *= -0.3; c.vx *= 0.6; c.vy *= 0.6; c.vr *= 0.5; } }
+    this.chunks = this.chunks.filter(c => c.t < 4);
+    for (const pr of this.props) { if (!pr.alive) continue; const [px, py] = this.toS(pr.wx, pr.wy);
+      for (const b of w.beams) if (b.on && !b.ky && Math.abs(b.y - py) < pr.r + 26 && b.z < pr.h + 30 && (px - b.x0) * b.dir > 0 && Math.abs(px - b.x0) < b.len) this.smash(pr, b.dir);   // un rayo la atraviesa
+      for (const q of w.projectiles) if (q.on && Math.hypot(q.x - px, (q.y - py) * 1.4) < pr.r + 22 && (q.z || 0) < pr.h + 20) { this.smash(pr, q.dir); break; } }
+  }
+  /** Choque con los elementos del escenario: bloquean el paso; si sale despedido contra uno, lo revienta y se estampa. */
+  propHit(f) {
+    if (!this.props || f.ringOut) return; const [wx, wy] = this.toW(f.x, f.y);
+    for (const pr of this.props) { if (!pr.alive || f.z > pr.h) continue; const dx = wx - pr.wx, dy = wy - pr.wy, d = Math.hypot(dx, dy), R = pr.r + 26; if (d >= R) continue;
+      const sp = Math.abs(f.kbx || 0) + Math.abs(f.vz || 0) * 0.3, v = this.w.v;
+      if ((f.state === 'hurt' || f.state === 'knockdown') && sp > 300 && v && v.phase === 'fight' && !(f.wallCd > 0)) {
+        const w = this.w, dmg = Math.round(f.stats.maxHp * 0.025); f.hp = Math.max(f.immortal || (w.rules && w.rules.story && f === w.opp && f.overwhelm) ? 1 : 0, f.hp - dmg); f.wallCd = 0.5; f.kbx *= -0.25;
+        if (f.hp <= 0 && f.alive) { f.alive = false; f.setState('dying'); f.play('death', true); }
+        else if (f.state !== 'knockdown') { f.setState('knockdown'); f.kdGround = null; f.vz = Math.max(f.vz || 0, 220); f.z = Math.max(f.z, 2); } f.play(f.form.anims.wallHit ? 'wallHit' : 'down', true); f.wallPose = 0.25;
+        this.smash(pr, Math.sign(f.kbx || 1)); w.hitStop = Math.max(w.hitStop, 0.1); w.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 14, `¡ESTAMPADO! -${dmg}`, '#ffd9a0', 22); continue; }
+      const k = R / Math.max(1, d), tg = (this.seedSide = this.seedSide || 1) * 2.5 / Math.max(1, d); [f.x, f.y] = this.toS(pr.wx + dx * k - dy * tg, pr.wy + dy * k + dx * tg); }   // empuja fuera (y un poco de lado: se rodea en vez de atascarse)
+  }
+  /** Luz dinámica: rayos, bolas de Ki y auras iluminan el suelo bajo ellos (se dibuja sobre la plataforma, debajo de los luchadores). */
+  drawLights(ctx) {
+    const w = this.w, L = []; for (const b of w.beams) if (b.on && !b.ky) { const c = (b.pieces && b.pieces.proc && b.pieces.proc.c) || '150,200,255', n = Math.max(2, Math.round(b.len / 120)); for (let i = 0; i <= n; i++) L.push([b.x0 + b.dir * b.len * i / n, b.y, b.z, 150, c, 0.5]); }
+    for (const q of w.projectiles) if (q.on) L.push([q.x, q.y, q.z || 60, 80, (q.sk && q.sk.color) ? q.sk.color : '180,220,255', 0.45]);
+    for (const f of w.fighters) if (f.alive && !f.ringOut && (f.state === 'charge' || f.sparkT > 0 || f.state === 'transform')) L.push([f.x, f.y, f.z, f.state === 'charge' ? 170 : 130, f.auraColor || '255,230,150', f.state === 'charge' ? 0.5 : 0.35]);
+    if (w.genki && w.genki.on) L.push([w.genki.x, w.genki.y || this.cy, w.genki.z || 200, 320, '170,220,255', 0.6]);
+    if (!L.length) return; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const [x, y, z, r, c, a] of L) { const [sx, sy, s] = this.proj(x, y, 0), R = r * s * (1 + Math.min(1, (z || 0) / 300)), al = a * Math.max(0.15, 1 - (z || 0) / 500); if (R < 2) continue;
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R); g.addColorStop(0, `rgba(${c},${al})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.save(); ctx.translate(sx, sy); ctx.scale(1, 0.34); ctx.beginPath(); ctx.arc(0, 0, R, 0, 6.283); ctx.fill(); ctx.restore(); }
+    ctx.restore();
+  }
+  drawChunks(ctx) { for (const c of this.chunks) { const [x, y, s] = this.projW(c.x, c.y, c.z); const r = c.s * s; if (r < 0.6) continue; ctx.save(); ctx.globalAlpha = Math.min(1, (4 - c.t) * 2); ctx.translate(x, y); ctx.rotate(c.rot); ctx.fillStyle = c.c; ctx.beginPath(); ctx.moveTo(-r, -r * 0.4); ctx.lineTo(-r * 0.2, -r); ctx.lineTo(r, -r * 0.3); ctx.lineTo(r * 0.6, r * 0.7); ctx.lineTo(-r * 0.7, r * 0.6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }
   /** Escenarios con fondo pixel art: adornos alrededor de la plataforma (árboles de Namek, palmeras, rocas, escombros flotantes). */
   genInit() {
     const G = this.G, n = (i, k) => DB.Stage.n(i, k), cx = this.cx, cy = this.cy;
@@ -587,7 +639,7 @@ DB.Arena3D = class {
     return true;
   }
   resolveClash(win) {
-    const c = this.clash, w = this.w, p = w.player, o = w.opp; this.clash = null; w.effects.flash(1); w.cameraShake(9); w.hitStop = 0.12; DB.Audio.play('bigBoom');
+    const c = this.clash, w = this.w, p = w.player, o = w.opp; this.clash = null; if (win === 0 && w.vsStats) w.vsStats.clashWon = (w.vsStats.clashWon || 0) + 1; w.effects.flash(1); w.cameraShake(9); w.hitStop = 0.12; DB.Audio.play('bigBoom');
     w.effects.shockwave(c.x, (p.y + o.y) / 2, 260, '255,240,180');
     if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; f.invuln = 0; f.takeHit({ damage: b.damage * 0.8, dir: -b.dir, knockback: 260, knockdown: true, hard: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
     const [wf, wb, lf, lb] = win === 0 ? [p, c.bp, o, c.bo] : [o, c.bo, p, c.bp];
@@ -657,6 +709,25 @@ DB.Solid = {
   ring(ctx, e, x, y, r, z0, z1, cols, top) { this.side(ctx, e, x, y, r, z0, z1, cols); if (top) this.cap(ctx, e, x, y, r, z1, top); },
 };
 /** Árbol de Namek (tronco fino y copa redonda azulada) o palmera de la Isla Kame, sobre su islote: volumen con DB.Solid y copa sombreada. */
+/** Elemento destructible del escenario (roca, aguja de roca, columna). Se dibuja como un sólido con luz desde arriba a la izquierda;
+    roto, queda un montón de escombros. Vive en coordenadas del mundo (wx, wy). */
+DB.ArenaProp = class {
+  constructor(A, wx, wy, r, h, K, seed) { this.A = A; this.wx = wx; this.wy = wy; this.r = r; this.h = h; this.K = K; this.kind = K[3]; this.alive = true; this.prop = true; this.seed = seed; this.x = 0; this.y = 0; this.fadeA = 1; }
+  draw(ctx, camX) {
+    const x = this.x - (camX || 0), y = this.y, r = this.r, h = this.h, [c, d, l] = this.K, n = k => DB.Stage.n(this.seed, k);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(x + r * 0.15, y, r * 1.25, r * 0.32, 0, 0, 6.283); ctx.fill();
+    if (!this.alive) { for (let i = 0; i < 6; i++) { const a = i * 1.1 + n(i), rr = r * (0.3 + n(i + 3) * 0.6), xx = x + Math.cos(a) * r * 0.8, yy = y + Math.sin(a) * r * 0.22; ctx.fillStyle = i % 2 ? d : c; ctx.beginPath(); ctx.ellipse(xx, yy - rr * 0.25, rr * 0.55, rr * 0.3, a, 0, 6.283); ctx.fill(); } return; }   // escombros
+    ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(20,14,10,0.55)';
+    if (this.kind === 'col') { const cw = r * 0.75; ctx.fillStyle = d; ctx.fillRect(x - cw, y - h, cw * 2, h); ctx.fillStyle = c; ctx.fillRect(x - cw, y - h, cw * 1.2, h); ctx.fillStyle = l; ctx.fillRect(x - cw * 0.7, y - h, cw * 0.35, h);
+      ctx.fillStyle = d; ctx.beginPath(); ctx.moveTo(x - cw, y - h); for (let i = 0; i <= 5; i++) ctx.lineTo(x - cw + i * cw * 0.4, y - h - (i % 2 ? 18 : 4) - n(i) * 14); ctx.lineTo(x + cw, y - h); ctx.closePath(); ctx.fill();   // columna rota (Torneo del Poder)
+      ctx.fillStyle = '#e8c85a'; ctx.fillRect(x - cw - 3, y - h * 0.3, cw * 2 + 6, 7); ctx.strokeRect(x - cw, y - h, cw * 2, h); return; }
+    ctx.beginPath(); if (this.kind === 'spire') { ctx.moveTo(x - r, y); ctx.lineTo(x - r * 0.7, y - h * 0.45); ctx.lineTo(x - r * 0.35, y - h); ctx.lineTo(x + r * 0.25, y - h * 0.92); ctx.lineTo(x + r * 0.6, y - h * 0.5); ctx.lineTo(x + r, y); }
+    else { ctx.moveTo(x - r, y); ctx.lineTo(x - r * 0.95, y - h * 0.55); ctx.lineTo(x - r * 0.45, y - h); ctx.lineTo(x + r * 0.35, y - h * 0.95); ctx.lineTo(x + r * 0.9, y - h * 0.5); ctx.lineTo(x + r, y); }
+    ctx.closePath(); ctx.fillStyle = c; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = d; ctx.beginPath(); ctx.moveTo(x + r * 0.05, y); ctx.lineTo(x + r * 0.1, y - h * 0.8); ctx.lineTo(x + (this.kind === 'spire' ? 0.25 : 0.35) * r, y - h * 0.93); ctx.lineTo(x + r * 0.9, y - h * 0.5); ctx.lineTo(x + r, y); ctx.closePath(); ctx.fill();   // cara en sombra
+    ctx.fillStyle = l; ctx.beginPath(); ctx.moveTo(x - r * 0.9, y - h * 0.55); ctx.lineTo(x - r * 0.45, y - h * 0.98); ctx.lineTo(x - r * 0.1, y - h * 0.9); ctx.lineTo(x - r * 0.55, y - h * 0.5); ctx.closePath(); ctx.fill();   // luz
+  }
+};
 DB.StageTree = class {
   constructor(x, y, kind, i, G) { this.x = this.wx = x; this.y = this.wy = y; this.kind = kind; this.i = i; this.G = G; this.pillar = true; this.h = kind === 'palm' ? 230 + DB.Stage.n(i, 31) * 90 : 200 + DB.Stage.n(i, 33) * 160; }
   draw(ctx, camX) {

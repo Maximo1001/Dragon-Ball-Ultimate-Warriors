@@ -14,8 +14,8 @@ DB.Scenes = DB.Scenes || {};
   DB.VsModes = {
     /** Lanza un combate de la serie con sus reglas. */
     fight(g, c, extra) {
-      g.mode = g.series.kind === 'tour' ? 'tour' : 'vstory'; g.oppId = c.o; g.teams = null;
-      g.vsRules = Object.assign({ stage: c.stage, pForm: c.pForm, oForm: c.oForm, oHp: c.oHp, oDmg: c.oDmg, rounds: g.series && g.series.kind === 'story' ? 1 : c.rounds, survive: c.survive, goal: c.goal, qP: c.qP, qO: c.qO, noQuotes: c.noQuotes, pForms: c.pForms, oForms: c.oForms, story: g.series.kind === 'story', events: c.events && c.events.map(e => Object.assign({}, e)) }, extra || {});
+      g.mode = g.series.kind === 'tour' ? 'tour' : 'vstory'; g.oppId = c.o; g.teams = null;   // (supervivencia y desafíos usan el mismo carril que la historia)
+      g.vsRules = Object.assign({ stage: c.stage, pForm: c.pForm, oForm: c.oForm, oHp: c.oHp, oDmg: c.oDmg, rounds: g.series && g.series.kind !== 'tour' ? 1 : c.rounds, pHp: c.pHp, survive: c.survive, goal: c.goal, qP: c.qP, qO: c.qO, noQuotes: c.noQuotes, pForms: c.pForms, oForms: c.oForms, story: g.series.kind === 'story', events: c.events && c.events.map(e => Object.assign({}, e)) }, extra || {});
       g.startGame(c.p, g.series.loadout || {});
     },
     // ---------------- HISTORIA
@@ -38,9 +38,20 @@ DB.Scenes = DB.Scenes || {};
     power(id) { const c = DB.Characters[id], st = c.forms[c.defaultForm].stats || c.stats || {}; const forms = Object.keys(c.forms).length; return (st.maxHp || 200) * (st.strength || 1) * (1 + forms * 0.06); },
     tourFight(g) { const S = g.series, r = S.round, m = this.pairs(S, r).find(p => p.includes(S.ent[0])), o = m[0] === S.ent[0] ? m[1] : m[0];
       this.fight(g, { p: S.ent[0], o, stage: 'budokai', rounds: r === 2 ? 2 : 1, oHp: [1.0, 1.18, 1.4][r], oDmg: [1, 1.05, 1.12][r], goal: ['CUARTOS DE FINAL', 'SEMIFINAL', 'GRAN FINAL'][r] }); },
+    // ---------------- SUPERVIVENCIA Z: combates seguidos contra rivales al azar, cada vez más duros; la vida se arrastra (con un poco de cura)
+    survStart(g, id, loadout) { g.series = { kind: 'surv', loadout, n: 0, hp: 1, p: id, next: null }; g.charId = id; this.survNext(g.series); g.go('surv'); },
+    survNext(S) { const pool = DB.PLAYABLE.filter(k => k !== S.p && !/saibaman/.test(k)), st = ['tp', 'cell', 'namek', 'kame', 'time', 'space', 'hell', 'desert'];
+      S.next = { o: pool[Math.floor(Math.random() * pool.length)], stage: st[Math.floor(Math.random() * st.length)] }; },
+    survFight(g) { const S = g.series, n = S.n; this.fight(g, { p: S.p, o: S.next.o, stage: S.next.stage, oHp: 0.85 + n * 0.09, oDmg: 0.85 + n * 0.05, pHp: S.hp, goal: `SUPERVIVENCIA · COMBATE ${n + 1}` }); },
+    // ---------------- DESAFÍOS
+    chalPlay(g, c) { g.series = { kind: 'chal', c }; g.charId = c.p; this.fight(g, Object.assign({ goal: c.title }, c)); },
     /** Al acabar un combate de la serie. */
     after(g, win) {
       const S = g.series; if (!S) { g.go('menu'); return; }
+      if (S.kind === 'surv') { const w = g.world; if (win) { S.n++; S.hp = Math.min(1, (w && w.player ? w.player.hp / w.player.stats.maxHp : 0.5) + 0.3); this.survNext(S); }
+        else { S.over = true; DB.Settings.surv = DB.Settings.surv || {}; if (S.n > (DB.Settings.surv[S.p] || 0)) { DB.Settings.surv[S.p] = S.n; S.record = true; } DB.Settings.save(); }
+        g.go('surv'); return; }
+      if (S.kind === 'chal') { const back = () => { g.series = null; g.vsRules = null; g.go('chal'); }; back(); return; }
       if (S.kind === 'story') {
         const ch = S.ch; if (win) { DB.Settings.story = DB.Settings.story || {}; const rk = g.lastRank || 'C', prev = DB.Settings.story[ch.id]; if (!prev || 'SABCD'.indexOf(rk) < 'SABCD'.indexOf(prev)) DB.Settings.story[ch.id] = rk; DB.Settings.save(); }
         const back = () => { g.series = null; g.vsRules = null; g.go('vstory'); };
@@ -138,6 +149,48 @@ DB.Scenes = DB.Scenes || {};
       if (S.out) { ctx.fillStyle = 'rgba(10,8,10,0.55)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); U.sfx(ctx, 'ELIMINADO', W / 2, 280, 70, ['#ffd0c8', '#e8261c'], 'center'); U.plain(ctx, `Has caído en ${['cuartos de final', 'la semifinal', 'la gran final'][S.round]}. ¡Entrena y vuelve!`, W / 2, 320, 16, '#ffffff', 'center', true); U.plain(ctx, 'ENTER volver', W / 2, H - 14, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
       U.button(ctx, W / 2 - 150, 470, 300, 50, `¡COMBATIR! · ${['CUARTOS', 'SEMIFINAL', 'GRAN FINAL'][S.round]}`, true, null, t);
       U.plain(ctx, 'ENTER combatir  ·  ESC abandonar el torneo', W / 2, H - 8, 12, 'rgba(255,255,255,0.75)', 'center', true);
+    }
+  };
+  // ======================================================================== SUPERVIVENCIA Z: pantalla entre combates
+  DB.Scenes.surv = {
+    enter(g) { this.t0 = g.t; },
+    update(g) { const S = g.series, I = DB.Input, m = I.mouse; if (!S) { g.go('vsmode'); return; } if (g.t - this.t0 < 0.4) return;
+      if (S.over) { if (I.wasPressed('confirm') || I.wasPressed('back') || m.clicked) { g.series = null; g.vsRules = null; g.go('vsmode'); } return; }
+      if (I.wasPressed('confirm') || (m.clicked && m.x > W / 2)) { DB.Audio.play('transformBoom'); DB.VsModes.survFight(g); return; }
+      if (I.wasPressed('back') || (m.clicked && m.x <= W / 2)) { S.over = true; DB.Settings.surv = DB.Settings.surv || {}; if (S.n > (DB.Settings.surv[S.p] || 0)) { DB.Settings.surv[S.p] = S.n; S.record = true; } DB.Settings.save(); } },
+    draw(g, ctx) {
+      const S = g.series; if (!S) return; const t = g.t; U.background(ctx, t, 'poder_bg'); U.text(ctx, 'SUPERVIVENCIA Z', W / 2, 70, 44, GOLD, 'center');
+      const best = (DB.Settings.surv && DB.Settings.surv[S.p]) || 0, me = DB.Characters[S.p];
+      portrait(ctx, S.p, null, 250, 430, 260, 1); U.text(ctx, me.name, 250, 470, 26, '#fff', 'center');
+      U.panel(ctx, 380, 110, 200, 150); U.text(ctx, String(S.n), W / 2, 200, 72, GOLD, 'center'); U.plain(ctx, 'COMBATES GANADOS', W / 2, 232, 13, '#ffe08a', 'center', true); U.plain(ctx, `RÉCORD: ${best}`, W / 2, 252, 12, '#fff', 'center', true);
+      if (S.over) { U.text(ctx, S.record ? '¡NUEVO RÉCORD!' : 'FIN DE LA SUPERVIVENCIA', W / 2, 330, 36, S.record ? GOLD : ['#ffd0c0', '#ff6a4a'], 'center'); U.plain(ctx, 'ENTER / toque: volver', W / 2, 370, 14, '#fff', 'center', true); return; }
+      const nx = DB.Characters[S.next.o]; portrait(ctx, S.next.o, null, 710, 430, 260, -1); U.text(ctx, nx.name, 710, 470, 26, '#ff8a8a', 'center');
+      U.plain(ctx, `SIGUIENTE RIVAL · ${(DB.ARENAS[S.next.stage] || {}).name || ''}`, 710, 495, 12, '#ffc46a', 'center', true);
+      U.plain(ctx, `VIDA: ${Math.round(S.hp * 100)} %`, 250, 495, 13, S.hp > 0.5 ? '#9fffa0' : '#ffb0a0', 'center', true);
+      U.text(ctx, 'VS', W / 2, 360, 60, ['#ffffff', '#ff8a1e'], 'center');
+      U.plain(ctx, 'ENTER: luchar · ESC: retirarse (guarda el récord)', W / 2, H - 14, 13, '#fff', 'center', true);
+    }
+  };
+  // ======================================================================== DESAFÍOS: lista
+  DB.Scenes.chal = {
+    enter(g) { this.sel = this.sel || 0; this.cs = this.cs || 0; },
+    rows: 8,
+    rect(i) { return { x: 26, y: 104 + i * 46, w: 430, h: 40 }; },
+    update(g) { const L = DB.VS_CHALLENGES, I = DB.Input, n = L.length, m = I.mouse, mv = d => { this.sel = (this.sel + d + n) % n; DB.Audio.play('block'); };
+      if (I.wasPressed('up')) mv(-1); if (I.wasPressed('down')) mv(1); if (this.sel < this.cs) this.cs = this.sel; if (this.sel >= this.cs + this.rows) this.cs = this.sel - this.rows + 1;
+      if (m.clicked) for (let k = 0; k < this.rows; k++) { const i = this.cs + k; if (i < n && inRect(m, this.rect(k))) { if (this.sel === i) { DB.VsModes.chalPlay(g, L[i]); return; } this.sel = i; DB.Audio.play('block'); } }
+      if (m.clicked && m.y > 470 && m.x > 480) { DB.VsModes.chalPlay(g, L[this.sel]); return; }
+      if (m.wheel) { this.cs = Math.max(0, Math.min(n - this.rows, this.cs + Math.sign(m.wheel))); }
+      if (I.wasPressed('confirm')) { DB.Audio.play('transformBoom'); DB.VsModes.chalPlay(g, L[this.sel]); return; } if (I.wasPressed('back')) g.go('vsmode'); },
+    draw(g, ctx) {
+      const t = g.t, L = DB.VS_CHALLENGES, done = DB.Settings.chal || {}, nd = L.filter(c => done[c.id]).length; U.background(ctx, t, 'torneo_bg'); U.text(ctx, 'DESAFÍOS', W / 2, 66, 44, GOLD, 'center'); U.plain(ctx, `${nd} / ${L.length} SUPERADOS`, W / 2, 88, 13, '#ffe08a', 'center', true);
+      for (let k = 0; k < this.rows; k++) { const i = this.cs + k; if (i >= L.length) break; const c = L[i], r = this.rect(k), on = i === this.sel;
+        U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.95 : 0.7); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+        U.plain(ctx, `${i + 1}. ${c.title}`, r.x + 14, r.y + 26, 15, on ? '#fff' : '#d8dbe4', 'left', true); U.plain(ctx, done[c.id] ? '★' : '·', r.x + r.w - 18, r.y + 27, 20, done[c.id] ? '#ffd23c' : '#777', 'center', true); }
+      const c = L[this.sel]; portrait(ctx, c.p, c.pForms && c.pForms[0], 590, 360, 200, 1); portrait(ctx, c.o, null, 830, 360, 200, -1); U.text(ctx, 'VS', 710, 300, 40, ['#ffffff', '#ff8a1e'], 'center');
+      U.plain(ctx, `${DB.Characters[c.p].name}  contra  ${DB.Characters[c.o].name}`, 710, 392, 14, '#ffc46a', 'center', true);
+      U.panel(ctx, 480, 404, 454, 92); DB.Scenes.menu.wrap(ctx, c.desc, 498, 430, 420, 15);
+      U.plain(ctx, '↑↓ elegir · ENTER luchar · ESC volver', W / 2, H - 12, 13, '#fff', 'center', true);
     }
   };
 })();

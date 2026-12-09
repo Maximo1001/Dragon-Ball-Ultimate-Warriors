@@ -25,9 +25,9 @@ DB.Fighter = class {
   /** Pasiva de la forma actual (DB.Passives). */
   get pas() { const P = DB.Passives && DB.Passives[this.character.id]; if (!P) return {}; return P[this.formId] || P.base || P[Object.keys(P)[0]] || {}; }
   recalc() {
-    const f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1);
-    this.stats = { maxHp: Math.round(b.maxHp * (m.maxHp || 1) * lv * (this.hpMul || 1)), maxKi: b.maxKi, speed: b.speed * (m.speed || 1) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1),
-      defense: b.defense * (m.defense || 1) * (bf.defense || 1), kiRegen: b.kiRegen * (m.kiRegen || 1), hurtW: b.hurtW, hurtH: b.hurtH };
+    const f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
+    this.stats = { maxHp: Math.round(b.maxHp * (m.maxHp || 1) * lv * (this.hpMul || 1) * (1 + 0.15 * (up.hp || 0))), maxKi: b.maxKi + 15 * (up.ki || 0), speed: b.speed * (m.speed || 1) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1) * (1 + 0.12 * (up.str || 0)),
+      defense: b.defense * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW, hurtH: b.hurtH };
     if (this.hp != null) this.hp = Math.max(1, Math.round(this.stats.maxHp * ratio));
   }
   applyBuff(b) { this.buff = { t: b.duration, mods: b.mods, color: b.color, hpDrain: b.hpDrain || 0 }; this.recalc(); }
@@ -488,7 +488,9 @@ DB.Fighter = class {
     }
     if (src && src.pas && src.pas.execute && this.hp / this.stats.maxHp < src.pas.execute.hp) h = Object.assign({}, h, { damage: h.damage * src.pas.execute.mul });   // pasiva del atacante: remate
     if (PS.defMul) h = Object.assign({}, h, { damage: h.damage * PS.defMul });
-    if (this.overwhelm) h = Object.assign({}, h, { damage: h.damage * 0.3 });   // HISTORIA (aguantar): el rival es muy superior
+    if (this.overwhelm) h = Object.assign({}, h, { damage: h.damage * 0.3 });
+    if (this.character.armorHits && !(this.world0 && this.world0.arena)) { if (this.armor == null) this.armor = this.character.armorHits; if (this.armor > 0 && h.damage > 0) { this.armor--; this.armorT = 6; h = Object.assign({}, h, { damage: h.damage * 0.2, knockdown: false, knockback: (h.knockback || 0) * 0.3 });   // METAL COOLER: blindaje (los primeros golpes apenas le hacen daño)
+        if (this.world0) this.world0.effects.popup(this.x, this.y - this.stats.hurtH - 20, this.armor > 0 ? 'BLINDADO' : '¡BLINDAJE ROTO!', this.armor > 0 ? '#bcd4ff' : '#ffd23c', 16); } }   // HISTORIA (aguantar): el rival es muy superior
     if (PS.rage) this.rageK = Math.min(0.3, (this.rageK || 0) + 0.015);
     if (this.world0 && this.world0.arena && ((this.state === 'attack' && !this.attackHitDone) || (this.state === 'cast' && this.castIdx < 1) || this.state === 'runAttack')) {   // GOLPE DE CONTRA: cazar al rival mientras inicia un ataque
       h = Object.assign({}, h, { damage: h.damage * 1.2, stun: (h.stun || 0.3) * 1.5 }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡CONTRA!', '#ff6a4a', 20); }
