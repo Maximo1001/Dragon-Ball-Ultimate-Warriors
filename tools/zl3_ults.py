@@ -40,7 +40,7 @@ fxD, fxP = load_pkg('fx'); safe = lambda k: re.sub(r'[^A-Za-z0-9]+', '_', k).str
 M.pop('zfxa', None); ANIM.pop('zfxa', None)
 add_anims('zfxa', fxD, fxP, {safe(k): (k, 'loop' if fxD['a'][k].get('l') else 'once') for k in fxD['a']}, SC=3.1)
 fxeD, fxeP = load_pkg('fxe'); M.pop('zfxb', None); ANIM.pop('zfxb', None)
-want = [k for k in fxeD['a'] if k.split(':')[0] in ('gogetablue_ultimateataque_effects', 'gogetablue_effects_sprite', 'gogetablue_special2_effect2_sprite', 'explosao_sprite', 'impactoderochas_sprite')]
+want = [k for k in fxeD['a'] if k.split(':')[0] in ('gogetablue_ultimateataque_effects', 'gogetablue_effects_sprite', 'gogetablue_special2_effect2_sprite', 'explosao_sprite', 'impactoderochas_sprite', 'makankosappo_sprite')]
 add_anims('zfxb', fxeD, fxeP, {safe(k): (k, 'once') for k in want}, SC=3.1)
 
 # ---------------- definitivos y especiales ----------------
@@ -54,66 +54,79 @@ FORMS = [('goku', 'base', 'goku_z', 'goku', 'rep'), ('goku', 'ssj1', 'goku_ssj_z
   ('trunks', 'base', 'trunks', 'miraitrunks', 'rep'), ('gohan2', 'base', 'gohan_ssj2', 'gohanssj2', 'rep'), ('gohanf', 'base', 'gohan_mirai', 'miraigohan', 'alt'), ('gogeta4', 'base', 'gogeta_ssj4', 'gogetassj4', 'rep'),
   ('janemba', 'base', 'janemba', 'janemba', 'rep'), ('zamasu', 'base', 'zamasu', 'zamasu', 'rep'), ('nappa', 'base', 'nappa', 'nappa', 'rep'), ('ginyu', 'base', 'ginyu', 'ginyu', 'rep'),
   ('tien', 'base', 'tien', 'tien', None), ('baby', 'base', 'baby', 'baby', 'alt'), ('brolys', 'base', 'brolys', 'brolydbs', None)]
-RENAME = {'ADEUS TIEN': 'ADIÓS, TIEN', 'TRI BEAM 4 TIEN': 'KIKOHO DE LOS CUATRO TIEN', 'LIGHT GRANADE': 'LIGHT GRENADE'}
+SKIP_ULT = {'ginyu', 'baby'}
+SKIP_SP = {'MOTIONLESS KAMEHAMEHA', 'FULL POWER ENERGY WAVE'}   # su onda sale en otra dirección (no hacia el rival)
+ANG_FIX = {'miraigohan': 86}   # definitivos que no se generan (se quedan los nuestros)
+NO_CUT = {'goku.ssj1', 'vegeta.ssj', 'baby.base'}   # su cinemática del original no encaja (otra forma) o está vacía
+RENAME = {'TRI BEAM 1 TIEN': 'KIKOHO', 'ADEUS TIEN': 'ADIÓS, TIEN', 'TRI BEAM 4 TIEN': 'KIKOHO DE LOS CUATRO TIEN', 'LIGHT GRANADE': 'LIGHT GRENADE'}
 NAMES = {'raditz': 'TORMENTA DEL DOMINGO', 'miraigohan': 'ÚLTIMA ESPERANZA', 'brolyz': 'METEORO GIGANTE', 'moro': 'DEVORADOR DE PLANETAS', 'gokuui': 'ULTRA INSTINTO'}
-KIND = {'rush': 'rush', 'warp': 'warp', 'beam': 'beam', 'proj': 'proj', 'area': 'area', 'shot': 'proj'}
-def spec_of(t, D, key, flash, ult):
-    """t = entrada de ZMOVE_T (U o una de S). Devuelve (spec cine, animaciones a importar)."""
-    P = [p for p in t['P'] if p[0] in D['a']]
-    if not P or t.get('k') not in KIND: return None, None
-    k = KIND[t['k']]; R = t.get('R') or 60; ri, rt = (t.get('rel') or [0, 0])[:2]; ri = min(ri, len(P) - 1)
-    if k == 'beam' and R < 110: k = 'rush'
-    anims = {}; steps = []
-    for j, (nm, d, fl) in enumerate(P):
-        a = D['a'][nm]; nat = sum((f[7] if len(f) > 7 and f[7] else 1) for f in a['f']) / (a['fps'] or 12)
-        anims[f'{key}{j}'] = (nm, 'loop' if d > nat * 1.15 and len(a['f']) > 1 else ('hold' if fl else 'once'))
-        st = {'a': f'{key}{j}', 'd': round(max(0.06, min(d, 2.2)), 3)}   # sin partes eternas (la espada de Trunks duraba 6 s)
-        if j == 0 and ri > 0: st['aura'] = True
-        if j == ri: st['check'] = True; st['chk'] = round(min(d, rt), 3)
-        steps.append(st)
-    after = list(range(ri + 1, len(P))); share = 0.56 if ult else 0.5
-    tot = sum(min(2.2, P[j][1]) for j in after[:-1]) or 1
-    for j in after[:-1]:
-        dj = min(2.2, P[j][1]); steps[j]['hits'] = max(1, min(8, round(dj * 4))); steps[j]['dmg'] = round(share * dj / tot, 3)
-    last = steps[after[-1]] if after else steps[ri]
-    if not after or len(after) == 1: last['hits'] = 0
-    last['final'] = round(min(0.95, (rt / max(0.06, P[ri][1]) + 0.15) if not after else 0.25), 3); last['fdmg'] = 0.4 if after[:-1] else 0.96; last['launch'] = 760 if ult else 520
-    for st in steps[ri:]:
-        if k in ('rush', 'warp'): st['at'] = 70
-        if k in ('beam', 'proj', 'area'): st['beam'] = True
-    if k in ('beam', 'proj', 'area') or ult: last['boom'] = True
-    reach = {'rush': 230, 'warp': 700, 'beam': max(280, min(720, R * 0.85)), 'area': max(240, R * 2.2), 'proj': 900}[k]
-    cine = {'kind': k, 'reach': round(reach), 'steps': steps}
-    fx = t.get('fx') or {}
-    if fx.get('p'): cine['p'] = safe(fx['p']); cine['ps'] = 0.6; cine['orb'] = 1
-    if fx.get('x'): cine['x'] = safe(fx['x']); cine['xs'] = 0.6
-    miss = [n for n in D['a'] if 'Errou' in n and n.startswith(P[ri][0].split('_Pt')[0])]
-    if miss: anims[f'{key}m'] = (miss[0], 'once'); cine['miss'] = f'{key}m'
-    return cine, anims
+BULLET = {'kiblast_jogador_sprite': 1100, 'godslicerdance_spikes': 1300, 'gogetablue_godpunisher_kiblast_sprite': 1300, 'janemba_objetos': 1100, 'jiren_efeitos_sprite': 1500,
+  'kidbuu_e_cell_effects': 1500, 'kiensan_sprite': 1500, 'superbaby2_objetos': 1500, 'trunksobjetos_sprite': 1100, 'piccolo_e_android18_effect_sprite': 400, 'vegetaego_effects': 1500,
+  'bills_effects': 200, 'freeza_efeitos_sprite': 1400, 'gogetablue_effects_sprite': 1800, 'lightinggranade_sprite': 1500, 'moro73_lavaball_sprite': 700, 'kefla_giganticchaser_effect_sprite': 900}
+U = 55.4   # 1 unidad del 1 VS 1 de javier132006 (0,056 por píxel de hoja) = 55,4 de las nuestras (3,1 por píxel de hoja)
+def z_of(t, D, key, ult):
+    """t = entrada de ZMOVE_T (U o una de S). Devuelve (z, animaciones a importar) con la lógica del definitivo de Z Legends 3 (Cine.zUpdate)."""
+    k = t.get('k'); fx = t.get('fx') or {}; R = t.get('R') or 40
+    if k == 'shot' or k == 'buff' or k not in ('rush', 'warp', 'beam', 'proj', 'area'): return None, None
+    lp = t.get('lp'); lp = -1 if lp is None else lp
+    if not ult and ((k == 'rush' and lp < 0 and not fx.get('d')) or (k == 'beam' and R < 60)): k = 'strike'   # especiales cuerpo a cuerpo: golpe en el sitio, sin deslizarse
+    if k == 'rush' and lp < 0 and not fx.get('d'): return None, None
+    anims = {}
+    def parts(L, pre):
+        out = []
+        for j, (nm, d, fl) in enumerate(L):
+            if nm not in D['a']: return None
+            a = D['a'][nm]; nat = sum((f[7] if len(f) > 7 and f[7] else 1) for f in a['f']) / (a['fps'] or 12)
+            anims[f'{pre}{j}'] = (nm, 'loop' if (fl or d > nat * 1.15) and len(a['f']) > 1 else 'hold')
+            out.append([f'{pre}{j}', round(min(max(d, 0.05), 3.5), 3), 1 if fl else 0])
+        return out
+    P = parts(t['P'], key); H = parts(t.get('H') or [], key + 'h'); E = parts(t.get('E') or [], key + 'e')
+    if not P or H is None or E is None: return None, None
+    z = {'k': k, 'rel': [min(t['rel'][0], len(P) - 1), t['rel'][1]] if t.get('rel') else [0, 0], 'lp': lp, 'P': P, 'H': H, 'E': E, 'fx': {}}
+    for q in ('d', 'f', 'ang', 'miss'):
+        if fx.get(q) is not None: z['fx'][q] = fx[q]
+    if ult and CID in ANG_FIX: z['fx']['ang'] = ANG_FIX[CID]   # su rayo final sale hacia arriba: lo lanza a lo alto
+    z['reach'] = round((fx['reach'] if fx.get('reach') else (9 if k == 'area' else max(4, R * 0.056 + 1.4))) * U) if k != 'strike' else round(max(170, R * 3.1 + 110))
+    if fx.get('reach'): z['bfx'] = 'makankosappo_sprite_Super_Pt2'
+    if k == 'proj':
+        p = fx.get('p', ''); z['oy'] = 403 if p.startswith('vegetaego:') else 277 if fx.get('orb') else 122
+        if p: z['p'] = safe(p); z['ps'] = 0.6 if 'esferadekigigante:Goku' in p else 0.7 if 'esferadekigigante' in p else 1.15 if p.startswith('vegetaego:') else 0.55 if p.startswith('bills:') else 0.8
+        if fx.get('orb'): z['orb'] = 1
+        pre = p.split(':')[0]; bk = next((b for b in BULLET if pre and b.startswith(pre)), None); z['pv'] = round(BULLET[bk] * 0.056 / 3.85 * U if bk else 16 * U)
+        if fx.get('x'): z['x'] = safe(fx['x']); z['xs'] = 0.95
+    return z, anims
 
+out_sk = {}; assign = []; cut_new = {}
 out_sk = {}; assign = []; cut_new = {}
 for ch, form, set_name, cid, mode in FORMS:
     if cid not in T or set_name not in M: print('sin datos', ch, form, cid); continue
-    D, pages = load_pkg(cid); t = T[cid]; aura = None
+    D, pages = load_pkg(cid); t = T[cid]; CID = cid
     specs = []
     if mode and t.get('U') and t['U'].get('P'): specs.append(('zu', t['U'], True))
-    used = set(); n = 0
+    used = set()
     for sp in (t.get('S') or []):
-        if not sp or KIND.get(sp.get('k')) is None or sp.get('d', 9) > 4.2 or sp['n'] in used or n >= 2: continue
-        specs.append(('zs' + 'ab'[n], sp, False)); used.add(sp['n']); n += 1
+        if not sp or sp.get('k') not in ('rush', 'beam', 'warp', 'proj', 'area') or sp.get('d', 9) > 3.6 or sp['n'] in used: continue
+        specs.append((None, sp, False)); used.add(sp['n'])
     allan = {}
+    nsp = 0
     for key, tt, ult in specs:
-        cine, an = spec_of(tt, D, key, None, ult)
-        if not cine: continue
+        if ult and cid in SKIP_ULT: continue
+        if not ult:
+            if nsp >= 2: continue
+            key = 'zs' + 'ab'[nsp]
+        z, an = z_of(tt, D, key, ult)
+        if not z: continue
+        if not ult and (z['k'] not in ('beam', 'proj', 'area') or z['reach'] < 400 or sum(q[1] for q in z['P']) > 3.6 or 'LARIAT' in tt['n'] or tt['n'] in SKIP_SP): continue   # especiales: solo ondas de energía (sin lógica de desplazamiento que no tenemos)
+        if not ult: nsp += 1
         allan.update(an); sid = f'z_{ch}_{form}_{key}'
-        name = (NAMES.get(cid) if ult and tt['n'] in ('ULTIMATE',) else None) or RENAME.get(tt['n'], tt['n'])
-        out_sk[sid] = {'type': 'cine', 'name': name, 'cost': 80 if ult else 38, 'damage': 150 if ult else 62, 'abs': True, 'requireAnim': cine['steps'][0]['a'], 'invuln': 8 if ult else 4,
-                       'desc': ('Definitivo' if ult else 'Especial') + ' con la animación original de Z Legends 3.', 'cine': cine}
+        name = (NAMES.get(cid) if ult and tt['n'] in ('ULTIMATE',) else None) or ('MAKANKOSAPPO BESTIAL' if cid == 'gohanbeast' and tt['n'] == 'ATAQUE ESPECIAL' else None) or RENAME.get(tt['n'], tt['n'])
+        out_sk[sid] = {'type': 'cine', 'name': name, 'cost': 80 if ult else 38, 'damage': 150 if ult else 60, 'ult': ult, 'invuln': 1, 'requireAnim': z['P'][0][0],
+                       'desc': ('Definitivo' if ult else 'Especial') + ' de Z Legends 3 con su animación original.', 'z': z}
         assign.append([ch, form, 'ult' if ult else 'sp', sid, mode or ''])
     add_anims(set_name, D, pages, allan)
     # primer plano que faltaba
     C = (t.get('C') or {}).get('U')
-    if C and mode and os.path.exists(os.path.join(SRC, f'c_{cid}.webp')):
+    if C and mode and f'{ch}.{form}' not in NO_CUT and os.path.exists(os.path.join(SRC, f'c_{cid}.webp')):
         cut_new[f'{ch}.{form}'] = (cid, C)
     print(ch, form, cid, [k for k, _, _ in specs], len(allan), 'anims')
 pm.save(M)
