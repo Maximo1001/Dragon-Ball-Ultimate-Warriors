@@ -22,7 +22,7 @@ DB.Arena3D = class {
   constructor(world) {
     this.w = world; this.cx = 700; this.cy = 450;
     this.theme = DB.ARENAS[world.stageKey] && !DB.ARENAS[world.stageKey].random ? world.stageKey : 'tp'; this.G = DB.ARENAS[this.theme]; this.rx = this.ry = this.G.R; this.N = this.G.N || 0;   // circular o cuadrado (N = 1)
-    this.camX = this.cx; this.camY = this.cy; this.zoom = 1.1; this.DIST = 700; this.CAMH = 250; this.FEET = 432; this.clash = null; this.t = 0; this.craters = []; this.scorch = []; this.ripples = []; this.lifts = [];
+    this.camX = this.cx; this.camY = this.cy; this.zoom = 0.7; this.DIST = 1000; this.CAMH = 340; this.FEET = 420; this.clash = null; this.t = 0; this.craters = []; this.scorch = []; this.ripples = []; this.lifts = [];
     this.resetFrame(); this.gl = DB.ArenaGL.get(this);   // escenario 3D (null si el navegador no tiene WebGL: entonces se dibuja uno 2D sencillo)
   }
   // ---------- Geometría ----------
@@ -77,16 +77,18 @@ DB.Arena3D = class {
     const w = this.w, p = w.player, o = w.opp; this.t += dt; this.dtLast = dt; if (!p || !o) return; this.orbit(dt);
     const live = [p, o].filter(f => !f.ringOut), mx = live.length ? live.reduce((s, f) => s + f.x, 0) / live.length : this.cx, my = live.length ? live.reduce((s, f) => s + f.y, 0) / live.length : this.cy;
     const ady = Math.abs(p.y - o.y), dx = Math.abs(p.x - o.x) + ady * 1.7 + Math.abs(p.z - o.z) * 1.3, W = DB.Config.VIEW_W;
-    let zt = Math.max(0.44, Math.min(1.1, (W * 0.5) / Math.max(150, dx + 170)));   // se aleja mucho más cuando se separan: se ve la arena entera
-    const Dt = Math.max(720, Math.min(1700, 720 + dx * 0.75));   // DOLLY: la cámara retrocede de verdad (no solo amplía): menos deformación de perspectiva y más escenario a la vista
+    // ENCUADRE: plano general por defecto (se ve el escenario alrededor) y se abre mucho más cuando se separan, en horizontal y en altura (vuelo)
+    const adz = Math.abs(p.z - o.z); let zt = Math.max(0.36, Math.min(0.78, (W * 0.42) / (dx + 260), 330 / (adz + 230)));
+    const Dt = Math.max(950, Math.min(2500, 950 + dx * 0.9 + adz * 0.6));   // DOLLY: la cámara retrocede de verdad (no solo amplía): menos deformación de perspectiva y más escenario a la vista
     const v = w.v, ev = v && v.phase === 'event' && v.ev, evL = ev && (ev.e.lines || [])[ev.i], evF = evL && (evL[0] === p.character.id ? p : evL[0] === o.character.id ? o : null);   // SUCESO: la cámara se acerca a quien habla
-    if (ev) zt = Math.min(1.5, zt * (evF ? 1.3 : 1.12));
-    if (this.clash) zt = Math.min(zt * 1.12, 1.5);
+    if (ev) zt = Math.min(1.05, zt * (evF ? 1.35 : 1.15));
+    if (this.clash) zt = Math.min(zt * 1.12, 1);
+    if (p.cine || o.cine) zt = Math.min(1, Math.max(zt * 1.35, 0.6));   // definitivo cinemático: plano más cerrado
     const lead = live.reduce((a, f) => a + ((f.state === 'hurt' || f.state === 'knockdown') ? (f.kbx || 0) * 0.12 : 0), 0) / Math.max(1, live.length);   // la cámara se adelanta hacia donde sale despedido el golpeado
-    const kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.8, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
-    const k = Math.min(1, (this.punch > 0.02 ? 9 : 2.4) * dt);   // cámara más suave
+    const kof = v && v.phase === 'ko' && v.t < 2 && w.koFocus; if (v && v.phase === 'ko' && v.t < 2) zt = Math.min(1.25, zt * (kof ? 1.6 : 1.35)); this.punch = (this.punch || 0) * Math.pow(0.004, dt); zt += this.punch;   // zoom dramático en el K.O.
+    const k = Math.min(1, (this.punch > 0.02 ? 9 : 2.4) * dt), kz = this.punch > 0.02 ? k : Math.min(1, (zt < this.zoom ? 4 : 1.8) * dt);   // cámara suave; se abre antes de lo que se cierra (nadie se sale del plano)
     this.roll = (this.roll || 0) * Math.pow(0.0015, dt);   // inclinación de cámara (golpes fuertes): vuelve sola a cero
-    this.zoom += (zt - this.zoom) * k; this.DIST += (Dt - this.DIST) * Math.min(1, dt * 2); this.CAMH = this.DIST * 0.36; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : evF ? mx * 0.45 + evF.x * 0.55 : mx + lead) - this.camX) * (ev ? Math.min(1, dt * 1.6) : k); this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
+    this.zoom += (zt - this.zoom) * kz; this.DIST += (Dt - this.DIST) * Math.min(1, dt * 2.5); this.CAMH = this.DIST * 0.34; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : evF ? mx * 0.45 + evF.x * 0.55 : mx + lead) - this.camX) * (ev ? Math.min(1, dt * 1.6) : k); this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     this.updAmbient(dt);

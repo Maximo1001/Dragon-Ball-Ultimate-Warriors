@@ -48,8 +48,8 @@ DB.ArenaGL = {
     // lo que queda entre la cámara y los luchadores pasa a la capa de delante y se vuelve translúcido (sin saltos: la opacidad se suaviza)
     const live = w.fighters.filter(p => !p.ringOut), fy = live.length ? Math.max(...live.map(p => p.y)) : A.cy, dt = Math.min(0.05, A.dtLast || 0.016);
     for (const o of S.occ) { const sy = A.toS(o.x, o.z)[1], d = A.camY + A.DIST - sy, front = sy - o.r * 0.4 > fy + 30;
-      const want = front ? Math.max(0.1, Math.min(0.5, (d - 120) / 900)) : 1; o.a += (want - o.a) * Math.min(1, dt * 8); if (Math.abs(o.a - want) < 0.01) o.a = want;
-      const lay = front || o.a < 0.98 ? 2 : 0; if (lay !== o.lay) { o.lay = lay; o.g.traverse(m => m.layers.set(lay)); }
+      const want = front ? (d < 700 ? 0 : Math.min(0.22, (d - 700) / 2500)) : 1; o.a += (want - o.a) * Math.min(1, dt * 8); if (Math.abs(o.a - want) < 0.01) o.a = want;   // delante del combate: casi invisible (y del todo si está pegado a la cámara)
+      const lay = front || o.a < 0.98 ? 2 : 0; if (lay !== o.lay) { o.lay = lay; o.g.traverse(m => m.layers.set(lay)); } o.g.visible = o.a > 0.01;
       for (const m of o.mats) { m.opacity = o.a; m.transparent = o.a < 0.995; m.depthWrite = o.a > 0.6; } }
   },
   /** Dibuja las capas pedidas (bits: 1 fondo · 2 plataforma · 4 delante) en el contexto 2D, ya transformado como el mundo. */
