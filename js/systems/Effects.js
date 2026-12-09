@@ -25,7 +25,7 @@ DB.Effects = class {
   /** Teletransporte: columnas de luz que suben y se desvanecen (color del aura). */
   teleport(x, y, color) { const c = color || '255,255,255'; for (let i = 0; i < 18; i++) this.streaks.push({ x: x + (Math.random() - 0.5) * 70, y: y + 6, h: 60 + Math.random() * 130, w: 2 + Math.random() * 4, life: 0.38 + Math.random() * 0.3, max: 0.6, vy: -120 - Math.random() * 220, c: i % 3 === 0 ? '255,255,255' : c }); this.rings.push({ x, y: y - 30, r: 8, max: 75, life: 0.4, max_life: 0.4, color: c, thick: 3 }); }
   /** Efecto animado con sprites de la hoja: frames en orden, cada uno 'fd' s; se puede mover (vx, vy) y escalar. */
-  spriteFx(set, frames, x, y, o) { o = o || {}; this.sprites.push({ set, frames, x, y, t: 0, fd: o.fd || 0.07, vx: o.vx || 0, vy: o.vy || 0, scale: o.scale, face: o.face || 1, add: !!o.add, life: o.life || frames.length * (o.fd || 0.07) }); }
+  spriteFx(set, frames, x, y, o) { o = o || {}; this.sprites.push({ set, frames, x, y, t: 0, fd: o.fd || 0.07, vx: o.vx || 0, vy: o.vy || 0, scale: o.scale, face: o.face || 1, add: !!o.add, loop: !!o.loop, life: o.life || frames.length * (o.fd || 0.07) }); }
   /** SOLO 1 VS 1 — explosión de Ki procedural: esfera que se expande con borde difuso, onda, rayos de luz y chispas del color de la técnica. */
   /** Efecto en sprite de Z Legends 3 (DB.ZFX, set 'zfx'): k = clave de la tabla, sc = tamaño (1 = el del original a nuestra escala). */
   zfx(k, x, y, sc, face) { const z = DB.ZFX && DB.ZFX[k]; if (!z || !DB.Assets.frame('zfx', z.a)) return false;
@@ -93,7 +93,7 @@ DB.Effects = class {
     this.flashA = Math.max(0, this.flashA - 1.8 * dt);
   }
   draw(ctx, camX) {
-    for (const q of this.sprites) { const n = q.frames[Math.min(q.frames.length - 1, Math.floor(q.t / q.fd))]; if (q.add) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; } DB.drawFrame(ctx, q.set, n, q.x - camX, q.y, q.face, q.scale ? { scale: q.scale } : undefined); if (q.add) ctx.restore(); }
+    for (const q of this.sprites) { const fi = Math.floor(q.t / q.fd), n = q.frames[q.loop ? fi % q.frames.length : Math.min(q.frames.length - 1, fi)]; if (q.add) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; } DB.drawFrame(ctx, q.set, n, q.x - camX, q.y, q.face, q.scale ? { scale: q.scale } : undefined); if (q.add) ctx.restore(); }
     if (this.streaks.length) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const q of this.streaks) { const a = Math.max(0, q.life / q.max), g = ctx.createLinearGradient(0, q.y - q.h, 0, q.y); g.addColorStop(0, `rgba(${q.c},0)`); g.addColorStop(1, `rgba(${q.c},${0.9 * a})`); ctx.fillStyle = g; ctx.fillRect(Math.round(q.x - camX), q.y - q.h, q.w, q.h); } ctx.restore(); }
     for (const q of this.p) if (q.on) { ctx.globalAlpha = Math.min(1, q.life / q.max * 1.5); const s = Math.round(q.size), sp = Math.abs(q.vx) + Math.abs(q.vy);
       if (sp > 160) { ctx.strokeStyle = q.color; ctx.lineWidth = Math.max(1.5, s * 0.6); ctx.beginPath(); ctx.moveTo(q.x - camX, q.y); ctx.lineTo(q.x - camX - q.vx * 0.035, q.y - q.vy * 0.035); ctx.stroke(); }   // chispas rápidas = trazos

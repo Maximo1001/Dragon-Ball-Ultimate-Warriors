@@ -91,10 +91,14 @@
   K.brolyBreath = { type: 'cine', name: 'ALIENTO GIGANTE', cost: 80, damage: 160, requireAnim: 'u_beam', flash: '150,255,80', invuln: 6,
     desc: 'Se desata, embiste y, si atrapa al rival, lo barre con un rayo de Ki que escupe por la boca y lo lanza al cielo.',
     cine: { reach: 200, miss: 'u_miss', steps: [{ a: 'u_up', aura: true }, { a: 'u_dash', lunge: true, check: true }, { a: 'u_surge', at: 95, hits: 2, dmg: 0.14 }, { a: 'u_beam', at: 330, hits: 8, dmg: 0.5, beam: true }, { a: 'u_fin', at: 330, final: 0.1, dmg: 0.32, beam: true, launch: 950 }] } };
-  K.ggMeteorExplosion = { type: 'cine', name: 'METEOR EXPLOSION', cost: 80, damage: 80, requireAnim: 'm_p7', flash: '120,210,255', invuln: 6,
-    desc: 'Se lanza como un cometa; si lo atrapa, lo atraviesa una y otra vez, lo machaca a puñetazos y lo hace estallar con un gesto.',
-    cine: { reach: 190, steps: [{ a: 'm_up', aura: true }, { a: 'm_dash', lunge: true, check: true }, { a: 'm_z3', zip: 1, at: 55, hits: 1, dmg: 0.07 }, { a: 'm_z4', zip: 1, at: 55, hits: 1, dmg: 0.07 }, { a: 'm_z5', zip: 1, at: 55, hits: 1, dmg: 0.07 },
-      { a: 'm_z6', zip: 1, at: 55, hits: 2, dmg: 0.1 }, { a: 'm_p7', at: 72, hits: 4, dmg: 0.2 }, { a: 'm_p8', at: 80, hits: 1, dmg: 0.06 }, { a: 'm_p9', at: 240 }, { a: 'm_p10', at: 240 }, { a: 'm_fin', at: 240, final: 0.15, dmg: 0.43, boom: true, beam: true, launch: 800 }] } };
+  { const H = ['zfxb', 'gogetablue_ultimateataque_effects_Efeito8', 0.7];   // golpes: estallido azul del juego original
+  K.ggMeteorExplosion = { type: 'cine', name: 'METEOR EXPLOSION', cost: 80, damage: 80, requireAnim: 'm_p7', flash: '120,210,255', invuln: 7,
+    desc: 'Se lanza como un cometa; si lo atrapa, lo atraviesa una y otra vez, lo machaca a puñetazos y, con un gesto, lo hace estallar en una columna de energía.',
+    cine: { reach: 200, steps: [{ a: 'm_up', aura: true }, { a: 'm_dash', check: true, d: 0.3 }, { a: 'm_z3', zip: 1, at: 55, hits: 1, dmg: 0.07, hfx: H }, { a: 'm_z4', zip: 1, at: 55, hits: 1, dmg: 0.07, hfx: H }, { a: 'm_z5', zip: 1, at: 55, hits: 1, dmg: 0.07, hfx: H },
+      { a: 'm_z6', zip: 1, at: 55, hits: 2, dmg: 0.1, hfx: H }, { a: 'm_p7', at: 72, hits: 4, dmg: 0.2, hfx: H }, { a: 'm_p8', at: 80, hits: 1, dmg: 0.06 },
+      { a: 'm_p9', at: 240, d: 0.75, fx: [[0.2, 'zfxb', 'gogetablue_ultimateataque_effects_DF_Efeito2', 'foe', 0, 60, 1.4], [0.5, 'zfxb', 'gogetablue_ultimateataque_effects_Efeito4', 'foe', 0, 10, 1.2]] },
+      { a: 'm_p10', at: 240, d: 0.5, fx: [[0.05, 'zfxb', 'gogetablue_ultimateataque_effects_Efeito1', 'foe', 0, -50, 1], [0.45, 'zfxb', 'gogetablue_ultimateataque_effects_Efeito7', 'foe', 0, -30, 0.8]] },
+      { a: 'm_fin', at: 260, d: 1.5, final: 0.12, fdmg: 0.43, beam: true, hfx: H, launch: 800, fx: [[0.02, 'zfxb', 'gogetablue_special2_effect2_sprite_Default', 'foe', 0, -120, 0.8], [0.1, 'zfxb', 'explosao_sprite_Explosao_GokuBlue_Ultimate', 'foe', 0, -60, 0.9]] }] } }; }
   K.uiDivineKame = { type: 'cine', name: 'KAMEHAMEHA DEL ULTRA INSTINTO', cost: 80, damage: 55, requireAnim: 'i_p5', flash: '200,230,255', invuln: 6,
     desc: 'Cruza como un cometa; si lo atrapa, lo atraviesa, lo lanza al aire con una onda y lo remata con un Kamehameha.',
     cine: { reach: 200, steps: [{ a: 'i_up', aura: true }, { a: 'i_p2', lunge: true, check: true }, { a: 'i_p3', zip: 1, at: 55, hits: 1, dmg: 0.1 }, { a: 'i_p4', zip: 1, at: 55, hits: 2, dmg: 0.14 },
