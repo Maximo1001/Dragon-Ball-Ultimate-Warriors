@@ -290,11 +290,9 @@ DB.World = class {
       if (go) {
         enc.triggered = true; this.lock = enc; const lockX = Math.max(this.camera.minX, Math.min(this.stage.length - C.VIEW_W, enc.x - 330));
         this.camera.minX = this.camera.maxX = lockX;
-        const sid = this.stage.data.id, last = idx === this.stage.pending.length - 1, G = DB.STAGE_GRUNTS && DB.STAGE_GRUNTS[sid];
-        const list = enc.enemies.slice(); if (last && G && G.E && !enc.elite && (this.stageIndex || 0) + idx >= 2) { enc.elite = G.E[(this.stageIndex || 0) % G.E.length]; list.splice(Math.min(2, list.length), 0, enc.elite); }   // ÉLITE en la última oleada
-        list.forEach((type, i) => {   // cada elemento: 'saibaman' o {type, boss, hpMul, dmgMul}
+        enc.enemies.forEach((type, i) => {   // cada elemento: 'saibaman' o {type, boss, hpMul, dmgMul}
           const right = i % 2 === 0, x = right ? lockX + C.VIEW_W + 50 + (i >> 1) * 70 : lockX - 50 - (i >> 1) * 70;
-          const spec = typeof type === 'string' ? { type: DB.gruntFor ? DB.gruntFor(sid, type, i + idx * 3) : type } : type;   // tropa propia del escenario
+          const spec = typeof type === 'string' ? { type } : type;
           if (spec.type === 'boss') this.spawnBoss(x, enc, spec.hpMul);
           else if (spec.boss) { const b = this.spawnEnemy(spec.type, x, C.FLOOR_TOP + 40, enc, { ai: 'duelist', boss: true, hpMul: spec.hpMul || 2, dmgMul: spec.dmgMul || 0.8 }); this.boss = b; if (spec.form && b.character.forms[spec.form]) b.setForm(spec.form); if (this.entry && this.entry.bossLines && this.entry.bossLines.length && !this.bossTalked) { this.bossTalked = true; this.pendingDialogue = this.entry.bossLines; } this.msg = { text: `¡JEFE: ${b.character.name}!`, t: 2.4 }; this.effects.flash(0.5); DB.Audio.play('bigBang'); }
           else this.spawnEnemy(spec.type, x, C.FLOOR_TOP + 10 + Math.random() * (C.FLOOR_BOTTOM - C.FLOOR_TOP - 20), enc);

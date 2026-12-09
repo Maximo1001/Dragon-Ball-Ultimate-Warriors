@@ -489,8 +489,6 @@ DB.Fighter = class {
     if (src && src.pas && src.pas.execute && this.hp / this.stats.maxHp < src.pas.execute.hp) h = Object.assign({}, h, { damage: h.damage * src.pas.execute.mul });   // pasiva del atacante: remate
     if (PS.defMul) h = Object.assign({}, h, { damage: h.damage * PS.defMul });
     if (this.overwhelm) h = Object.assign({}, h, { damage: h.damage * 0.3 });
-    if (this.character.armorHits && !(this.world0 && this.world0.arena)) { if (this.armor == null) this.armor = this.character.armorHits; if (this.armor > 0 && h.damage > 0) { this.armor--; this.armorT = 6; h = Object.assign({}, h, { damage: h.damage * 0.2, knockdown: false, knockback: (h.knockback || 0) * 0.3 });   // METAL COOLER: blindaje (los primeros golpes apenas le hacen daño)
-        if (this.world0) this.world0.effects.popup(this.x, this.y - this.stats.hurtH - 20, this.armor > 0 ? 'BLINDADO' : '¡BLINDAJE ROTO!', this.armor > 0 ? '#bcd4ff' : '#ffd23c', 16); } }   // HISTORIA (aguantar): el rival es muy superior
     if (PS.rage) this.rageK = Math.min(0.3, (this.rageK || 0) + 0.015);
     if (this.world0 && this.world0.arena && ((this.state === 'attack' && !this.attackHitDone) || (this.state === 'cast' && this.castIdx < 1) || this.state === 'runAttack')) {   // GOLPE DE CONTRA: cazar al rival mientras inicia un ataque
       h = Object.assign({}, h, { damage: h.damage * 1.2, stun: (h.stun || 0.3) * 1.5 }); this.world0.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 30, '¡CONTRA!', '#ff6a4a', 20); }
