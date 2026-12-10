@@ -15,7 +15,7 @@
 Object.assign(DB.Fighter.prototype, {
   cineStart(world) {
     const sk = this.currentSkill, foe = world.player === this ? world.opp : world.player;
-    if (sk.z) { this.zStart(world, sk, foe); return; }
+    if (sk.q) { this.qStart(world, sk, foe); return; }
     this.cine = { i: -1, t: 0, dur: 0, foe, got: false, hit: 0, sk, fx: 0 }; this.cineNext(world);
     const S = sk.cine; if (S.kind === 'proj' && S.p && S.orb) { let pre = 0; for (const st of S.steps) { if (st.check) { pre += st.chk != null ? st.chk : this.cineDur(st); break; } pre += this.cineDur(st); }   // la esfera crece sobre su cabeza hasta que la lanza
       if (pre > 0.15) this.cineFx(world, 'zfxa', S.p, this.x, this.y - this.z - 340, (S.ps || 0.6) * 1.1, this.facing, 0, pre); }
@@ -70,7 +70,7 @@ Object.assign(DB.Fighter.prototype, {
     c.got = true; f.cineBy = this; c.ax = f.x; c.ay = f.y; world.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 20, '¡ATRAPADO!', '#ffe27a', 24); this.cineHit(world, 0.04, false); world.hitStop = Math.max(world.hitStop, 0.12);
   },
   updateCine(dt, world) {
-    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.z) { this.zUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; this.invuln = Math.max(this.invuln, 0.15);
+    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; this.invuln = Math.max(this.invuln, 0.15);
     if (!f || f.ringOut) { this.cineEnd(world); return; }
     const K = S.kind || 'rush', chkT = st.chk != null ? Math.min(st.chk, c.dur) : c.dur;
     if (!c.got && !c.miss) {   // ENTRADA
@@ -100,108 +100,85 @@ Object.assign(DB.Fighter.prototype, {
     if (c.t >= c.dur && !c.pj) { if (c.miss) { this.cineEnd(world); return; } if (st.check && !c.got) { if (!c.tried) return; this.cineMiss(world); return; } this.cineNext(world); }
   },
 
-  /* ======================= MODO Z LEGENDS 3 (sk.z) =======================
-     Igual que el definitivo de Z Legends 3 en el 1 VS 1 de javier132006: LA ANIMACIÓN MANDA. z.P son sus partes [anim, segundos, bucle];
-     al llegar al momento de soltarla (z.rel = [parte, segundo]) se decide si acierta:
-       rush: en la parte en bucle (z.lp) se lanza contra él; si lo toca, lo atrapa y sigue · fx.d: momento en que se lanza (embestidas de los demás tipos)
-       beam / area: le da si está a su alcance (lo que mide el rayo del sprite) · proj: la esfera viaja hasta DONDE ESTABA el rival y estalla.
-     Si acierta, lo atrapa hasta el final (z.H: su remate, si lo tiene) y el daño entra al acabar (o al estallar la esfera).
-     Si falla: su parte de fallo (z.E), o salta las del impacto (fx.miss); los rayos y zonas siguen hasta el final (la energía pasa de largo),
-     las embestidas se cortan. fx.f = [desde, hasta): partes de combo (lo va zarandeando por el escenario); en la parte «hasta» lo aparta
-     en la línea del rayo del sprite (fx.ang grados: + hacia arriba, − hacia abajo: el atacante se eleva). Unidades ya convertidas a las nuestras. */
-  zStart(world, sk, foe) {
-    const c = this.cine = { z: sk.z, sk, foe, seq: sk.z.P, sq: 'P', si: 0, pt: 0, zt: 0, res: 0, lock: false, n: 0, kt: 0 };
-    this.facing = foe && foe.x >= this.x ? 1 : -1; this.zPlay();
+  /* ======================= DEFINITIVOS DE Z LEGENDS 3 (sk.q) =======================
+     Hechos a mano sobre las animaciones originales (datos: js/data/zl3Ults.js, generado por tools/zl3_ults.py desde tools/zl3_specs.py).
+     q.parts = [[anim, segundos]...] en una línea de tiempo continua; todos los momentos son segundos desde el principio.
+       open: cuándo y cómo decide si lo atrapa · { t, type: 'melee' (golpe a bocajarro) | 'beam' (rayo: en línea y a su alcance) | 'area' |
+             'proj' (la esfera de orb), reach, h (tolerancia de altura), dash: [desde, hasta, velocidad] (se lanza hacia él) }
+       miss: 'cut' (se corta: parte de fallo missParts o fin) | 'play' (la energía sale igual y la animación acaba, sin daño)
+       hits: momentos de los golpes · fin: el remate (lo lanza: launch = [empuje, altura])
+       at / fz / az: [[t, valor]...] distancia del atacante al rival, altura del rival, altura del atacante (se interpolan: sin saltos)
+       fx: [[t, set, anim, 'foe'|'self', adelante, altura, escala, soloSiAcierta]] · orb: la esfera (t0 aparece sobre él, t1 la lanza) */
+  qStart(world, sk, foe) {
+    const q = sk.q; this.cine = { q: true, sk, foe, T: 0, pi: -1, res: 0, fx: 0, hit: 0, done: false, ox: this.x, end: q.total };
+    this.facing = foe && foe.x >= this.x ? 1 : -1;
+    const L = world.storyLock, o = q.open;   // HISTORIA (golpe final preparado): se coloca donde la técnica lo alcanza, para que entre siempre
+    if (L && L.f === this && foe && o.type !== 'proj') { const d = o.type === 'melee' ? 95 : o.type === 'area' ? Math.min(140, o.reach * 0.5) : Math.min(320, o.reach * 0.5), ox = this.x;
+      this.x = foe.x - this.facing * d; this.y = foe.y; this.z = 0; this.flying = false; if (Math.abs(ox - this.x) > 60) { world.effects.teleport(ox, this.y, this.auraColor); world.effects.teleport(this.x, this.y, this.auraColor); } }
+    this.qPart();
   },
-  zPlay() { const c = this.cine, q = c.seq[c.si]; if (q) this.play(q[0], true); },
-  zEnd(world) {
-    const c = this.cine; if (c.res === 1 && c.lock) this.zDmg(world, c.g || 1);
-    if (c.foe && c.foe.cineBy === this) c.foe.cineBy = null; this.cine = null; this.invuln = Math.max(this.invuln, 0.25); this.flying = this.z > 20; this.vz = 0; this.toIdle();
-  },
-  zCanHit(f) { return f && f.alive && !f.ringOut && f.invuln <= 0 && f.state !== 'dying' && !(f.state === 'knockdown' && f.hardKD); },
-  zHit(world) {
-    const c = this.cine, f = c.foe; c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; c.lock = true; f.cineBy = this; if (f.state !== 'hurt') f.setState('hurt'); f.kbx = 0; f.vz = 0; f.blownT = 0;
-    if (c.z.k === 'rush' && c.sq === 'P' && c.si === c.z.lp) { c.si++; c.pt = 0; this.zPlay(); }
-    const hy = f.y - f.z - f.stats.hurtH * 0.5; world.effects.hitSpark(f.x - this.facing * 10, hy, 60, c.sk.flash || this.auraColor, this.facing); world.cameraShake(6); world.hitStop = Math.max(world.hitStop, 0.08);
+  qPart() { const c = this.cine, P = c.sk.q.parts; let acc = 0, i = 0; for (; i < P.length; i++) { if (c.T < acc + P[i][1] || i === P.length - 1) break; acc += P[i][1]; } if (i !== c.pi) { c.pi = i; this.play(P[i][0], true); } },
+  qKey(K, t, def) { if (!K || !K.length) return def; if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const a = K[i - 1], b = K[i], k = (t - a[0]) / Math.max(1e-3, b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; } return K[K.length - 1][1]; },
+  qEnd(world) { const c = this.cine; if (c.foe && c.foe.cineBy === this) c.foe.cineBy = null; this.cine = null; this.invuln = Math.max(this.invuln, 0.25); this.flying = this.z > 20; this.vz = 0; this.toIdle(); },
+  qCan(f) { return f && f.alive && !f.ringOut && f.invuln <= 0 && f.state !== 'dying' && !(f.state === 'knockdown' && f.hardKD); },
+  qGot(world) {
+    const c = this.cine, f = c.foe; c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; f.cineBy = this; if (f.state !== 'hurt') f.setState('hurt'); f.kbx = 0; f.vz = 0; f.blownT = 0; c.fx0 = f.x; c.fy0 = f.y; c.fz0 = f.z;
+    if (c.sk.q.open.type === 'melee') { const hy = f.y - f.z - f.stats.hurtH * 0.5; world.effects.hitSpark(f.x - this.facing * 10, hy, 62, c.sk.flash || this.auraColor, this.facing); world.cameraShake(7); world.hitStop = Math.max(world.hitStop, 0.1); }
     world.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 20, c.g < 1 ? '¡BLOQUEADO!' : '¡ATRAPADO!', '#ffe27a', 22);
   },
-  zMiss(world) {
-    const c = this.cine, Z = c.z; c.res = 2; c.missT = c.zt; if (c.foe && c.foe.cineBy === this) c.foe.cineBy = null;
-    if (Z.E && Z.E.length) { c.seq = Z.E; c.sq = 'E'; c.si = 0; c.pt = 0; this.zPlay(); }
-    else if (Z.fx.miss != null && c.sq === 'P' && c.si < Z.fx.miss) { c.si = Z.fx.miss; c.pt = 0; this.zPlay(); }
+  qMiss(world) {
+    const c = this.cine, q = c.sk.q; c.res = 2;
+    if (q.miss === 'cut') { if (q.missParts && q.missParts.length) { c.sk = Object.assign({}, c.sk, { q: Object.assign({}, q, { parts: q.missParts, total: q.missParts.reduce((a, p) => a + p[1], 0), hits: [], fin: null, fx: [], orb: null }) }); c.T = 0; c.pi = -1; this.qPart(); } else c.cutT = 0.25; }
   },
-  /** El daño del definitivo, de una vez (con guardia, un 35 %): lo lanza por los aires. */
-  zDmg(world, g) {
-    const c = this.cine, f = c.foe, sk = c.sk; c.lock = false; if (f.cineBy === this) f.cineBy = null; if (!f.alive) return;
-    const hy = f.y - f.z - f.stats.hurtH * 0.5, col = sk.flash || this.auraColor || '255,230,160', dir = f.x >= this.x ? 1 : -1;
-    f.takeHit({ damage: sk.damage * g * (1 - Math.min(0.5, c.dealt || 0)) * world.combat.dm(this), dir, knockback: 640, stun: 1, knockdown: true, launch: sk.ult ? 760 : 520, unblockable: true, hard: true, nododge: true, src: this });
-    if (!c.z.x || c.z.k !== 'proj') world.effects.kiBoom(f.x, hy, sk.ult ? 70 : 40, col, !!sk.ult); world.effects.flash(sk.ult ? 0.45 : 0.25, col); world.cameraShake(sk.ult ? 12 : 7); world.hitStop = Math.max(world.hitStop, 0.14);
-    if (world.arena) { world.arena.punch = sk.ult ? 0.2 : 0.1; world.arena.roll = dir * 0.04; }
+  qDamage(world, frac, last) {
+    const c = this.cine, f = c.foe, sk = c.sk, q = sk.q; if (!f.alive) return; const dir = f.x >= this.x ? 1 : -1, col = sk.flash || this.auraColor || '255,230,160', hy = f.y - f.z - f.stats.hurtH * 0.5;
+    const dmg = sk.damage * frac * (c.g || 1) * world.combat.dm(this), r = f.takeHit({ damage: dmg, dir, knockback: last ? (q.launch ? q.launch[0] : 600) : 0, stun: last ? 1 : 0.6, knockdown: !!last, launch: last ? (q.launch ? q.launch[1] : 620) : 0, unblockable: true, hard: true, nododge: true, cine: true, src: this });
+    if (r && world.combat.onHit) world.combat.onHit(this, f, 0, 0, last ? 3 : 1, dmg, r);
+    if (last) { if (f.cineBy === this) f.cineBy = null; world.effects.flash(sk.ult ? 0.45 : 0.25, col); world.cameraShake(sk.ult ? 12 : 7); world.hitStop = Math.max(world.hitStop, 0.14); if (world.arena) { world.arena.punch = sk.ult ? 0.2 : 0.1; world.arena.roll = dir * 0.04; } if (q.boom !== false) world.effects.kiBoom(f.x, hy, sk.ult ? 60 : 36, col, !!sk.ult); }
+    else { if (q.beamHits) world.effects.kiBoom(f.x + (Math.random() - 0.5) * 30, hy + (Math.random() - 0.5) * 40, 20, col); else world.effects.hitSpark(f.x - dir * 10, hy + (Math.random() - 0.5) * 40, 44, col, dir); world.cameraShake(4); world.hitStop = Math.max(world.hitStop, 0.03); }
   },
-  /** Golpe del combo (lo zarandea): poco daño, sin malabares. */
-  zComboHit(world) {
-    const c = this.cine, f = c.foe; if (!f.alive) return; c.dealt = (c.dealt || 0) + 0.025;
-    f.takeHit({ damage: c.sk.damage * 0.025 * world.combat.dm(this), dir: this.facing, knockback: 0, stun: 0.6, unblockable: true, hard: true, nododge: true, cine: true, src: this });
-    world.effects.hitSpark(f.x, f.y - f.z - f.stats.hurtH * 0.55, 46, c.sk.flash || this.auraColor, this.facing); world.cameraShake(4); world.hitStop = Math.max(world.hitStop, 0.03);
-  },
-  zUpdate(dt, world) {
-    const c = this.cine, Z = c.z, f = c.foe, A = world.arena; this.invuln = Math.max(this.invuln, 0.15);
-    if (!f || f.ringOut) { this.zEnd(world); return; }
-    if (!c.orb && Z.k === 'proj' && Z.p && Z.orb) { c.orb = true; const rel = Z.P.slice(0, Z.rel[0]).reduce((a, r) => a + r[1], 0) + Z.rel[1]; if (rel > 0.15) this.cineFx(world, 'zfxa', Z.p, this.x, this.y - this.z - Z.oy, Z.ps, this.facing, 0, rel); }   // la esfera crece sobre él hasta que la suelta (ya pasada la cinemática)
-    let q = c.seq[c.si]; c.pt += dt; c.zt += dt;
-    const past = r => r && c.sq === 'P' && (c.si > r[0] || (c.si === r[0] && c.pt >= r[1])), D = Z.fx.d;
-    if (D && !c.res && past(D) && c.dash === undefined) c.dash = 0;   // se lanza contra él (el primer golpe decide)
-    if (c.dash !== undefined && !c.res) c.dash += dt;
-    const rushing = !c.res && c.sq === 'P' && ((Z.k === 'rush' && c.si === Z.lp) || c.dash !== undefined);
-    if (rushing) {   // EMBESTIDA: vuela hacia él; si lo toca, lo atrapa; si no lo alcanza a tiempo, falla
-      const dx = f.x - this.x, dy = f.y - this.y, dz = f.z - this.z, d = Math.hypot(dx, dy, dz) || 1, sp = Math.min(d, 3000 * dt); this.facing = dx >= 0 ? 1 : -1;
-      this.x += dx / d * sp; this.y += dy / d * sp; this.z = Math.max(0, this.z + dz / d * sp); if (this.z > 10) { this.flying = true; this.vz = 0; }
-      if (d < 150 && this.zCanHit(f)) this.zHit(world); else if ((c.dash !== undefined ? c.dash : c.pt) > (c.dash !== undefined ? 0.7 : 1.2)) this.zMiss(world);
-      if (!c.res && c.dash === undefined) return;   // la embestida en bucle espera a tocarlo
-    }
-    q = c.seq[c.si];
-    if (!(rushing && c.dash === undefined && !c.res) && q && c.pt >= Math.max(q[1], q[2] ? 0.6 : 0)) {   // siguiente parte
-      if (c.si < c.seq.length - 1) { c.si++; c.pt = 0; this.zPlay(); }
-      else if (c.sq === 'P' && c.res === 1 && Z.H && Z.H.length) { c.seq = Z.H; c.sq = 'H'; c.si = 0; c.pt = 0; this.zPlay(); }   // acertó: su remate
-      else if (!c.pj) { this.zEnd(world); return; }
-    }
-    // APRESADO: se queda donde lo atrapó (o donde lo manda el combo) y no puede escapar
-    if (c.lock && f.cineBy === this) { f.kbx = 0; f.vz = 0; f.blownT = 0; if (f.alive) { if (f.state !== 'hurt') f.setState('hurt'); f.hitstun = f.stateTime + 0.5; if (f.form.anims.hurt && f.animName !== 'hurt' && f.animName !== 'hurt2' && f.animName !== 'airHurt') f.play(f.z > 12 && f.form.anims.airHurt ? 'airHurt' : 'hurt', true); } }
-    // COMBO (fx.f): lo va zarandeando por el escenario golpe a golpe; antes del remate de energía lo aparta a la línea del rayo
-    const F = Z.fx.f;
-    if (c.res === 1 && c.lock && c.sq === 'P' && F) {
-      if (c.si >= F[0] && c.si < F[1]) {
-        if ((c.kt -= dt) <= 0) { c.kt = 0.34; const L = 145 + Math.random() * 90; let a = (this.facing > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 2.4;
-          if (A && A.edgeK(f.x + Math.cos(a) * L, f.y + Math.sin(a) * L * 0.6) > 0.85) { const [cxs, cys] = A.toS(A.cx, A.cy); a = Math.atan2(cys - f.y, cxs - f.x) + (Math.random() - 0.5) * 1.4; }   // cerca del borde: hacia el centro
-          c.gx = f.x + Math.cos(a) * L; c.gy = f.y + Math.sin(a) * L * 0.6; c.gz = Math.max(0, Math.min(500, f.z + (Math.random() - 0.35) * 130)); this.zComboHit(world); }
-      } else if (c.si >= F[1] && !c.away && c.si < c.seq.length) {   // el remate: lo aparta para que la energía le llegue
-        const g = (Z.fx.ang || 0) * Math.PI / 180, hl = Math.cos(g) * 500, vl = Math.sin(g) * 500; c.away = true;
-        let dir = f.x >= this.x ? 1 : -1; if (A && A.edgeK(this.x + dir * hl, this.y) > 0.92) dir = -dir;
-        let fz = this.z + vl; c.az = this.z; if (fz > 600) { c.az = this.z - (fz - 600); fz = 600; } if (fz < 0) { c.az = this.z - fz; fz = 0; }   // rayo hacia abajo: el atacante se eleva y el rival queda en el suelo
-        c.az = Math.max(0, c.az); c.gx = this.x + dir * hl; c.gy = this.y; c.gz = fz; this.facing = dir; world.effects.hitSpark(f.x, f.y - f.z - f.stats.hurtH * 0.5, 60, c.sk.flash || this.auraColor, dir); world.hitStop = Math.max(world.hitStop, 0.06);
-      }
-      if (c.gx !== undefined) {   // el rival vuela al sitio del golpe (sin teletransportarse) y el atacante lo sigue
-        const ex = c.gx - f.x, ey = c.gy - f.y, ez = c.gz - f.z, dd = Math.hypot(ex, ey, ez), k = dd > 0 ? Math.min(1, dt * 16, 3900 * dt / dd) : 1; f.x += ex * k; f.y += ey * k; f.z += ez * k;
-        if (!c.away) { const k2 = Math.min(1, dt * 11), side = f.x >= this.x ? 1 : -1; this.x += (f.x - side * 100 - this.x) * k2; this.y += (f.y - this.y) * k2; this.z += (f.z - this.z) * k2; this.facing = side; this.flying = this.z > 10; }
-        else if (c.az !== undefined) { this.z += (c.az - this.z) * Math.min(1, dt * 12); this.flying = this.z > 10; }
+  qFx(world, e) { const c = this.cine, f = c.foe, foe = e[3] === 'foe', bx = foe ? f.x : this.x, by = foe ? f.y : this.y, bz = foe ? f.z : this.z; this.cineFx(world, e[1], e[2], bx + this.facing * (e[4] || 0), by - bz - (e[5] || 0), e[6] || 1, this.facing, 0, e[8] || 0); },
+  qUpdate(dt, world) {
+    const c = this.cine, q = c.sk.q, f = c.foe, A = world.arena; this.invuln = Math.max(this.invuln, 0.15);
+    if (!f || f.ringOut) { this.qEnd(world); return; }
+    if (c.cutT != null) { if ((c.cutT -= dt) <= 0) this.qEnd(world); return; }
+    c.T += dt; const T = c.T; this.qPart(); const o = q.open;
+    // ENTRADA: se lanza hacia él (si la técnica lo hace) y, en su momento, decide si lo atrapa
+    if (!c.res) {
+      this.facing = f.x >= this.x ? 1 : -1;
+      if (o.dash && T >= o.dash[0] && T <= o.dash[1]) { const dx = f.x - this.x, dy = f.y - this.y, dz = f.z - this.z, d = Math.hypot(dx, dy, dz), stop = (o.reach || 140) * 0.6;
+        if (d > stop) { const sp = Math.min(d - stop, o.dash[2] * dt); this.x += dx / d * sp; this.y += dy / d * sp; this.z = Math.max(0, this.z + dz / d * sp); this.flying = this.z > 10; } else if (o.type === 'melee' && this.qCan(f)) { this.qGot(world); } }
+      if (o.warp && !c.warped && T >= o.warp[0]) { c.warped = true; const d = Math.hypot(f.x - this.x, f.y - this.y);   // SALTO TEMPORAL / TELETRANSPORTE corto: aparece pegado a él (solo si está a su alcance)
+        if (d <= o.warp[1] && d > 120 && this.qCan(f)) { const ox = this.x; this.x = f.x - this.facing * (o.warp[3] || 95); this.y = f.y; this.z = f.z + (o.warp[2] || 0); this.flying = this.z > 10; world.effects.teleport(ox, this.y, this.auraColor); world.effects.teleport(this.x, this.y, this.auraColor); DB.Audio.play('teleport'); } }
+      if (!c.res && T >= o.t) {
+        const dx = f.x - this.x, ady = Math.abs(f.y - this.y), dz = f.z + f.stats.hurtH * 0.5 - (this.z + (o.z || 80)), front = Math.sign(dx || this.facing) === this.facing;
+        if (o.type === 'proj') { c.res = 3; }
+        else if (!this.qCan(f)) this.qMiss(world);
+        else if (o.type === 'melee' ? Math.abs(dx) <= o.reach && ady < 75 && Math.abs(dz) < (o.h || 130) && front
+          : o.type === 'beam' ? front && Math.abs(dx) <= o.reach && ady < 90 && Math.abs(dz) < (o.h || 150)
+          : Math.hypot(dx, ady * 1.4) <= o.reach && Math.abs(dz) < (o.h || 260)) this.qGot(world);
+        else this.qMiss(world);
+        if (c.cutT != null || (c.res === 2 && q.miss === 'cut')) return;
       }
     }
-    // MOMENTO DE SOLTARLA
-    if (!c.res && Z.k !== 'rush' && !D && c.dash === undefined && past(Z.rel)) {   // (si se lanza contra él, fx.d, decide la embestida)
-      const dx = f.x - this.x, dy = f.y - this.y, dz = f.z - this.z, dh = Math.hypot(dx, dy * 1.3);
-      if (!this.zCanHit(f)) this.zMiss(world);
-      else if (Z.k === 'proj') {   // la esfera viaja hasta donde estaba el rival (si se aparta, la esquiva)
-        const ox = this.x + (Z.orb ? 0 : this.facing * 66), oz = this.z + Z.oy, tx = f.x, ty = f.y, tz = f.z + f.stats.hurtH * 0.5, T = Math.max(0.45, Math.hypot(tx - ox, (ty - this.y), tz - oz) / Z.pv);
-        c.pj = { t: 0, T, tx, ty, tz }; c.res = 3;
-        if (!(Z.p && this.cineFx(world, Z.pset || 'zfxa', Z.p, ox, this.y - oz, Z.ps, this.facing, (tx - ox) / T, T, ((ty - tz) - (this.y - oz)) / T))) world.effects.kiBoom(ox, this.y - oz, 30, c.sk.flash);
-      } else { const reach = Z.reach, hz = Z.k === 'area' ? 390 : 240; if (dh <= reach && Math.abs(dz) < hz && (Z.k === 'area' || Math.sign(dx || 1) === this.facing)) this.zHit(world); else this.zMiss(world); }
+    // ESFERA: aparece sobre él, la lanza y viaja hasta donde estaba el rival (si se aparta, la esquiva)
+    const B = q.orb;
+    if (B && !c.orbOn && T >= B.t0) { c.orbOn = true; this.cineFx(world, 'zfxa', B.key, this.x + this.facing * (B.ox || 0), this.y - this.z - B.oy, B.sc, this.facing, 0, Math.max(0.1, B.t1 - B.t0)); }
+    if (B && !c.pj && !c.thrown && T >= B.t1) { c.thrown = true; const sx = this.x + this.facing * (B.ox || 0), sz = this.z + B.oy, tx = f.x, ty = f.y, tz = f.z + f.stats.hurtH * 0.5, Tt = Math.max(0.3, Math.hypot(tx - sx, (ty - this.y) * 1.2, tz - sz) / B.speed);
+      c.pj = { t: 0, T: Tt, tx, ty, tz }; this.cineFx(world, 'zfxa', B.key, sx, this.y - sz, B.sc, this.facing, (tx - sx) / Tt, Tt, ((ty - tz) - (this.y - sz)) / Tt); }
+    if (c.pj && (c.pj.t += dt) >= c.pj.T) { const j = c.pj; c.pj = null; c.landed = true; if (!(B.x && this.cineFx(world, 'zfxa', B.x, j.tx, j.ty - j.tz + (B.xoy || 60), B.xs || 1, this.facing))) world.effects.kiBoom(j.tx, j.ty - j.tz, 90, c.sk.flash, true); world.cameraShake(10);
+      if (this.qCan(f) && Math.hypot(f.x - j.tx, (f.y - j.ty) * 1.3, (f.z + f.stats.hurtH * 0.5) - j.tz) < (B.r || 170)) { c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; this.qDamage(world, 1, true); c.done = true; } else c.res = 2; }
+    // APRESADO: nada de zarandeos; el rival se queda en su sitio (o sube/se aparta donde lo dice la técnica) y el atacante se coloca suave
+    if (c.res === 1 && !c.done && f.cineBy === this) {
+      f.kbx = 0; f.vz = 0; f.blownT = 0; if (f.alive) { if (f.state !== 'hurt') f.setState('hurt'); f.hitstun = f.stateTime + 0.5; const ah = f.z > 12 && f.form.anims.airHurt ? 'airHurt' : 'hurt'; if (f.form.anims[ah] && f.animName !== ah) f.play(ah, true); }
+      if (q.fz) f.z += (this.qKey(q.fz, T, 0) - f.z) * Math.min(1, dt * 8);
+      if (q.push) { const pk = this.qKey(q.push, T, 0), tx = c.fx0 + this.facing * pk; f.x += (tx - f.x) * Math.min(1, dt * 8); }
+      if (q.at && T <= q.at[q.at.length - 1][0] + 0.3) { const tx = f.x - this.facing * this.qKey(q.at, T, 80); this.x += (tx - this.x) * Math.min(1, dt * 9); this.y += (f.y - this.y) * Math.min(1, dt * 9); }
+      while (c.hit < (q.hits || []).length && T >= q.hits[c.hit]) { c.hit++; this.qDamage(world, 0.35 / q.hits.length, false); }
+      if (q.fin != null && T >= q.fin) { c.done = true; this.qDamage(world, q.hits && q.hits.length ? 0.65 : 1, true); }
     }
-    if (c.pj) { const j = c.pj; j.t += dt;   // la esfera en vuelo
-      if (j.t >= j.T) { c.pj = null; if (!(Z.x && this.cineFx(world, 'zfxa', Z.x, j.tx, j.ty - j.tz + 70, Z.xs, this.facing))) world.effects.kiBoom(j.tx, j.ty - j.tz, 90, c.sk.flash, true); world.cameraShake(10);
-        if (Math.hypot(f.x - j.tx, (f.y - j.ty) * 1.3, (f.z + f.stats.hurtH * 0.5) - j.tz) < 250 && this.zCanHit(f)) { c.res = 1; c.lock = true; this.zDmg(world, f.state === 'guard' ? 0.35 : 1); } else c.res = 2; } }
-    // rayo que en Z Legends 3 es un objeto aparte (Makankosappo de Gohan Bestia): sale de la mano hacia delante
-    if (Z.bfx && c.sq === 'P' && past(Z.rel) && !c.bfxOn) { c.bfxOn = true; let rest = -Z.rel[1]; for (let i = Z.rel[0]; i < Z.P.length; i++) rest += Z.P[i][1]; this.cineFx(world, 'zfxb', Z.bfx, this.x + this.facing * 50, this.y - this.z - 110, 1, this.facing, 0, Math.max(0.3, rest)); }
-    // falló sin parte de fallo: los rayos y las zonas siguen hasta el final (la energía pasa de largo); las embestidas se cortan
-    if (c.res === 2 && !c.pj && c.sq === 'P' && !(Z.E && Z.E.length) && Z.k !== 'beam' && Z.k !== 'area' && c.zt > (c.missT || 0) + 0.5) this.zEnd(world);
+    if (q.az && (c.res !== 2 || q.miss === 'play')) { this.z += (this.qKey(q.az, T, 0) - this.z) * Math.min(1, dt * 8); this.flying = this.z > 10; this.vz = 0; } else if (!c.res || c.res === 1) { if (!(o.dash && T <= o.dash[1])) { this.z = Math.max(0, this.z - 500 * dt); if (this.z <= 0) this.flying = false; } }
+    while (c.fx < (q.fx || []).length && T >= q.fx[c.fx][0]) { const e = q.fx[c.fx++]; if (!e[7] || c.res === 1) this.qFx(world, e); }
+    if (T >= c.sk.q.total && !c.pj) this.qEnd(world);
   },
 });
