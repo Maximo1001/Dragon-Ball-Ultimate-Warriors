@@ -207,8 +207,18 @@ DB.Arena3D = class {
   }
   // ---------- CHOQUE DE RAYOS ----------
   /** Si los dos rayos se encuentran de frente, empieza el pulso: ambos quedan bloqueados y gana quien machaque más rápido. */
+  /** Rayo de un definitivo 'q' (su energía es parte del sprite) visto como un rayo para el choque. */
+  qPseudo(f) { const c = f.cine, sk = c.sk; return { q: true, owner: f, on: true, x0: f.x + f.facing * 70, y: f.y, z: f.z + 90, dir: f.facing, len: 100, damage: sk.damage, sk, pieces: { proc: { c: sk.flash || f.auraColor || '200,220,255' } } }; }
+  /** Un rayo normal llega a quien está soltando (o a punto de soltar) un definitivo de rayo de frente: chocan. */
+  qClashBeam(b, t) { const w = this.w, c = t.cine; if (!c) return false; if (c.T < c.sk.q.open.t) c.T = c.sk.q.open.t;
+    const tb = this.qPseudo(t), m = b.x0 + b.dir * Math.max(30, Math.abs(tb.x0 - b.x0) - 60); this.startClash(b.owner === w.player ? b : tb, b.owner === w.player ? tb : b, m); return true; }
   checkClash() {
     const w = this.w, p = w.player, o = w.opp; if (this.clash || !p.alive || !o.alive) return;
+    // dos definitivos de rayo (o uno y un rayo normal) de frente y en línea: ¡CHOQUE!
+    const lp = p.qBeamLive && p.qBeamLive(), lo = o.qBeamLive && o.qBeamLive();
+    if ((lp || lo) && p.facing === -o.facing && p.facing * (o.x - p.x) > 0 && Math.abs(p.y - o.y) < 110) {
+      const bp = lp ? this.qPseudo(p) : w.beams.find(b => b.on && b.owner === p && b.dir === p.facing), bo = lo ? this.qPseudo(o) : w.beams.find(b => b.on && b.owner === o && b.dir === o.facing);
+      if (bp && bo) { this.startClash(bp, bo, (bp.x0 + bo.x0) / 2); return; } }
     const bp = w.beams.find(b => b.on && b.owner === p), bo = w.beams.find(b => b.on && b.owner === o); if (!bp || !bo || bp.dir === bo.dir) return;
     if ((Math.abs(bp.y - bo.y) > 70 && !(bp.ky || bo.ky)) || bp.dir * (bo.x0 - bp.x0) <= 0) return;   /* rayos apuntados el uno al otro: se encuentran aunque estén a distinta profundidad */
     const tp = bp.x0 + bp.dir * bp.len, to = bo.x0 + bo.dir * bo.len; if (bp.dir * (tp - to) < 0) return;
@@ -254,7 +264,13 @@ DB.Arena3D = class {
   resolveClash(win) {
     const c = this.clash, w = this.w, p = w.player, o = w.opp; this.clash = null; if (win === 0 && w.vsStats) w.vsStats.clashWon = (w.vsStats.clashWon || 0) + 1; w.effects.flash(1); w.cameraShake(9); w.hitStop = 0.12; DB.Audio.play('bigBoom');
     w.effects.shockwave(c.x, (p.y + o.y) / 2, 260, '255,240,180');
-    if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; f.invuln = 0; f.takeHit({ damage: b.damage * 0.8, dir: -b.dir, knockback: 260, knockdown: true, hard: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
+    const qEnd = f => { if (f.cine && f.cine.q) { f.cine.done = true; f.qEnd(w); } };   // un definitivo 'q' que pierde (o empata) se acaba
+    if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; if (b.q) qEnd(f); f.invuln = 0; f.takeHit({ damage: b.damage * (b.q ? 0.4 : 0.8), dir: -b.dir, knockback: 260, knockdown: true, hard: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
+    if (c.bp.q || c.bo.q) {   // choque con definitivo 'q': el ganador sigue con su técnica y atrapa al perdedor (su animación y su daño); el perdedor la pierde
+      const [wf, wb, lf, lb] = win === 0 ? [p, c.bp, o, c.bo] : [o, c.bo, p, c.bp]; lb.on = false; if (lb.q) qEnd(lf); lf.invuln = 0;
+      if (wb.q && wf.cine && wf.cine.q) { const wc = wf.cine; wc.res = 0; wf.qGot(w); const H = wc.sk.q.hits || []; while (wc.hit < H.length && H[wc.hit] < wc.T) wc.hit++; lf.takeHit({ damage: lb.damage * 0.4, dir: wb.dir, knockback: 0, stun: 0.6, unblockable: true, hard: true, cine: true, src: wf }); }
+      else { wb.len = Math.abs(lf.x - wb.x0) + 40; wb.t = Math.max(0, wb.sk.life - 0.5); lf.takeHit({ damage: wb.damage * 1.5 + lb.damage * 0.4, dir: wb.dir, knockback: 380, knockdown: true, unblockable: true, hard: true }); }
+      w.combat.onHit && w.combat.onHit(wf, lf, 6, 0.1, 3, wb.damage, true); w.vClashText = { t: 1.4, text: win === 0 ? '¡GANAS EL CHOQUE!' : '¡PIERDES EL CHOQUE!' }; return; }
     const [wf, wb, lf, lb] = win === 0 ? [p, c.bp, o, c.bo] : [o, c.bo, p, c.bp];
     lb.on = false; wb.len = Math.abs(lf.x - wb.x0) + 40; wb.t = Math.max(0, wb.sk.life - 0.5); lf.invuln = 0;
     lf.takeHit({ damage: wb.damage * 1.5 + lb.damage * 0.7, dir: wb.dir, knockback: 380, knockdown: true, unblockable: true, hard: true });

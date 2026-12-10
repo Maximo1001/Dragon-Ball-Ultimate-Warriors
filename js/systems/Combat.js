@@ -61,7 +61,8 @@ DB.Combat = class {
       if (t.team === b.team || !t.alive || (!this.world.arena && Math.abs(t.y - b.y) > C.DEPTH_TOLERANCE + (b.sk.depthTol || 24))) continue;
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       if (this.world.arena) { const dd = Math.abs(t.x - b.x0), by = b.y + (b.ky || 0) * dd, bz = b.z + (b.kz || 0) * dd; if (Math.abs(t.y - by) > C.DEPTH_TOLERANCE + (b.sk.depthTol || 24) || Math.abs(t.z + t.stats.hurtH * 0.5 - bz) > t.stats.hurtH * 0.6 + 34 * ((b.sk.scale || 3) / 3)) continue; }
-      const A = this.world.arena; if (A && !A.clash && t.state === 'cast' && t.currentSkill && t.currentSkill.type === 'beam' && t.facing === -b.dir && A.forceClash(b, t)) return;   // duelo 3D: si el rival está cargando su propio rayo de frente, ¡CHOQUE!
+      const A = this.world.arena; if (A && !A.clash && t.state === 'cast' && t.currentSkill && t.currentSkill.type === 'beam' && t.facing === -b.dir && A.forceClash(b, t)) return;
+      if (A && !A.clash && t.qBeamLive && (t.qBeamLive() || t.qBeamWind()) && t.facing === -b.dir && A.qClashBeam(b, t)) return;   // contra un definitivo de rayo que sale (o va a salir) de frente: ¡CHOQUE!   // duelo 3D: si el rival está cargando su propio rayo de frente, ¡CHOQUE!
       const r = t.takeHit({ damage: b.damage * this.dm(b.owner), dir: b.dir, knockback: b.sk.knockback * (last ? 2.5 : 1), stun: b.sk.stun, knockdown: last, kind: 'ki', hard: true, src2: b.owner });
       if (r) this.onHit(b.owner, t, b.sk.shake, b.sk.hitstop, last ? 3 : 2, b.damage, r);
     }

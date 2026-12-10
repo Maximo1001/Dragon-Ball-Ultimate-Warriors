@@ -91,7 +91,7 @@ for k, sp in enumerate(SPECS):
         ANIMS[set_name][2].update(spec); q['missParts'] = mp
     if q['open']['type'] == 'beam' and 'reach' not in q['open']: q['open']['reach'] = reach_of(D, [p[0] for p in sp['parts']])
     sid = f"q_{sp['ch']}_{sp['form']}" + (f'_s{k}' if sp.get('special') else '')
-    out_sk[sid] = {'type': 'cine', 'name': sp['name'], 'cost': 38 if sp.get('special') else 80, 'damage': 60 if sp.get('special') else 150, 'ult': not sp.get('special'), 'invuln': 1,
+    out_sk[sid] = {'type': 'cine', 'name': sp['name'], 'cost': 38 if sp.get('special') else 80, 'damage': 50 if sp.get('special') else 125, 'ult': not sp.get('special'), 'invuln': 1,
                    'flash': sp.get('flash'), 'requireAnim': parts[0][0], 'desc': sp.get('desc') or 'Definitivo de Z Legends 3 con su animación original.', 'q': q}
     assign.append([sp['ch'], sp['form'], 'sp' if sp.get('special') else 'ult', sid, sp.get('mode', 'alt')])
     print(f"{sid:28s} {tl:5.2f}s  " + ' '.join(tlog) + (f"  reach={q['open'].get('reach')}" if q['open']['type'] == 'beam' else ''))

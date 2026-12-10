@@ -70,7 +70,7 @@ Object.assign(DB.Fighter.prototype, {
     c.got = true; f.cineBy = this; c.ax = f.x; c.ay = f.y; world.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 20, '¡ATRAPADO!', '#ffe27a', 24); this.cineHit(world, 0.04, false); world.hitStop = Math.max(world.hitStop, 0.12);
   },
   updateCine(dt, world) {
-    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; this.invuln = Math.max(this.invuln, 0.15);
+    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; if (c.tried || c.res === 1 || (world.storyLock && world.storyLock.f === this)) this.invuln = Math.max(this.invuln, 0.15);   // (vulnerable mientras prepara)
     if (!f || f.ringOut) { this.cineEnd(world); return; }
     const K = S.kind || 'rush', chkT = st.chk != null ? Math.min(st.chk, c.dur) : c.dur;
     if (!c.got && !c.miss) {   // ENTRADA
@@ -120,6 +120,14 @@ Object.assign(DB.Fighter.prototype, {
   qPart() { const c = this.cine, P = c.sk.q.parts; let acc = 0, i = 0; for (; i < P.length; i++) { if (c.T < acc + P[i][1] || i === P.length - 1) break; acc += P[i][1]; } if (i !== c.pi) { c.pi = i; this.play(P[i][0], true); } },
   qKey(K, t, def) { if (!K || !K.length) return def; if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const a = K[i - 1], b = K[i], k = (t - a[0]) / Math.max(1e-3, b[0] - a[0]); return a[1] + (b[1] - a[1]) * k; } return K[K.length - 1][1]; },
   qEnd(world) { const c = this.cine; if (c.foe && c.foe.cineBy === this) c.foe.cineBy = null; this.cine = null; this.invuln = Math.max(this.invuln, 0.25); this.flying = this.z > 20; this.vz = 0; this.toIdle(); },
+  /** Le cortan la técnica mientras la prepara: se pierde (y el Ki gastado), la esfera que sostenía se deshace y suelta al rival si lo tenía. */
+  cineCancel(world) {
+    const c = this.cine; if (!c) return; if (c.orbS && !c.thrown) c.orbS.life = 0; if (c.foe && c.foe.cineBy === this) c.foe.cineBy = null; this.cine = null;
+    if (world) world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 34, '¡INTERRUMPIDO!', '#ff8a5a', 22);
+  },
+  /** Rayo de técnica 'q' que está saliendo ahora mismo (para el choque de rayos). */
+  qBeamLive() { const c = this.cine; if (!c || !c.q || c.done || c.res === 2) return null; const q = c.sk.q; if (q.open.type !== 'beam' || c.T < q.open.t || (q.fin != null && c.T >= q.fin - 0.05)) return null; return c; },
+  qBeamWind() { const c = this.cine; if (!c || !c.q || c.res) return null; const q = c.sk.q; return q.open.type === 'beam' && c.T < q.open.t ? c : null; },
   qCan(f) { return f && f.alive && !f.ringOut && f.invuln <= 0 && f.state !== 'dying' && !(f.state === 'knockdown' && f.hardKD); },
   qGot(world) {
     const c = this.cine, f = c.foe; c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; f.cineBy = this; if (f.state !== 'hurt') f.setState('hurt'); f.kbx = 0; f.vz = 0; f.blownT = 0; c.fx0 = f.x; c.fy0 = f.y; c.fz0 = f.z;
@@ -139,7 +147,10 @@ Object.assign(DB.Fighter.prototype, {
   },
   qFx(world, e) { const c = this.cine, f = c.foe, foe = e[3] === 'foe', bx = foe ? f.x : this.x, by = foe ? f.y : this.y, bz = foe ? f.z : this.z; this.cineFx(world, e[1], e[2], bx + this.facing * (e[4] || 0), by - bz - (e[5] || 0), e[6] || 1, this.facing, 0, e[8] || 0); },
   qUpdate(dt, world) {
-    const c = this.cine, q = c.sk.q, f = c.foe, A = world.arena; this.invuln = Math.max(this.invuln, 0.15);
+    const c = this.cine, q = c.sk.q, f = c.foe, A = world.arena;
+    // INVULNERABLE solo cuando la técnica ya ha salido (lo tiene atrapado, la esfera va en vuelo o el rayo ya dispara) o en el golpe final preparado de la historia.
+    // Mientras carga (Genkidama, Death Ball, la preparación de un rayo o de un golpe) se le puede cortar con cualquier golpe o ráfaga de Ki
+    if (c.res === 1 || c.thrown || (q.open.type === 'beam' && c.T >= q.open.t && c.res !== 2) || (world.storyLock && world.storyLock.f === this)) this.invuln = Math.max(this.invuln, 0.15);
     if (!f || f.ringOut) { this.qEnd(world); return; }
     if (c.cutT != null) { if ((c.cutT -= dt) <= 0) this.qEnd(world); return; }
     c.T += dt; const T = c.T; this.qPart(); const o = q.open;
@@ -153,7 +164,9 @@ Object.assign(DB.Fighter.prototype, {
       if (!c.res && T >= o.t && o.type === 'beam') {   // RAYO: la onda crece con su sprite; atrapa al rival SOLO cuando la punta de la energía lo alcanza (si no llega, sale igual y no daña)
         const fr = DB.Assets.frame(this.anim.set, this.anim.frameNumber); if (fr) { const fl = this.anim.def.flip && this.anim.def.flip[this.anim.frame]; c.br = Math.max(c.br || 0, (fl ? fr.ax : fr.w - fr.ax) * (fr.s || DB.Config.SCALE)); } if (o.grow) c.br = Math.max(c.br || 0, o.grow[2] * Math.min(1, Math.max(0, (T - o.grow[0]) / Math.max(0.01, o.grow[1] - o.grow[0]))));   // (onda en un efecto aparte)
         const dx = f.x - this.x, ady = Math.abs(f.y - this.y), dz = f.z + f.stats.hurtH * 0.5 - (this.z + (o.z || 80)), front = Math.sign(dx || this.facing) === this.facing;
-        if (this.qCan(f) && front && Math.abs(dx) - 30 <= Math.min(o.reach, c.br || 0) && ady < 90 && Math.abs(dz) < (o.h || 150)) { this.qGot(world); const H = q.hits || []; while (c.hit < H.length && H[c.hit] < T) c.hit++; }
+        const fw = f.qBeamWind && f.qBeamWind(); if (fw && f.facing === -this.facing && fw.sk.q.open.t - fw.T < 0.9) { fw.T = fw.sk.q.open.t; }   // el rival cargaba su rayo de frente: lo suelta ya (y chocan)
+        if (A && f.qBeamLive && f.qBeamLive() && f.facing === -this.facing && ady < 110) { /* los dos rayos de frente: el choque lo decide la arena */ }
+        else if (this.qCan(f) && front && Math.abs(dx) - 30 <= Math.min(o.reach, c.br || 0) && ady < 90 && Math.abs(dz) < (o.h || 150)) { this.qGot(world); const H = q.hits || []; while (c.hit < H.length && H[c.hit] < T) c.hit++; }
         else if (T >= (q.fin != null ? q.fin : q.total) - 0.05) this.qMiss(world);
       }
       if (!c.res && T >= o.t && o.type !== 'beam') {

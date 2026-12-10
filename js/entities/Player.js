@@ -12,7 +12,7 @@ DB.Player = class extends DB.Fighter {
     if (this.world0 && this.world0.arena) {   // BÚFER DE ENTRADA (1 VS 1): golpe / golpe fuerte pulsados justo antes de poder actuar (al caer, al acabar un dash o un aturdimiento) salen en cuanto puedes
       const busy = ['hurt', 'knockdown', 'cast', 'transform', 'land', 'guardBreak'].includes(this.state), free = this.state === 'idle' || this.state === 'walk';
       if (!this.ibuf) this.ibuf = {}; for (const a of ['attack', 'heavy']) { if (it[a] && busy) { this.ibuf[a] = 10; it[a] = false; } else if (this.ibuf[a] > 0) { this.ibuf[a]--; if (free) { it[a] = true; this.ibuf[a] = 0; } } } }   // pulsaciones hechas durante la congelación del golpe: no se pierden
-    if (this.forceSlot) { it[this.forceSlot] = true; this.forceSlot = null; }   // HISTORIA: un suceso lanza la técnica (p. ej. la Genkidama final)
+    if (this.forceSlot) { it[this.forceSlot] = true; this.forceSlot = null; this.evCast = true; }   // HISTORIA: un suceso lanza la técnica (p. ej. la Genkidama final)
   }
   /** Durante la congelación del impacto (hitstop) no se actualiza nadie: se guardan las pulsaciones para el primer fotograma siguiente
       (antes se perdían y el combo se cortaba al pulsar justo al golpear). */

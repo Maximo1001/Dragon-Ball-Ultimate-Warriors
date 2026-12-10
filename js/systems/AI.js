@@ -100,7 +100,14 @@ DB.AI = {
         y rematar con la definitiva. Devuelve true si ya ha decidido este fotograma. */
     tactics(e, dt, world, a, d, it, p) {
       const S = DB.aiStyle(e), R0 = [0.12, 0.32, 0.58][d], R = Math.min(0.95, R0 * S.def), dx = p.x - e.x, adx = Math.abs(dx), ady = Math.abs(p.y - e.y), near = adx < 150 && ady < 45, free = e.state === 'idle' || e.state === 'walk', clr = () => { for (const k of ['attack', 'skill', 'special', 'special2', 'ultimate', 'jump', 'guard', 'transform', 'dash', 'heavy', 'grab']) it[k] = false; it.mx = it.my = 0; };
-      if (e.forceSlot) { clr(); it[e.forceSlot] = true; e.forceSlot = null; return true; }   // HISTORIA: un suceso le hace lanzar su técnica
+      if (e.forceSlot) { clr(); it[e.forceSlot] = true; e.forceSlot = null; e.evCast = true; return true; }   // HISTORIA: un suceso le hace lanzar su técnica
+      // 0) DEFINITIVO DEL JUGADOR mientras lo prepara: cortárselo con una ráfaga de Ki, alejarse (cuerpo a cuerpo / zona) o salir de la línea (rayo / esfera)
+      const pc = p.cine && p.cine.q && !p.cine.res ? p.cine : null; if (!pc) a.ultSeen = false;
+      if (pc && free && !a.ultSeen) { a.ultSeen = true; const ty = pc.sk.q.open.type, left = (pc.sk.q.open.t || 0) - pc.T;
+        if (Math.random() < Math.min(0.95, R * 1.5)) { clr(); e.facing = dx >= 0 ? 1 : -1;
+          const ks = ['skill', 'special'].find(sl => { const sk = e.skillFor(sl); return sk && !sk.q && (sk.type === 'projectile' || sk.type === 'beam' || sk.type === 'volley' || sk.type === 'multi') && e.skillAvailable(sk) && e.ki >= sk.cost; });
+          if (ks && ady < 50 && left > 0.45) { it[ks] = true; return true; }   // le corta la carga
+          if (e.dashCd <= 0 && e.character.dash) { it.dash = true; if (ty === 'melee' || ty === 'area') { it.mx = -Math.sign(dx || 1); it.my = 0; } else { it.mx = 0; it.my = e.y > world.arena.cy ? -1 : 1; } return true; } } }
       if (a.guardHold > 0) { a.guardHold -= dt; if (free || e.state === 'guard') { clr(); it.guard = true; return true; } }
       // 1) DEFENSA: el jugador empieza un golpe a su alcance
       if (p.state !== 'attack' || p.attackHitDone) a.defSeen = false;
@@ -123,7 +130,7 @@ DB.AI = {
       else a.dashAtk = false;
       if (free && adx > 200 && adx < 380 && ady < 30 && e.character.runAttack && e.form.anims.runAttack && e.dashCd <= 0 && Math.random() < R0 * dt * 0.8 / S.pace) { clr(); a.dashAtk = true; it.dash = true; it.mx = Math.sign(dx); return true; }
       // 6) REMATE con la definitiva cuando el jugador está tocado y en el suelo / aturdido
-      const us = e.skillFor('ultimate'); if (us && free && e.skillAvailable(us) && e.ki >= us.cost && p.hp < p.stats.maxHp * 0.4 && (p.state === 'knockdown' || p.state === 'hurt') && ady < 40 && !(a.ultCd > 0) && Math.random() < R * 0.35) { a.ultCd = 6; clr(); e.facing = dx >= 0 ? 1 : -1; it.ultimate = true; return true; }
+      const us = e.skillFor('ultimate'), usNear = !(us && us.q && (us.q.open.type === 'melee' || us.q.open.type === 'area')) || adx < (us.q.open.reach || 150) * 0.8; if (us && usNear && free && e.skillAvailable(us) && e.ki >= us.cost && p.hp < p.stats.maxHp * 0.4 && (p.state === 'knockdown' || p.state === 'hurt') && ady < 40 && !(a.ultCd > 0) && Math.random() < R * 0.35) { a.ultCd = 6; clr(); e.facing = dx >= 0 ? 1 : -1; it.ultimate = true; return true; }
       if (a.ultCd > 0) a.ultCd -= dt;
       // 7) TRANSFORMACIÓN cuando hay distancia y Ki de sobra (no solo al ir perdiendo)
       if (d >= 1 && free && e.form.next && adx > 240 && !a.transformed) { const nf = e.character.forms[e.form.next]; if (e.ki >= (nf.cost || 0) + 25 && Math.random() < dt * [0, 0.05, 0.12][d]) { a.transformed = true; clr(); it.transform = true; return true; } }
