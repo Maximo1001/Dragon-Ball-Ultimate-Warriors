@@ -219,6 +219,18 @@ DB.Arena3D = class {
     if ((lp || lo) && p.facing === -o.facing && p.facing * (o.x - p.x) > 0 && Math.abs(p.y - o.y) < 110) {
       const bp = lp ? this.qPseudo(p) : w.beams.find(b => b.on && b.owner === p && b.dir === p.facing), bo = lo ? this.qPseudo(o) : w.beams.find(b => b.on && b.owner === o && b.dir === o.facing);
       if (bp && bo) { this.startClash(bp, bo, (bp.x0 + bo.x0) / 2); return; } }
+    // ESFERA CONTRA ESFERA: si dos esferas lanzadas se encuentran en el aire, estallan las dos (se anulan)
+    { const orbOf = f => { const GB = w.genki, q = f.qOrbFly && f.qOrbFly(); return q ? q : GB && GB.on && GB.thrown && GB.owner === f ? { gb: GB, x: GB.x, y: GB.y, z: GB.z } : null; }, a = orbOf(p), b = orbOf(o);
+      if (a && b && Math.abs(a.x - b.x) < 150 && Math.abs(a.y - b.y) < 130) { const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, mz = (a.z + b.z) / 2;
+        for (const [ob, f] of [[a, p], [b, o]]) { if (ob.gb) ob.gb.on = false; else { if (ob.c.pjS) ob.c.pjS.life = 0; ob.c.pj = null; ob.c.res = 2; } }
+        w.effects.kiBoom(mx, my - mz, 140, '255,240,200', true); w.effects.shockwave(mx, my, 240, '255,240,180'); w.effects.flash(0.8); w.cameraShake(10); w.hitStop = 0.12; DB.Audio.play('bigBoom'); w.vClashText = { t: 1.4, text: '¡SE ANULAN!' }; return; } }
+    // RAYO CONTRA ESFERA (Genkidama, Death Ball…): si la esfera en vuelo se mete en el rayo, chocan; quien gane el pulso la empuja
+    for (const [g, f] of [[p, o], [o, p]]) { const GB = w.genki, ob = (f.qOrbFly && f.qOrbFly()) || (GB && GB.on && GB.thrown && GB.owner === f ? { gb: GB, x: GB.x, y: GB.y, z: GB.z, c: { sk: GB.sk } } : null); if (!ob) continue;
+      const qb = g.qBeamLive && g.qBeamLive(), nb = !qb && w.beams.find(b => b.on && b.owner === g), dir = g.facing, x0 = g.x + dir * 70;
+      const tip = qb ? x0 + dir * Math.max(0, (qb.br || 0) - 70) : nb ? nb.x0 + nb.dir * nb.len : null; if (tip == null || (nb && nb.dir !== dir)) continue;
+      const along = dir * (ob.x - x0); if (along < 0 || along > Math.abs(tip - x0) + 40 || Math.abs(ob.y - g.y) > 120 || Math.abs(ob.z - (g.z + 90)) > 190) continue;
+      const bb = qb ? this.qPseudo(g) : nb, oo = { orb: true, gb: ob.gb, owner: f, on: true, x0: f.x, y: ob.y, z: ob.z, dir: -dir, len: 100, damage: ob.c.sk.damage || 60, sk: ob.c.sk, spr: ob.c.pjS, pieces: { proc: { c: ob.c.sk.flash || f.auraColor || '255,160,90' } } };
+      this.startClash(g === p ? bb : oo, g === p ? oo : bb, ob.x); return; }
     const bp = w.beams.find(b => b.on && b.owner === p), bo = w.beams.find(b => b.on && b.owner === o); if (!bp || !bo || bp.dir === bo.dir) return;
     if ((Math.abs(bp.y - bo.y) > 70 && !(bp.ky || bo.ky)) || bp.dir * (bo.x0 - bp.x0) <= 0) return;   /* rayos apuntados el uno al otro: se encuentran aunque estén a distinta profundidad */
     const tp = bp.x0 + bp.dir * bp.len, to = bo.x0 + bo.dir * bo.len; if (bp.dir * (tp - to) < 0) return;
@@ -256,6 +268,8 @@ DB.Arena3D = class {
     c.shown += (c.power - c.shown) * Math.min(1, dt * 10); c.pp = Math.max(0, c.pp - dt * 4);
     c.x = c.cx + c.shown * c.sgn * c.half;
     c.bp.len = Math.max(10, Math.abs(c.x - c.bp.x0)); c.bo.len = Math.max(10, Math.abs(c.x - c.bo.x0));
+    for (const b of [c.bp, c.bo]) if (b.orb && b.gb) { const bo = (b === c.bp ? c.bo : c.bp).owner; b.gb.x = c.x; b.gb.z += ((bo.z + bo.stats.hurtH * 0.5) - b.gb.z) * Math.min(1, dt * 8); }
+    for (const b of [c.bp, c.bo]) if (b.orb && b.spr) { const bo = (b === c.bp ? c.bo : c.bp).owner; b.spr.x = c.x; b.spr.y += ((bo.y - bo.z - bo.stats.hurtH * 0.5) - b.spr.y) * Math.min(1, dt * 8); b.spr.life = Math.max(b.spr.life, b.spr.t + 0.5); }   // la esfera se queda en el punto de choque, a la altura del rayo
     for (const f of [p, o]) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash > 0) c.flash -= dt;
     if (Math.floor(c.t * 8) !== Math.floor((c.t - dt) * 8)) { w.effects.shockwave(c.x, (p.y + o.y) / 2, 36 + Math.random() * 30, '255,255,255'); w.cameraShake(1.2 + Math.abs(c.vel) * 2); }
     if ((Math.abs(c.power) >= 1 && Math.abs(c.shown) > 0.96) || c.t > (SL ? 10 : 9)) this.resolveClash(SL ? 0 : c.shown > 0.08 ? 0 : c.shown < -0.08 ? 1 : -1);
@@ -266,6 +280,21 @@ DB.Arena3D = class {
     w.effects.shockwave(c.x, (p.y + o.y) / 2, 260, '255,240,180');
     const qEnd = f => { if (f.cine && f.cine.q) { f.cine.done = true; f.qEnd(w); } };   // un definitivo 'q' que pierde (o empata) se acaba
     if (win < 0) { for (const [f, b] of [[p, c.bp], [o, c.bo]]) { b.on = false; if (b.q) qEnd(f); f.invuln = 0; f.takeHit({ damage: b.damage * (b.q ? 0.4 : 0.8), dir: -b.dir, knockback: 260, knockdown: true, hard: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
+    if (c.bp.orb || c.bo.orb) {   // RAYO CONTRA ESFERA
+      const ob = c.bp.orb ? c.bp : c.bo, bb = c.bp.orb ? c.bo : c.bp, of = ob.owner, bf = bb.owner, oc = of.cine, orbWins = (win === 0) === (ob === c.bp), y = ob.y, z = ob.z;
+      const endBeam = () => { bb.on = false; if (bb.q && bf.cine && bf.cine.q) { bf.cine.done = true; bf.qEnd(w); } bf.invuln = 0; };
+      if (win < 0) {   // empate: la esfera estalla en medio y el rayo se apaga; los dos se llevan la onda expansiva
+        endBeam(); if (ob.spr) ob.spr.life = 0; if (ob.gb) ob.gb.on = false; if (oc && oc.q) { oc.pj = null; oc.done = true; } w.effects.kiBoom(c.x, y - z, 120, ob.pieces.proc.c, true);
+        for (const f of [of, bf]) { f.invuln = 0; f.takeHit({ damage: 0.3 * Math.max(ob.damage, bb.damage), dir: f.x >= c.x ? 1 : -1, knockback: 300, knockdown: true, hard: true }); } w.vClashText = { t: 1.4, text: '¡EMPATE DE PODER!' }; return; }
+      if (orbWins) {   // la esfera se traga el rayo y sigue hasta el que lo disparó
+        endBeam(); if (ob.gb) { ob.gb.dir = bf.x >= c.x ? 1 : -1; ob.gb.travel = 0; } else if (oc && oc.q) { oc.res = 0; of.qOrbRetarget(w, c.x, y, z, bf); } }
+      else {   // el rayo la devuelve: la esfera estalla encima del que la lanzó y el rayo lo atrapa
+        if (ob.spr) ob.spr.life = 0; if (ob.gb) ob.gb.on = false; if (oc && oc.q) { oc.pj = null; oc.done = true; of.qEnd(w); } of.invuln = 0; w.effects.kiBoom(of.x, of.y - of.z - of.stats.hurtH * 0.5, 120, ob.pieces.proc.c, true);
+        of.takeHit({ damage: ob.damage * 0.5, dir: bb.dir, knockback: 0, stun: 0.6, unblockable: true, hard: true, cine: !!bb.q, src: bf });
+        if (bb.q && bf.cine && bf.cine.q) { const bc = bf.cine; bc.foe = of; bc.res = 0; bf.qGot(w); const H = bc.sk.q.hits || []; while (bc.hit < H.length && H[bc.hit] < bc.T) bc.hit++; }
+        else if (!bb.q) { bb.len = Math.abs(of.x - bb.x0) + 40; bb.t = Math.max(0, bb.sk.life - 0.5); of.takeHit({ damage: bb.damage * 1.2, dir: bb.dir, knockback: 380, knockdown: true, unblockable: true, hard: true }); } }
+      const wf = orbWins ? of : bf, lf = orbWins ? bf : of; w.combat.onHit && w.combat.onHit(wf, lf, 6, 0.1, 3, orbWins ? ob.damage : bb.damage, true);
+      w.vClashText = { t: 1.4, text: win === 0 ? '¡GANAS EL CHOQUE!' : '¡PIERDES EL CHOQUE!' }; return; }
     if (c.bp.q || c.bo.q) {   // choque con definitivo 'q': el ganador sigue con su técnica y atrapa al perdedor (su animación y su daño); el perdedor la pierde
       const [wf, wb, lf, lb] = win === 0 ? [p, c.bp, o, c.bo] : [o, c.bo, p, c.bp]; lb.on = false; if (lb.q) qEnd(lf); lf.invuln = 0;
       if (wb.q && wf.cine && wf.cine.q) { const wc = wf.cine; wc.res = 0; wf.qGot(w); const H = wc.sk.q.hits || []; while (wc.hit < H.length && H[wc.hit] < wc.T) wc.hit++; lf.takeHit({ damage: lb.damage * 0.4, dir: wb.dir, knockback: 0, stun: 0.6, unblockable: true, hard: true, cine: true, src: wf }); }

@@ -127,6 +127,12 @@ Object.assign(DB.Fighter.prototype, {
   },
   /** Rayo de técnica 'q' que está saliendo ahora mismo (para el choque de rayos). */
   qBeamLive() { const c = this.cine; if (!c || !c.q || c.done || c.res === 2) return null; const q = c.sk.q; if (q.open.type !== 'beam' || c.T < q.open.t || (q.fin != null && c.T >= q.fin - 0.05)) return null; return c; },
+  /** Esfera lanzada en vuelo (no la que cae desde lo alto): dónde está ahora (para el choque con un rayo). */
+  qOrbFly() { const c = this.cine; if (!c || !c.q || !c.pj || c.pj.drop || c.pj.sx == null) return null; const j = c.pj, k = Math.max(0, Math.min(1, j.t / j.T));
+    return { c, x: j.sx + (j.tx - j.sx) * k, y: j.sy + (j.ty - j.sy) * k, z: j.sz + (j.tz - j.sz) * k }; },
+  /** Tras ganar el choque, la esfera sigue desde donde estaba hasta el que disparó el rayo (y le estalla encima). */
+  qOrbRetarget(world, x, y, z, tgt) { const c = this.cine, B = c.sk.q.orb; if (c.pjS) c.pjS.life = 0; const tx = tgt.x, ty = tgt.y, tz = tgt.z + tgt.stats.hurtH * 0.5, Tt = Math.max(0.25, Math.hypot(tx - x, (ty - y) * 1.2, tz - z) / (B.speed * 1.2));
+    c.foe = tgt; c.pj = { t: 0, T: Tt, tx, ty, tz, sx: x, sy: y, sz: z }; this.cineFx(world, B.set || 'zfxa', B.key, x, y - z, B.sc, this.facing, (tx - x) / Tt, Tt, ((ty - tz) - (y - z)) / Tt); c.pjS = world.effects.sprites[world.effects.sprites.length - 1]; },
   qBeamWind() { const c = this.cine; if (!c || !c.q || c.res) return null; const q = c.sk.q; return q.open.type === 'beam' && c.T < q.open.t ? c : null; },
   qCan(f) { return f && f.alive && !f.ringOut && f.invuln <= 0 && f.state !== 'dying' && !(f.state === 'knockdown' && f.hardKD); },
   qGot(world) {
@@ -194,7 +200,7 @@ Object.assign(DB.Fighter.prototype, {
       const tx = f.x, ty = f.y, tz = f.z + f.stats.hurtH * 0.5, Tt = B.drop / B.speed; c.pj = { t: -0.3, T: Tt, tx, ty, tz, drop: true }; }
     if (c.pj && c.pj.drop && !c.pj.sp && c.pj.t + dt >= 0) { c.pj.sp = true; const j = c.pj; this.cineFx(world, B.set || 'zfxa', B.key, j.tx, j.ty - j.tz - B.drop, B.sc, this.facing, 0, j.T, B.drop / j.T); }
     if (B && !c.pj && !c.thrown && T >= B.t1) { c.thrown = true; const sx = this.x + this.facing * (B.ox || 0), sz = this.z + B.oy, tx = f.x, ty = f.y, tz = f.z + f.stats.hurtH * 0.5, Tt = Math.max(0.3, Math.hypot(tx - sx, (ty - this.y) * 1.2, tz - sz) / B.speed);
-      c.pj = { t: 0, T: Tt, tx, ty, tz }; this.cineFx(world, B.set || 'zfxa', B.key, sx, this.y - sz, B.sc, this.facing, (tx - sx) / Tt, Tt, ((ty - tz) - (this.y - sz)) / Tt); }
+      c.pj = { t: 0, T: Tt, tx, ty, tz, sx, sy: this.y, sz }; this.cineFx(world, B.set || 'zfxa', B.key, sx, this.y - sz, B.sc, this.facing, (tx - sx) / Tt, Tt, ((ty - tz) - (this.y - sz)) / Tt); c.pjS = world.effects.sprites[world.effects.sprites.length - 1]; }
     if (c.pj && (c.pj.t += dt) >= c.pj.T) { const j = c.pj; c.pj = null; c.landed = true; if (!(B.x && this.cineFx(world, B.set || 'zfxa', B.x, j.tx, j.ty - j.tz + (B.xoy || 60), B.xs || 1, this.facing))) world.effects.kiBoom(j.tx, j.ty - j.tz, 90, c.sk.flash, true); world.cameraShake(10);
       if (this.qCan(f) && Math.hypot(f.x - j.tx, (f.y - j.ty) * 1.3, (f.z + f.stats.hurtH * 0.5) - j.tz) < (B.r || 170)) { c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; this.qDamage(world, 1, true); c.done = true; } else c.res = 2; }
     // APRESADO: nada de zarandeos; el rival se queda en su sitio (o sube/se aparta donde lo dice la técnica) y el atacante se coloca suave
