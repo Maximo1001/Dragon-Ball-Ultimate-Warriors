@@ -22,12 +22,12 @@ SPECS = [
        open=dict(t=0.3, type='melee', reach=150), miss='cut', hits=[0.31, 0.5, 0.66, 'p1+0.02', 'p1+0.2', 'p1+0.4', 'p2+0.02', 'p3+0.02', 'p3+0.2', 'p4+0.02', 'p6+0.2', 'p7+0.05', 'p7+0.3', 'p7+0.55'],
        fin='p8+0.02', at=[[0, 80], ['p5', 80], ['p6', 230]], push=[['p6', 0], ['p8', 140]], launch=[850, 450]),
   # GOKU BLUE: GALICK KAMEHAMEHA — sin golpes: carga el Kamehameha, aparece Vegeta Blue a su lado cargando el Galick Gun y disparan juntos
-  # (la onda combinada daña solo si llega; si no, sale igual)
+  # GOKU BLUE: GALICK KAMEHAMEHA — sin golpes: la parte del original en la que Goku y Vegeta Blue (que ya sale en la animación) cargan juntos
+  # y disparan la onda combinada (daña solo si llega; si no, sale igual)
   dict(ch='goku', form='blue', cid='gokublue', mode='alt', name='GALICK KAMEHAMEHA', flash='120,200,255',
-       parts=[('Special_ExtremeSpeedKamehameha_Pt2', None, 1, None), ('Ultimate_GalickKamehameha_Pt10', None), ('Ultimate_GalickKamehameha_Pt11', None), ('Ultimate_GalickKamehameha_Pt12', None),
+       parts=[('Ultimate_GalickKamehameha_Pt9', None), ('Ultimate_GalickKamehameha_Pt10', None), ('Ultimate_GalickKamehameha_Pt11', None), ('Ultimate_GalickKamehameha_Pt12', None),
               ('Ultimate_GalickKamehameha_Pt13', 1.2), ('Ultimate_GalickKamehameha_Final', None)],
-       open=dict(t='p1', type='beam', h=160), miss='play', hits=['p1+0.1', 'p2+0.05', 'p4+0.1', 'p4+0.35', 'p4+0.6', 'p4+0.85', 'p4+1.1'], fin='p5', beamHits=True, launch=[1000, 450],
-       helper=dict(set='vegeta_blue', cf=[81, 84], ff=[94], t0=0.1, t1='p1', t2='p5', dx=130, dy=35, col='120,200,255')),
+       open=dict(t='p1', type='beam', h=160), miss='play', hits=['p1+0.1', 'p2+0.05', 'p4+0.1', 'p4+0.35', 'p4+0.6', 'p4+0.85', 'p4+1.1'], fin='p5', beamHits=True, launch=[1000, 450]),
   # VEGETA: GALAXY BREAKER — se eleva en un pilar de energía y revienta el suelo a su alrededor: solo daña de cerca
   dict(ch='vegeta', form='base', cid='vegeta', mode='alt', name='GALAXY BREAKER', flash='170,200,255',
        parts=[('UltimateAttack_GalaxyBreaker', None), ('UltimateAttack_GalaxyBreaker_Pt2', None), ('UltimateAttack_GalaxyBreaker_Final', None)],
