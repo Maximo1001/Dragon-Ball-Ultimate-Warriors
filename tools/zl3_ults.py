@@ -40,8 +40,11 @@ fxD, fxP = load_pkg('fx'); safe = lambda k: re.sub(r'[^A-Za-z0-9]+', '_', k).str
 M.pop('zfxa', None); ANIM.pop('zfxa', None)
 add_anims('zfxa', fxD, fxP, {safe(k): (k, 'loop' if fxD['a'][k].get('l') else 'once') for k in fxD['a']}, SC=3.1)
 fxeD, fxeP = load_pkg('fxe'); M.pop('zfxb', None); ANIM.pop('zfxb', None)
-want = [k for k in fxeD['a'] if k.split(':')[0] in ('gogetablue_ultimateataque_effects', 'gogetablue_effects_sprite', 'gogetablue_special2_effect2_sprite', 'explosao_sprite', 'impactoderochas_sprite', 'makankosappo_sprite')]
-add_anims('zfxb', fxeD, fxeP, {safe(k): (k, 'once') for k in want}, SC=3.1)
+want = [k for k in fxeD['a'] if k.split(':')[0] in ('gogetablue_ultimateataque_effects', 'gogetablue_effects_sprite', 'gogetablue_special2_effect2_sprite', 'explosao_sprite', 'impactoderochas_sprite', 'makankosappo_sprite',
+    'hitto_special_hit_effect_sprite', 'hitto_special_impact_effect_sprite', 'hitto_timerelease_effect_sprite', 'hitto_timeskip_sprite', 'trunksobjetos_sprite', 'janemba_objetos',
+    'zamasueffects_sprite', 'zamasu_attack_assist', 'moro73_lavaball_sprite', 'moro73_donotinsist_sprite', 'superbaby2_objetos', 'freeza_efeitos_sprite', 'jiren_efeitos_sprite', 'kiensan_sprite',
+    'gokublackrose_clones_attack_sprite', 'kidbuu_e_cell_effects', 'piccolo_e_android18_effect_sprite', 'piccolo_e_android18_effect_2_sprite', 'efeito_quebravento_sprite', 'bills_effects', 'vegetaego_effects')]
+add_anims('zfxb', fxeD, fxeP, {safe(k): (k, 'loop' if fxeD['a'][k].get('l') else 'once') for k in want}, SC=3.1)
 
 # ---------------- definitivos (a mano) y especiales (ondas de energía) ----------------
 sys.path.insert(0, os.path.dirname(__file__)); from zl3_specs import SPECS, AUTO
@@ -87,7 +90,7 @@ for k, sp in enumerate(SPECS):
         for j, nm in enumerate(sp['missParts']): spec[f'{key}m{j}'] = (nm, 'hold', None, None); mp.append([f'{key}m{j}', round(nat(D['a'][nm]), 3)])
         ANIMS[set_name][2].update(spec); q['missParts'] = mp
     if q['open']['type'] == 'beam' and 'reach' not in q['open']: q['open']['reach'] = reach_of(D, [p[0] for p in sp['parts']])
-    sid = f"q_{sp['ch']}_{sp['form']}" + ('_s' if sp.get('special') else '')
+    sid = f"q_{sp['ch']}_{sp['form']}" + (f'_s{k}' if sp.get('special') else '')
     out_sk[sid] = {'type': 'cine', 'name': sp['name'], 'cost': 38 if sp.get('special') else 80, 'damage': 60 if sp.get('special') else 150, 'ult': not sp.get('special'), 'invuln': 1,
                    'flash': sp.get('flash'), 'requireAnim': parts[0][0], 'desc': sp.get('desc') or 'Definitivo de Z Legends 3 con su animación original.', 'q': q}
     assign.append([sp['ch'], sp['form'], 'sp' if sp.get('special') else 'ult', sid, sp.get('mode', 'alt')])
@@ -123,6 +126,7 @@ J = '''/* DEFINITIVOS Y ESPECIALES CINEMÁTICOS de los luchadores de «Z Legends
   const A = ''' + json.dumps(assign, separators=(',', ':')) + ''';
   for (const [ch, fid, kind, id, mode] of A) { const c = C[ch], F = c && c.forms[fid]; if (!F) continue; const S = F.skills = Object.assign({}, F.skills || c.skills);
     if (K[id].name === 'ATAQUE ESPECIAL') K[id].name = ('ESPECIAL DE ' + c.name).toUpperCase();
+    if (mode && mode.startsWith('slot:')) { S[mode.slice(5)] = [id]; continue; }   // a una ranura concreta (sustituye a la que había)
     if (kind === 'sp') { const free = ['specialAlt', 'skillAlt', 'special2Alt'].find(sl => !S[sl] || !S[sl].length); if (free) S[free] = [id]; else delete K[id]; continue; }   // en la primera ranura alternativa libre (si no hay, no se usa)
     if (mode === 'rep') S.ultimate = [id];                                   // era la misma técnica: la sustituye (el alternativo se queda)
     else if (mode === 'altslot') S.ultimateAlt = [id];                       // va de alternativo

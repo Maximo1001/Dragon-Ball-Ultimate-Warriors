@@ -145,17 +145,22 @@ Object.assign(DB.Fighter.prototype, {
     c.T += dt; const T = c.T; this.qPart(); const o = q.open;
     // ENTRADA: se lanza hacia él (si la técnica lo hace) y, en su momento, decide si lo atrapa
     if (!c.res) {
-      this.facing = f.x >= this.x ? 1 : -1;
+      if (T < o.t) this.facing = f.x >= this.x ? 1 : -1;
       if (o.dash && T >= o.dash[0] && T <= o.dash[1]) { const dx = f.x - this.x, dy = f.y - this.y, dz = f.z - this.z, d = Math.hypot(dx, dy, dz), stop = (o.reach || 140) * 0.6;
         if (d > stop) { const sp = Math.min(d - stop, o.dash[2] * dt); this.x += dx / d * sp; this.y += dy / d * sp; this.z = Math.max(0, this.z + dz / d * sp); this.flying = this.z > 10; } else if (o.type === 'melee' && this.qCan(f)) { this.qGot(world); } }
       if (o.warp && !c.warped && T >= o.warp[0]) { c.warped = true; const d = Math.hypot(f.x - this.x, f.y - this.y);   // SALTO TEMPORAL / TELETRANSPORTE corto: aparece pegado a él (solo si está a su alcance)
         if (d <= o.warp[1] && d > 120 && this.qCan(f)) { const ox = this.x; this.x = f.x - this.facing * (o.warp[3] || 95); this.y = f.y; this.z = f.z + (o.warp[2] || 0); this.flying = this.z > 10; world.effects.teleport(ox, this.y, this.auraColor); world.effects.teleport(this.x, this.y, this.auraColor); DB.Audio.play('teleport'); } }
-      if (!c.res && T >= o.t) {
+      if (!c.res && T >= o.t && o.type === 'beam') {   // RAYO: la onda crece con su sprite; atrapa al rival SOLO cuando la punta de la energía lo alcanza (si no llega, sale igual y no daña)
+        const fr = DB.Assets.frame(this.anim.set, this.anim.frameNumber); if (fr) c.br = Math.max(c.br || 0, (fr.w - fr.ax) * (fr.s || DB.Config.SCALE)); if (o.grow) c.br = Math.max(c.br || 0, o.grow[2] * Math.min(1, Math.max(0, (T - o.grow[0]) / Math.max(0.01, o.grow[1] - o.grow[0]))));   // (onda en un efecto aparte)
+        const dx = f.x - this.x, ady = Math.abs(f.y - this.y), dz = f.z + f.stats.hurtH * 0.5 - (this.z + (o.z || 80)), front = Math.sign(dx || this.facing) === this.facing;
+        if (this.qCan(f) && front && Math.abs(dx) - 30 <= Math.min(o.reach, c.br || 0) && ady < 90 && Math.abs(dz) < (o.h || 150)) { this.qGot(world); const H = q.hits || []; while (c.hit < H.length && H[c.hit] < T) c.hit++; }
+        else if (T >= (q.fin != null ? q.fin : q.total) - 0.05) this.qMiss(world);
+      }
+      if (!c.res && T >= o.t && o.type !== 'beam') {
         const dx = f.x - this.x, ady = Math.abs(f.y - this.y), dz = f.z + f.stats.hurtH * 0.5 - (this.z + (o.z || 80)), front = Math.sign(dx || this.facing) === this.facing;
         if (o.type === 'proj') { c.res = 3; }
         else if (!this.qCan(f)) this.qMiss(world);
         else if (o.type === 'melee' ? Math.abs(dx) <= o.reach && ady < 75 && Math.abs(dz) < (o.h || 130) && front
-          : o.type === 'beam' ? front && Math.abs(dx) <= o.reach && ady < 90 && Math.abs(dz) < (o.h || 150)
           : Math.hypot(dx, ady * 1.4) <= o.reach && Math.abs(dz) < (o.h || 260)) this.qGot(world);
         else this.qMiss(world);
         if (c.cutT != null || (c.res === 2 && q.miss === 'cut')) return;
@@ -163,10 +168,12 @@ Object.assign(DB.Fighter.prototype, {
     }
     // ESFERA: aparece sobre él, la lanza y viaja hasta donde estaba el rival (si se aparta, la esquiva)
     const B = q.orb;
-    if (B && !c.orbOn && T >= B.t0) { c.orbOn = true; this.cineFx(world, 'zfxa', B.key, this.x + this.facing * (B.ox || 0), this.y - this.z - B.oy, B.sc, this.facing, 0, Math.max(0.1, B.t1 - B.t0)); }
+    if (B && !c.orbOn && T >= B.t0) { c.orbOn = true; this.cineFx(world, B.set || 'zfxa', B.key, this.x + this.facing * (B.ox || 0), this.y - this.z - B.oy, B.sc, this.facing, 0, Math.max(0.1, B.t1 - B.t0)); c.orbS = world.effects.sprites[world.effects.sprites.length - 1]; }
+    if (B && c.orbS && !c.thrown && T < B.t1) { const k = Math.min(1, (T - B.t0) / Math.max(0.05, (B.gt || (B.t1 - B.t0) * 0.8))), e = k * (2 - k), oy = B.oy0 != null ? B.oy0 + (B.oy - B.oy0) * e : B.oy, ox = B.ox0 != null ? B.ox0 + ((B.ox || 0) - B.ox0) * e : (B.ox || 0);   // CRECE sobre él (de la mano a lo alto)
+      if (B.grow !== false) c.orbS.scale = 3 * B.sc * (0.12 + 0.88 * e); c.orbS.x = this.x + this.facing * ox; c.orbS.y = this.y - this.z - oy; }
     if (B && !c.pj && !c.thrown && T >= B.t1) { c.thrown = true; const sx = this.x + this.facing * (B.ox || 0), sz = this.z + B.oy, tx = f.x, ty = f.y, tz = f.z + f.stats.hurtH * 0.5, Tt = Math.max(0.3, Math.hypot(tx - sx, (ty - this.y) * 1.2, tz - sz) / B.speed);
-      c.pj = { t: 0, T: Tt, tx, ty, tz }; this.cineFx(world, 'zfxa', B.key, sx, this.y - sz, B.sc, this.facing, (tx - sx) / Tt, Tt, ((ty - tz) - (this.y - sz)) / Tt); }
-    if (c.pj && (c.pj.t += dt) >= c.pj.T) { const j = c.pj; c.pj = null; c.landed = true; if (!(B.x && this.cineFx(world, 'zfxa', B.x, j.tx, j.ty - j.tz + (B.xoy || 60), B.xs || 1, this.facing))) world.effects.kiBoom(j.tx, j.ty - j.tz, 90, c.sk.flash, true); world.cameraShake(10);
+      c.pj = { t: 0, T: Tt, tx, ty, tz }; this.cineFx(world, B.set || 'zfxa', B.key, sx, this.y - sz, B.sc, this.facing, (tx - sx) / Tt, Tt, ((ty - tz) - (this.y - sz)) / Tt); }
+    if (c.pj && (c.pj.t += dt) >= c.pj.T) { const j = c.pj; c.pj = null; c.landed = true; if (!(B.x && this.cineFx(world, B.set || 'zfxa', B.x, j.tx, j.ty - j.tz + (B.xoy || 60), B.xs || 1, this.facing))) world.effects.kiBoom(j.tx, j.ty - j.tz, 90, c.sk.flash, true); world.cameraShake(10);
       if (this.qCan(f) && Math.hypot(f.x - j.tx, (f.y - j.ty) * 1.3, (f.z + f.stats.hurtH * 0.5) - j.tz) < (B.r || 170)) { c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; this.qDamage(world, 1, true); c.done = true; } else c.res = 2; }
     // APRESADO: nada de zarandeos; el rival se queda en su sitio (o sube/se aparta donde lo dice la técnica) y el atacante se coloca suave
     if (c.res === 1 && !c.done && f.cineBy === this) {

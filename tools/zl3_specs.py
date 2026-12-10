@@ -12,7 +12,7 @@ SPECS = [
   # GOKU: SUPER GENKIDAMA — reúne la energía con los brazos en alto (la esfera crece BIEN por encima), y al lanzarla viaja hasta el rival
   dict(ch='goku', form='base', cid='goku', mode='rep', name='SUPER GENKIDAMA', flash='170,220,255',
        parts=[('Special_EveryoneLendMeYourEnergy', 2.0), ('Ultimate_SuperSpiritBomb', None)],
-       open=dict(t=2.53, type='proj'), miss='play', orb=dict(t0=0.25, t1=2.53, key='esferadekigigante_Goku', oy=370, sc=0.45, speed=900, x='explosao_Explosao15', xs=0.9, r=190),
+       open=dict(t=2.53, type='proj'), miss='play', orb=dict(t0=0.25, t1=2.53, key='esferadekigigante_Goku', oy=370, oy0=200, sc=0.45, speed=900, x='explosao_Explosao15', xs=0.9, r=190),
        launch=[500, 700]),
   # GOKU SSJ: RÁFAGA SUPER SAIYAN — (la del original con el pelo de SSJ1/2; el Meteor Smash era en SSJ3, forma que aquí no tiene)
   # a bocajarro: si el primer puñetazo no entra, nada. Ráfaga en el sitio (sin mover a nadie), se aparta, estalla el aura y Kamehameha dorado
@@ -44,7 +44,7 @@ SPECS = [
   dict(ch='gohan', form='beast', cid='gohanbeast', mode='alt', name='ULTRA MAKANKOSAPPO', flash='230,180,255',
        parts=[('Ultimate_UltraMakankoSappo_Pt1', None), ('Ultimate_UltraMakankoSappo_Pt2', None), ('Ultimate_UltraMakankoSappo_Pt3', None), ('Ultimate_UltraMakankoSappo_Pt4', None),
               ('Ultimate_UltraMakankoSappo_Pt5', None, 0, 3), ('Ultimate_UltraMakankoSappo_Pt6', None), ('Ultimate_UltraMakankoSappo_Pt7', None)],
-       open=dict(t=2.4, type='beam', reach=1700, h=130), miss='play', fin=2.55, beamHits=True, launch=[900, 300],
+       open=dict(t=2.38, type='beam', reach=1700, h=130, grow=[2.36, 2.5, 1700]), miss='play', fin=2.62, beamHits=True, launch=[900, 300],
        fx=[[2.36, 'zfxb', 'makankosappo_sprite_Super_Pt2', 'self', 40, 92, 1, 0, 0.72]]),
   # BARDOCK: REVENGE ASSAULT — gancho a bocajarro que lo LANZA AL AIRE; salta tras él y lo machaca arriba; cae y lo remata con la onda en diagonal
   dict(ch='bardock', form='base', cid='bardock', mode='alt', name='REVENGE ASSAULT', flash='150,200,255',
@@ -64,73 +64,94 @@ SPECS = [
        missParts=['UltimateAttack_GiganticBurst_Pt4_Errou'],
        open=dict(t='p3+0.3', type='area', reach=360, h=300), miss='cut', hits=['p4+0.1', 'p4+0.3', 'p4+0.5', 'p4+0.7', 'p4+0.9', 'p5+0.3', 'p5+0.4', 'p5+0.5', 'p5+0.6', 'p6+0.05', 'p6+0.2', 'p6+0.35'], fin='p6+0.5',
        az=[['p5+0.8', 0], ['p6', 240], ['p7', 240], ['p7+0.2', 0]], at=[[0, 95], ['p5+0.8', 95], ['p6', 300]], launch=[450, 250]),
-  # HIT: I KEEP IMPROVING — carga corta, salto temporal hasta él (si está cerca) y el primer golpe: si no entra, nada. Golpes en el sitio y remate
+  # HIT: I KEEP IMPROVING — un solo puñetazo (salto temporal a bocajarro): si no entra, nada. Si entra, detiene el tiempo (esfera de cristal),
+  # lo acribilla con golpes invisibles y libera el tiempo de golpe
   dict(ch='hit', form='base', cid='hit', mode='alt', name='I KEEP IMPROVING', flash='190,140,255',
-       parts=[('Ultimate_IKeepImproving_Pt1', None, 20, None), ('Ultimate_IKeepImproving_Pt2', None), ('Ultimate_IKeepImproving_Pt3', None), ('Ultimate_IKeepImproving_Final', None)],
-       open=dict(t='p1+1.0', type='melee', reach=175), miss='cut', hits=['p1+1.02', 'p1+1.15', 'p1+1.3', 'p1+1.45', 'p2+0.05', 'p2+0.2', 'p2+0.35', 'p2+0.5'], fin='p3+0.05',
-       at=[[0, 90]], launch=[750, 500]),
-  # ANDROIDE 18: ACCEL DANCE — arranca con la patada: si no le da a bocajarro, nada. Baile de golpes sin moverlo y el estallido final
+       parts=[('Special_Pt1', None, 0, 3), ('Special_Acertou', None), ('Ultimate_IKeepImproving_Pt1', None, 14, None), ('Ultimate_IKeepImproving_Pt2', None), ('Ultimate_IKeepImproving_Pt3', None), ('Ultimate_IKeepImproving_Final', None)],
+       open=dict(t='p1+0.17', type='melee', reach=170), miss='cut', hits=['p1+0.18', 'p2+0.35'] + ['p3+%s' % h for h in [0.0, 0.13, 0.47, 0.53, 0.87, 1.0, 1.13, 1.27]] + ['p4+0.1', 'p4+0.3'], fin='p5+0.1',
+       at=[[0, 90]], launch=[800, 500],
+       fx=[['p1+0.18', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', 0, 70, 1.2, 1], ['p2+0.02', 'zfxb', 'hitto_timeskip_sprite_Default', 'foe', 0, 70, 0.9, 1, 0.45], ['p5+0.1', 'zfxb', 'hitto_timeskip_sprite_TimeSkip_Desaparecer', 'foe', 0, 70, 1.4, 1], ['p5+0.1', 'zfxb', 'hitto_timerelease_effect_sprite_Frente', 'foe', -40, 70, 1.3, 1], ['p5+0.12', 'zfxa', 'explosao_Explosao15', 'foe', 0, 30, 0.9, 1], ['p3+0.0', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', -20, 50, 0.9, 1], ['p3+0.13', 'zfxb', 'hitto_special_hit_effect_sprite_Default', 'foe', 25, 95, 0.9, 1], ['p3+0.47', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', 0, 75, 0.9, 1], ['p3+0.53', 'zfxb', 'hitto_special_hit_effect_sprite_Default', 'foe', -30, 110, 0.9, 1], ['p3+0.87', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', -20, 50, 0.9, 1], ['p3+1.0', 'zfxb', 'hitto_special_hit_effect_sprite_Default', 'foe', 25, 95, 0.9, 1], ['p3+1.13', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', 0, 75, 0.9, 1], ['p3+1.27', 'zfxb', 'hitto_special_hit_effect_sprite_Default', 'foe', -30, 110, 0.9, 1], ['p4+0.1', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', 0, 80, 1.1, 1], ['p4+0.3', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', 0, 80, 1.1, 1]]),
+  # ANDROIDE 18: ACCEL DANCE — se coloca el pelo, un paso y el PUÑETAZO (se ve el golpe): si no entra a bocajarro, nada. Si entra, baile de golpes y estallido final
   dict(ch='a18', form='base', cid='a18', mode='alt', name='ACCEL DANCE', flash='255,220,120',
-       parts=[('Ultimate_AccelDance_Pt1', None, 9, None), ('Ultimate_AccelDance_Pt2', None), ('Ultimate_AccelDance_Pt3', None), ('Ultimate_AccelDance_Pt4', None), ('Ultimate_AccelDance_Final', None)],
-       open=dict(t=0.05, type='melee', reach=170), miss='cut', hits=[0.06, 0.42, 'p1+0.05', 'p1+0.15', 'p2+0.1', 'p2+0.25', 'p2+0.4', 'p2+0.55', 'p2+0.7'], fin='p3+0.06',
-       at=[[0, 90], ['p2+0.8', 90], ['p3', 30]], launch=[800, 550]),
+       parts=[('Ultimate_AccelDance_Pt1', None, 7, None), ('Ultimate_AccelDance_Pt2', None), ('Ultimate_AccelDance_Pt3', None), ('Ultimate_AccelDance_Pt4', None), ('Ultimate_AccelDance_Final', None)],
+       open=dict(t=0.84, type='melee', reach=165, dash=[0.41, 0.82, 250]), miss='cut', hits=[0.86, 'p1+0.05', 'p1+0.15', 'p2+0.1', 'p2+0.25', 'p2+0.4', 'p2+0.55', 'p2+0.7'], fin='p3+0.06',
+       at=[[0, 90], ['p2+0.8', 90], ['p3', 30]], launch=[800, 550],
+       fx=[[0.86, 'zfxb', 'explosao_sprite_Explosao8', 'foe', 0, 70, 0.6, 1], ['p3+0.06', 'zfxa', 'explosao_Explosao10', 'foe', 0, 40, 0.9, 1]]),
   # JIREN: BLAZING MAGNETRON — concentra el fuego y, a bocajarro, lo atrapa en su aro, lo arrastra y revienta todo en una cúpula de fuego
   dict(ch='jiren', form='base', cid='jiren', mode='rep', name='BLAZING MAGNETRON', flash='255,120,60',
        parts=[('Ultimate_BlazingMagnetron_Pt1', None), ('Ultimate_BlazingMagnetron_Acertou', None)],
        open=dict(t='p1+0.04', type='melee', reach=170), miss='cut', hits=['p1+0.06', 'p1+0.16', 'p1+0.26'], fin='p1+0.95', at=[[0, 95]], launch=[700, 800]),
-  # TRUNKS DEL FUTURO: ESPADA DE LA ESPERANZA — se transforma, desenvaina y, en el PRIMER TAJO a bocajarro, decide: si no entra, su animación de fallo
+  # TRUNKS DEL FUTURO: ESPADA DE LA ESPERANZA — desenvaina y lanza el tajo en media luna a bocajarro: si no entra, falla (animación de fallo).
+  # Si entra: estocada, estalla la energía de la esperanza, la espada de energía gigante lo acribilla en el sitio y el tajo final vertical revienta en una columna de luz
   dict(ch='trunks', form='base', cid='miraitrunks', mode='rep', name='ESPADA DE LA ESPERANZA', flash='140,220,255',
-       parts=[('Ultimate_SwordOfHope_Pt1', None, 0, 8), ('Ultimate_SwordOfHope_Pt2', None), ('Ultimate_SwordOfHope_Pt3', None), ('Ultimate_SwordOfHope_Pt4', None, 0, 30), ('Ultimate_SwordOfHope_Final', None)],
+       parts=[('Ultimate_SwordOfHope_Pt1', None, 19, 28), ('Ultimate_SwordOfHope_Pt1', 0.2, 29, None), ('Ultimate_SwordOfHope_Pt2', None), ('Ultimate_SwordOfHope_Pt3', None),
+              ('Ultimate_SwordOfHope_Pt4', None, 12, 28), ('Ultimate_SwordOfHope_Final', None)],
        missParts=['Ultimate_SwordOfHope_Errou'],
-       open=dict(t='p3+0.48', type='melee', reach=180), miss='cut', hits=['p3+0.55', 'p3+0.7', 'p3+0.85', 'p3+1.0', 'p3+1.3', 'p3+1.5', 'p3+1.7', 'p3+1.9', 'p3+2.1', 'p3+2.4', 'p3+2.7', 'p4+0.1', 'p4+0.3'], fin='p4+1.3',
-       at=[[0, 95]], launch=[800, 750]),
+       open=dict(t=0.6, type='melee', reach=175), miss='cut', hits=[0.61, 'p1+0.05'] + ['p4+0.10', 'p4+0.32', 'p4+0.54', 'p4+0.76', 'p4+0.98', 'p4+1.20', 'p4+1.42', 'p4+1.64'], fin='p5+0.9',
+       at=[[0, 95]], launch=[700, 900],
+       fx=[[0.61, 'zfxb', 'trunksobjetos_sprite_Ult_Slash_Pt2', 'foe', 0, 70, 0.9, 1], ['p1+0.05', 'zfxb', 'trunksobjetos_sprite_Ult_Slash_Pt3', 'foe', 0, 70, 1.0, 1],
+           ['p5+0.9', 'zfxb', 'trunksobjetos_sprite_Ult_FinalExplosion_Pt1', 'foe', 0, 0, 1.0, 1], ['p5+1.05', 'zfxb', 'trunksobjetos_sprite_Ult_FinalExplosion_Pt3', 'foe', 0, 0, 1.0, 1]]),
   # NAPPA: BREAK CANNON — carga el aura y lanza el zarpazo: si ese primer golpe a bocajarro no entra, se acaba. Si entra: zarpazos, embestida y el cañón a quemarropa
   dict(ch='nappa', form='base', cid='nappa', mode='rep', name='BREAK CANNON', flash='255,230,120',
        parts=[('Ultimate_BreakCannon_Pt1', None), ('Ultimate_BreakCannon_Pt2', None), ('Ultimate_BreakCannon_Pt3', None, 8, None), ('Ultimate_BreakCannon_Pt4', 0.5), ('Ultimate_BreakCannon_Pt5', None), ('Ultimate_BreakCannon_Final', None)],
        open=dict(t='p2+0.02', type='melee', reach=175), miss='cut', hits=['p2+0.04', 'p2+0.2', 'p2+0.4', 'p2+0.6', 'p3+0.05', 'p3+0.2', 'p3+0.35', 'p4+0.05'], fin='p4+0.15',
        at=[[0, 95], ['p2+0.55', 95], ['p3', 190]], push=[['p3', 0], ['p4+0.1', 120]], launch=[850, 300]),
-  # JANEMBA: NEEDLE LIGHT SHOWER — lluvia de agujas de luz: el aguacero dura y le da si está a su alcance
-  dict(ch='janemba', form='base', cid='janemba', mode='rep', name='NEEDLE LIGHT SHOWER', flash='255,140,220',
+  # JANEMBA: GARRA DE RAKSHASA (definitivo) — la estocada de la espada demoníaca a bocajarro: si no entra, nada. Si entra, tajos en media luna,
+  # estocadas y la espada alzada con la columna de energía que lo lanza al cielo
+  dict(ch='janemba', form='base', cid='janemba', mode='rep', name='GARRA DE RAKSHASA', flash='230,90,255',
+       parts=[('Special_RakshasasClaw_Pt1', None), ('Special_RakshasasClaw_Pt2', None)],
+       open=dict(t=0.07, type='melee', reach=175), miss='cut', hits=[0.07, 0.19, 0.36, 0.48, 0.54, 0.7, 0.86, 'p1+0.02', 'p1+0.36', 'p1+0.66', 'p1+0.95'], fin='p1+1.24',
+       at=[[0, 95]], launch=[250, 1100],
+       fx=[['p1+0.66', 'zfxb', 'janemba_objetos_RakshasasClaw_Effect', 'foe', 0, 80, 1.0, 1], ['p1+1.24', 'zfxa', 'explosao_Explosao10', 'foe', 0, 40, 1.0, 1]]),
+  # JANEMBA: LLUVIA DE AGUJAS (especial fuerte) — si está en línea y a su alcance, las agujas de luz lo acribillan
+  dict(ch='janemba', form='base', cid='janemba', mode='slot:special2', special=True, name='LLUVIA DE AGUJAS', flash='255,140,220',
        parts=[('Ultimate_NeedleLightShower_Pt1', None), ('Ultimate_NeedleLightShower_Pt2', 0.9), ('Ultimate_NeedleLightShower_Final', None)],
-       open=dict(t=0.47, type='beam', reach=560, h=170), miss='play', hits=[0.5, 0.62, 0.74, 0.86, 0.98, 1.1, 1.22, 1.34, 1.46], fin='p2+0.12', beamHits=True, launch=[800, 400], fz=[[0.47, 0], [1.2, 70]],
-       fx=[['p2+0.12', 'zfxa', 'explosao_Explosao10', 'foe', 0, 30, 1.0, 1]]),
+       open=dict(t=0.47, type='beam', reach=560, h=170, grow=[0.47, 0.75, 560]), miss='play', hits=[0.5, 0.62, 0.74, 0.86, 0.98, 1.1, 1.22, 1.34, 1.46], fin='p2+0.12', beamHits=True, launch=[800, 400]),
   # ZAMASU: LIGHTNING OF ABSOLUTION — despliega las alas de luz; si el rival está a su alcance, lo eleva y lo castiga una lluvia de rayos divinos
-  # (uno tras otro, a izquierda y derecha) hasta el estallido final de luz
+  # ZAMASU: LIGHTNING OF ABSOLUTION — abre los portales del Juicio alrededor del rival (si está a su alcance, las cuchillas lo atrapan), despliega las alas
+  # de luz, lo eleva y lo castiga una lluvia de luz divina hasta el muro de luz final
   dict(ch='zamasu', form='base', cid='zamasu', mode='rep', name='LIGHTNING OF ABSOLUTION', flash='255,150,230',
-       parts=[('Ultimate_LightningOfAbsolution', None), ('Ultimate_LightningOfAbsolution_Pt2', 1.6), ('Ultimate_LightningOfAbsolution_Pt3', None)],
-       open=dict(t=0.42, type='area', reach=600, h=320), miss='play', hits=[round(0.5 + 0.15 * i, 2) for i in range(12)], fin='p2+0.05', beamHits=True,
-       fz=[[0.42, 0], [0.9, 190], [2.2, 230]], launch=[700, 650],
-       fx=[[round(0.5 + 0.15 * i, 2), 'zfxa', 'lightinggranade_Jogador_Acertou' if i % 2 else 'lightinggranade_Inimigo_Acertou', 'foe', (-40, 30, -10, 45)[i % 4], (40, 90, 60, 110)[i % 4], 0.55 + 0.1 * (i % 3), 1] for i in range(12)]
-          + [['p2+0.05', 'zfxa', 'explosao_Explosao15', 'foe', 0, 20, 1.1, 1]]),
-  # MORO: alza la esfera de energía robada, bien por encima, y se la lanza
+       parts=[('Special_BladesOfJudgement', None), ('Ultimate_LightningOfAbsolution', None), ('Ultimate_LightningOfAbsolution_Pt2', 1.6), ('Ultimate_LightningOfAbsolution_Pt3', None)],
+       open=dict(t=0.41, type='area', reach=600, h=320), miss='play', hits=[0.42, 0.6, 0.85] + [round(1.5 + 0.15 * i, 2) for i in range(12)], fin='p3+0.05', beamHits=True,
+       fz=[[0.42, 0], ['p1+0.4', 0], ['p1+0.9', 190], ['p2+1.4', 230]], launch=[700, 650],
+       fx=[[0.3, 'zfxb', 'zamasueffects_sprite_BladesOfJudgement_Portals_Pt1', 'foe', 0, 80, 1.7, 0], [0.45, 'zfxb', 'zamasueffects_sprite_BladesOfJudgement_Portals_Pt2', 'foe', 0, 80, 1.7, 1]]
+          + [[round(1.5 + 0.15 * i, 2), 'zfxa', 'lightinggranade_Jogador_Acertou' if i % 2 else 'lightinggranade_Inimigo_Acertou', 'foe', (-40, 30, -10, 45)[i % 4], (40, 90, 60, 110)[i % 4], 0.55 + 0.1 * (i % 3), 1] for i in range(12)]
+          + [['p3+0.05', 'zfxb', 'zamasueffects_sprite_WallOfLight_Effect', 'foe', 0, 60, 1.6, 1], ['p3+0.05', 'zfxa', 'explosao_Explosao15', 'foe', 0, 20, 1.1, 1]]),
+  # MORO: DEVORADOR DE PLANETAS — alza los brazos, la esfera de energía robada CRECE sobre sus manos, la sostiene y la lanza con todo el cuerpo
   dict(ch='moro', form='base', cid='moro', mode='rep', name='DEVORADOR DE PLANETAS', flash='190,120,255',
-       parts=[('UltimateAttack_Pt1', None), ('UltimateAttack_Final', None, 0, 7)],
-       open=dict(t=1.1, type='proj'), miss='play', orb=dict(t0=0.15, t1=1.1, key='esferadekigigante_Moro73_Ulltimate', oy=420, sc=0.7, speed=850, x='moro73_lavaball_Explodindo', xs=1.0, r=190), launch=[650, 700]),
+       parts=[('UltimateAttack_Final', None, 2, None)],
+       open=dict(t=1.32, type='proj'), miss='play', orb=dict(t0=0.5, t1=1.32, gt=0.6, key='esferadekigigante_Moro73_Ulltimate', oy=255, oy0=170, ox=10, sc=0.6, speed=950, x='moro73_lavaball_Explodindo', xs=1.1, r=190), launch=[650, 700]),
   # BILLS: la esfera de destrucción nace sobre su dedo, crece y la lanza (rápida, a donde estés)
   dict(ch='bills', form='base', cid='beerus', mode='rep', name='ESFERA DE LA DESTRUCCIÓN', flash='255,200,120',
        parts=[('Ultimate_BeerusBallOfDestruction', None, 2, 12), ('Ultimate_BeerusBall', None, 0, 7)],
-       open=dict(t='p1+0.27', type='proj'), miss='play', orb=dict(t0=0.1, t1='p1+0.27', key='bills_Beerus_Ball', oy=360, sc=0.32, speed=1300, x='bills_Hakai_Destruction_Effect', xs=0.9, r=200), launch=[700, 750]),
+       open=dict(t='p1+0.27', type='proj'), miss='play', orb=dict(t0=0.1, t1='p1+0.27', key='bills_Beerus_Ball', oy=360, oy0=150, sc=0.32, speed=1300, x='bills_Hakai_Destruction_Effect', xs=0.9, r=200), launch=[700, 750]),
   # ANDROIDE 17: SUPER ELECTRIC STRIKE — carga la electricidad en la mano y la dispara
   dict(ch='a17', form='base', cid='a17', mode='alt', name='SUPER ELECTRIC STRIKE', flash='140,255,160',
        parts=[('Ultimate_SuperElectricStrike', 0.75, 0, 4), ('Ultimate_SuperElectricStrike', None, 4, None)],
        open=dict(t=0.78, type='proj'), miss='play', orb=dict(t0=0.1, t1=0.78, key='android17_SuperElectricStrike_N_oEspelhado_Effect', oy=100, ox=60, sc=0.38, speed=1100, x='android17_SuperElectricStrike_N_oEspelhado_Destroy_Effect', xs=1.0, r=180), launch=[700, 500]),
   # FREEZER: DEATH BALL — levanta el dedo y la esfera CRECE sobre él antes de lanzarla
   dict(ch='freezer', form='base', cid='freezer', mode='rep', name='DEATH BALL', flash='255,150,90',
-       parts=[('Ultimate_DeathBall', 1.0, 0, 4), ('Ultimate_DeathBall', None, 4, None)],
-       open=dict(t=1.07, type='proj'), miss='play', orb=dict(t0=0.1, t1=1.07, key='freeza_efeitos_DeathBall_Loop', oy=330, ox=10, sc=0.75, speed=900, x='freeza_efeitos_DeathBall_Explosion', xs=1.0, r=190), launch=[650, 700]),
+       parts=[('Special_YouMightNotSurviveThisTime_Pt1', None), ('Ultimate_DeathBall', 1.1, 0, 4), ('Ultimate_DeathBall', None, 4, None)],
+       open=dict(t='p2+0.07', type='proj'), miss='play', fx=[[0.0, 'zfxb', 'freeza_efeitos_sprite_YMNSTT_Effect', 'self', 0, 60, 1.0, 0]],
+       orb=dict(t0='p1+0.2', t1='p2+0.07', key='freeza_efeitos_DeathBall_Loop', oy=330, oy0=125, ox=10, ox0=18, sc=0.75, speed=900, x='freeza_efeitos_DeathBall_Explosion', xs=1.0, r=190), launch=[650, 700]),
   # KID BUU: PLANET BURST — la esfera rosa crece sobre él y la arroja
   dict(ch='kidbuu', form='base', cid='kidbuu', mode='alt', name='PLANET BURST', flash='255,130,210',
        parts=[('Ultimate_PlanetBurst', None)],
-       open=dict(t=1.88, type='proj'), miss='play', orb=dict(t0=0.3, t1=1.88, key='kidbuu_e_cell_Planet_Buster_Ball', oy=330, sc=0.8, speed=900, x='kidbuu_e_cell_Planet_Buster_Explosion_Final', xs=0.9, r=190), launch=[650, 700]),
+       open=dict(t=1.88, type='proj'), miss='play', orb=dict(t0=0.3, t1=1.88, key='kidbuu_e_cell_Planet_Buster_Ball', oy=330, oy0=170, sc=0.8, speed=900, x='kidbuu_e_cell_Planet_Buster_Explosion_Final', xs=0.9, r=190), launch=[650, 700]),
   # BROLY (LEGENDARIO): concentra la esfera verde en la mano y la lanza
   dict(ch='broly', form='lssj', cid='brolyz', mode='alt', name='METEORO GIGANTE', flash='140,255,90',
        parts=[('UltimateAttack', 0.9, 0, 5), ('UltimateAttack', None, 5, None)],
        open=dict(t=0.92, type='proj'), miss='play', orb=dict(t0=0.1, t1=0.92, key='esferadekigigante_Broly_Pt2', oy=140, ox=70, sc=0.5, speed=950, x='explosao_Explosao11', xs=1.0, r=190), launch=[700, 650]),
-  # BABY: GRAN SIMIO DORADO — se transforma en el Ozaru dorado, ruge y lo arrasa todo a su alrededor (el definitivo antiguo queda de alternativo)
+  # BABY: GRAN SIMIO DORADO — dispara el estallido verde (la onda Blutz) a bocajarro: si no le da, no se transforma y no pasa nada.
+  # Si le da: columna de energía verde, destello, el Ozaru Dorado ruge (onda de choque) y descarga su furia en una explosión enorme
+  # (el definitivo antiguo queda de alternativo, abajo + ESPACIO)
   dict(ch='baby', form='base', cid='baby', mode='alt', name='GRAN SIMIO DORADO', flash='255,210,90',
-       parts=[('Ultimate_GreatApeAssault_Pt1', None), ('Ultimate_GreatApeAssault_Pt2', None), ('Ultimate_GreatApeAssault_Pt3', None), ('Ultimate_GreatApeAssault_Pt4', None, 0, 1),
-              ('Ultimate_GreatApeAssault_Pt4', 1.3, 1, None), ('Ultimatel_GreatApeAssault_Final', 0.9)],
-       open=dict(t='p5+0.05', type='area', reach=420, h=320), miss='play', hits=['p5+0.1', 'p5+0.25', 'p5+0.4', 'p5+0.55'], fin='p5+0.75', beamHits=True, launch=[800, 800]),
+       parts=[('Ultimate_GreatApeAssault_Pt1', None), ('Ultimate_GreatApeAssault_Pt2', 1.2), ('Ultimate_GreatApeAssault_Pt3', None), ('Ultimate_GreatApeAssault_Pt4', 1.0, 0, 1),
+              ('Ultimate_GreatApeAssault_Pt4', 0.8, 1, None), ('Ultimatel_GreatApeAssault_Final', 0.6)],
+       open=dict(t=0.2, type='melee', reach=210), miss='cut', hits=[0.2, 'p1+0.4', 'p1+0.9', 'p3+0.2', 'p3+0.6', 'p4+0.1', 'p4+0.3', 'p4+0.5', 'p4+0.7', 'p5+0.2'], fin='p5+0.45',
+       beamHits=True, at=[[0, 110], ['p2', 110], ['p3', 270]], fz=[['p1', 0], ['p1+0.6', 60], ['p3', 60], ['p4', 140]], launch=[900, 800],
+       fx=[[0.2, 'zfxa', 'explosao_Explosao8', 'foe', 0, 70, 0.7, 1], ['p3+0.05', 'zfxb', 'explosao_sprite_Explosao13', 'self', 60, 120, 1.2, 1],
+           ['p4+0.1', 'zfxb', 'explosao_sprite_Explosao14_Inimigo', 'foe', 0, 40, 1.1, 1], ['p5+0.45', 'zfxa', 'explosao_Explosao15', 'foe', 0, 20, 1.3, 1]]),
   # GOHAN DEL FUTURO: a bocajarro (si el primer golpe no entra, nada); combo en el sitio, lo lanza ARRIBA y lo atrapa con su onda vertical
   dict(ch='gohanf', form='base', cid='miraigohan', mode='alt', name='ÚLTIMA ESPERANZA', flash='255,230,120',
        parts=[('UltimateAttack_Pt1', None, 3, None), ('UltimateAttack_Pt2', None), ('UltimateAttack_Pt3', None), ('UltimateAttack_Pt4', None), ('UltimateAttack_Final', None)],
@@ -144,6 +165,51 @@ SPECS += [
        open=dict(t='p2+0.04', type='area', reach=170, h=300, warp=['p2', 520, 210, 55]), miss='play', hits=['p2+0.1', 'p2+0.35', 'p2+0.6', 'p2+0.85', 'p2+1.1'], fin='p3+0.02',
        beamHits=True, az=[['p2', 0], ['p2+0.01', 210], ['p3', 210], ['p3+0.35', 0]], at=[['p2', 55]], launch=[500, 300]),
 ]
+
+# ======================= ESPECIALES (técnicas fuertes con animaciones del original que no se usaban) =======================
+# van a la primera ranura alternativa libre (specialAlt → skillAlt → special2Alt); 38 de Ki, 60 de daño
+SPECS += [
+  # HIT: GOLPE MORTAL — concentra el aura y suelta el puñetazo a bocajarro (si no entra, nada)
+  dict(ch='hit', form='base', cid='hit', mode='sp', special=True, name='GOLPE MORTAL', flash='120,160,255',
+       parts=[('Special_DeathBlow_Pt1', None), ('Special_DeathBlow_Pt2', 0.45), ('Special_DeathBlow_Final', 0.35)],
+       open=dict(t='p2+0.02', type='melee', reach=165), miss='cut', fin='p2+0.03', launch=[900, 300],
+       fx=[['p2+0.03', 'zfxb', 'hitto_special_impact_effect_sprite_Default', 'foe', 0, 70, 1.2, 1]]),
+  # HIT: LIBERACIÓN DEL TIEMPO — puñetazo al aire que suelta la onda del tiempo congelado: le da si está en línea y a su alcance
+  dict(ch='hit', form='base', cid='hit', mode='sp', special=True, name='LIBERACIÓN DEL TIEMPO', flash='120,180,255',
+       parts=[('Special_TimeRelease', None)],
+       open=dict(t=0.15, type='beam', reach=420, h=150, grow=[0.15, 0.4, 420]), miss='play', hits=[0.2, 0.3], fin=0.45, beamHits=True, launch=[800, 250],
+       fx=[[0.15, 'zfxb', 'hitto_timerelease_effect_sprite_Frente', 'self', 150, 85, 1.0, 0]]),
+  # FREEZER: NOVA STRIKE — se envuelve en energía y se lanza como un cometa contra él (si no lo alcanza, nada)
+  dict(ch='freezer', form='base', cid='freezer', mode='sp', special=True, name='NOVA STRIKE', flash='230,110,255',
+       parts=[('Special_NovaStrike_Pt1', None, 0, 8), ('Special_NovaStrike_Pt2', 0.5), ('Special_NovaStrike_Final', None)],
+       open=dict(t='p2', type='melee', reach=170, dash=['p1', 'p2', 1200]), miss='cut', fin='p2+0.03', launch=[950, 450],
+       fx=[['p2+0.03', 'zfxa', 'explosao_Explosao10', 'foe', 0, 50, 0.8, 1]]),
+  # MORO: SUPER COMBO — ráfaga de golpes de fuego a bocajarro (si el primero no entra, nada) y gancho final
+  dict(ch='moro', form='base', cid='moro', mode='sp', special=True, name='COMBO DEVORADOR', flash='255,170,70',
+       parts=[('Special_SuperCombo', None, 0, 16)], open=dict(t=0.12, type='melee', reach=165), miss='cut', hits=[0.13, 0.29, 0.47, 0.59], fin=0.88, at=[[0, 90]], launch=[800, 650]),
+  # MORO: BOLA DE LAVA — alza la bola de lava y la arroja (se puede esquivar)
+  dict(ch='moro', form='base', cid='moro', mode='sp', special=True, name='BOLA DE LAVA', flash='255,140,60',
+       parts=[('Special_LavaBall', None)], open=dict(t=1.59, type='proj'), miss='play',
+       orb=dict(t0=1.59, t1=1.59, set='zfxb', key='moro73_lavaball_sprite_Lancada', oy=170, ox=30, sc=0.7, grow=False, speed=900, x='moro73_lavaball_sprite_Explodindo', xs=0.9, r=170), launch=[700, 500]),
+  # JIREN: GANCHO COLOSAL — concentra el fuego y suelta el gancho a bocajarro (si no entra, nada)
+  dict(ch='jiren', form='base', cid='jiren', mode='sp', special=True, name='GANCHO COLOSAL', flash='255,120,60',
+       parts=[('Special_ColossalUppercut', None)], open=dict(t=1.18, type='melee', reach=170), miss='cut', fin=1.19, launch=[300, 1000],
+       fx=[[1.19, 'zfxb', 'jiren_efeitos_sprite_ColossalUppercut_Effect', 'foe', 0, 60, 1.0, 1]]),
+  # JIREN: RÁFAGA INFINITA — puñetazos que lanzan llamaradas de presión: le dan si está en línea y a su alcance
+  dict(ch='jiren', form='base', cid='jiren', mode='sp', special=True, name='RÁFAGA INFINITA', flash='255,140,70',
+       parts=[('Special_InfinityRush_Chao', None)], open=dict(t=0.17, type='beam', reach=520, h=150, grow=[0.17, 0.45, 520]), miss='play',
+       hits=[0.22, 0.33, 0.44, 0.56, 0.67], fin=0.8, beamHits=True, launch=[700, 300]),
+  # JANEMBA: PATADA DIMENSIONAL — se hunde en un portal y la patada sale de otro portal bajo el rival (si está a su alcance)
+  dict(ch='janemba', form='base', cid='janemba', mode='sp', special=True, name='PATADA DIMENSIONAL', flash='220,90,255',
+       parts=[('Special_ShadowKick_Pt1', None), ('Special_ShadowKick_Pt2', 0.4), ('Special_ShadowKick_Pt3', None)],
+       open=dict(t='p1+0.1', type='area', reach=520, h=260), miss='play', hits=['p1+0.15'], fin='p1+0.35', fz=[['p1+0.15', 0], ['p1+0.35', 90]], launch=[300, 900],
+       fx=[['p1', 'zfxb', 'janemba_objetos_Portal_Chute_Effect', 'foe', 0, 0, 1.2, 1, 0.5], ['p1+0.35', 'zfxa', 'explosao_Explosao10', 'foe', 0, 60, 0.6, 1]]),
+  # NAPPA: ROMPEBRAZOS — se abalanza y lo machaca a bocajarro (si el primer golpe no entra, nada) hasta hundirlo en el suelo
+  dict(ch='nappa', form='base', cid='nappa', mode='sp', special=True, name='ROMPEBRAZOS', flash='255,220,90',
+       parts=[('Special_ArmBreak', None)], open=dict(t=0.53, type='melee', reach=170), miss='cut', hits=[0.54], fin=0.88, at=[[0, 95]], launch=[500, 200],
+       fx=[[0.88, 'zfxb', 'impactoderochas_sprite_Impacto', 'foe', 0, 0, 1.0, 1]]),
+]
+
 AUTO = [   # rayos: la animación entera; si está en línea y a su alcance (lo que mide la onda del sprite) se lo lleva por delante
   dict(ch='cell', form='perfect', cid='cell', mode='rep', name='SOLAR KAMEHAMEHA', flash='150,200,255'),
   dict(ch='gohan2', form='base', cid='gohanssj2', mode='rep', name='FATHER SON KAMEHAMEHA', flash='150,200,255'),
