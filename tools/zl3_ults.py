@@ -74,20 +74,20 @@ for k, sp in enumerate(SPECS):
     cid = sp['cid']; set_name = SETS[cid]; D, pages = pkg(cid); key = f'q{k}_'; parts = []; spec = {}; tl = 0; tlog = []
     for j, pt in enumerate(sp['parts']):
         nm, d = pt[0], pt[1]; i0 = pt[2] if len(pt) > 2 else None; i1 = pt[3] if len(pt) > 3 else None; a = D['a'][nm]; n = nat(a, i0, i1); d = d or n
-        spec[f'{key}{j}'] = (nm, 'loop' if d > n * 1.1 else 'hold', i0, i1); parts.append([f'{key}{j}', round(d, 3)]); tlog.append(f'{nm.split("_", 1)[-1]}@{tl:.2f}'); tl += d
+        spec[f'{key}{j}'] = (nm, 'loop' if d > n * 1.1 else 'hold', i0, i1, pt[4] if len(pt) > 4 else None); parts.append([f'{key}{j}', round(d, 3)]); tlog.append(f'{nm.split("_", 1)[-1]}@{tl:.2f}'); tl += d
     ANIMS.setdefault(set_name, (D, pages, {}))[2].update(spec)
     q = {'parts': parts, 'total': round(tl, 3)}; starts = [0]
     for pp in parts: starts.append(starts[-1] + pp[1])
     def R(v):   # momentos escritos como 'p6+0.05' = inicio de la parte 6 + 0,05 s
         if isinstance(v, str) and v.startswith('p'): a, _, b = v[1:].partition('+'); return round(starts[int(a)] + float(b or 0), 3)
         if isinstance(v, list): return [R(x) for x in v]
-        if isinstance(v, dict): return {kk: (R(vv) if kk in ('t', 't0', 't1', 'dash', 'warp') else vv) for kk, vv in v.items()}
+        if isinstance(v, dict): return {kk: (R(vv) if kk in ('t', 't0', 't1', 't2', 'dash', 'warp') else vv) for kk, vv in v.items()}
         return v
-    for f in ('open', 'miss', 'hits', 'fin', 'launch', 'at', 'fz', 'az', 'push', 'fx', 'orb', 'beamHits', 'boom'):
-        if f in sp: q[f] = R(sp[f]) if f in ('open', 'hits', 'fin', 'at', 'fz', 'az', 'push', 'orb') else ([[R(e[0])] + list(e[1:]) for e in sp[f]] if f == 'fx' else sp[f])
+    for f in ('open', 'miss', 'hits', 'fin', 'launch', 'at', 'fz', 'az', 'push', 'fx', 'orb', 'beamHits', 'boom', 'helper'):
+        if f in sp: q[f] = R(sp[f]) if f in ('open', 'hits', 'fin', 'at', 'fz', 'az', 'push', 'orb', 'helper') else ([[R(e[0])] + list(e[1:]) for e in sp[f]] if f == 'fx' else sp[f])
     if 'missParts' in sp:
         mp = []
-        for j, nm in enumerate(sp['missParts']): spec[f'{key}m{j}'] = (nm, 'hold', None, None); mp.append([f'{key}m{j}', round(nat(D['a'][nm]), 3)])
+        for j, nm in enumerate(sp['missParts']): spec[f'{key}m{j}'] = (nm, 'hold', None, None, None); mp.append([f'{key}m{j}', round(nat(D['a'][nm]), 3)])
         ANIMS[set_name][2].update(spec); q['missParts'] = mp
     if q['open']['type'] == 'beam' and 'reach' not in q['open']: q['open']['reach'] = reach_of(D, [p[0] for p in sp['parts']])
     sid = f"q_{sp['ch']}_{sp['form']}" + (f'_s{k}' if sp.get('special') else '')
@@ -104,6 +104,8 @@ for set_name, (D, pages, spec) in ANIMS.items():
         A2 = add_anims(set_name, D, pages, {k: (v[0], v[1]) for k, v in sl.items()})
         for k, v in sl.items():
             e = A2[k]; e['frames'] = e['frames'][v[2]:v[3]]; e['dur'] = e['dur'][v[2]:v[3]]
+    for k, v in spec.items():   # fotogramas que en el original miran al otro lado (allí el luchador se colocaba detrás del rival): se dibujan en espejo
+        if v[4]: n0 = v[2] or 0; A[k]['flip'] = [1 if (v[4] is True or (n0 + i) in v[4]) else 0 for i in range(len(A[k]['frames']))]
 pm.save(M)
 open(AP, 'w').write(At[:At.index('DB.ZL3_ANIMS = ')] + 'DB.ZL3_ANIMS = ' + json.dumps(ANIM, separators=(',', ':')) + ';\n')
 # cut-ins nuevos (tira horizontal de 160×90, como los demás)

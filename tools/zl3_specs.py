@@ -21,12 +21,13 @@ SPECS = [
               ('UltimateSsj2_Pt2', None), ('UltimateSsj2_Pt3', None), ('UltimateSsj2_Pt4', 0.8), ('UltimateSsj2_Final', None)],
        open=dict(t=0.3, type='melee', reach=150), miss='cut', hits=[0.31, 0.5, 0.66, 'p1+0.02', 'p1+0.2', 'p1+0.4', 'p2+0.02', 'p3+0.02', 'p3+0.2', 'p4+0.02', 'p6+0.2', 'p7+0.05', 'p7+0.3', 'p7+0.55'],
        fin='p8+0.02', at=[[0, 80], ['p5', 80], ['p6', 230]], push=[['p6', 0], ['p8', 140]], launch=[850, 450]),
-  # GOKU BLUE: GALICK KAMEHAMEHA — acometida: si no lo alcanza y le da el primer golpe, se acaba. Combo en el sitio y la onda final
+  # GOKU BLUE: GALICK KAMEHAMEHA — sin golpes: carga el Kamehameha, aparece Vegeta Blue a su lado cargando el Galick Gun y disparan juntos
+  # (la onda combinada daña solo si llega; si no, sale igual)
   dict(ch='goku', form='blue', cid='gokublue', mode='alt', name='GALICK KAMEHAMEHA', flash='120,200,255',
-       parts=[(GB + 'Pt1', None), (GB + 'Pt2', None), (GB + 'Pt3', None), (GB + 'Pt4', None), (GB + 'Pt5', None), (GB + 'Pt6', None, 0, 24), (GB + 'Pt7', None),
-              (GB + 'Pt8', None), (GB + 'Pt9', None, 0, 12), (GB + 'Pt10', None), (GB + 'Pt11', None), (GB + 'Pt12', None), (GB + 'Pt13', None), (GB + 'Final', None)],
-       open=dict(t=1.24, type='melee', reach=160, dash=[0.73, 1.24, 1000]), miss='cut',
-       hits=[1.3, 1.5, 1.7, 1.9, 2.2, 2.45, 2.7, 2.95, 3.2, 3.45, 3.85, 4.1, 4.3, 6.15, 6.3, 6.45], fin=6.6, at=[[1.24, 80], [4.45, 80], [4.9, 270]], launch=[800, 500]),
+       parts=[('Special_ExtremeSpeedKamehameha_Pt2', None, 1, None), ('Ultimate_GalickKamehameha_Pt10', None), ('Ultimate_GalickKamehameha_Pt11', None), ('Ultimate_GalickKamehameha_Pt12', None),
+              ('Ultimate_GalickKamehameha_Pt13', 1.2), ('Ultimate_GalickKamehameha_Final', None)],
+       open=dict(t='p1', type='beam', h=160), miss='play', hits=['p1+0.1', 'p2+0.05', 'p4+0.1', 'p4+0.35', 'p4+0.6', 'p4+0.85', 'p4+1.1'], fin='p5', beamHits=True, launch=[1000, 450],
+       helper=dict(set='vegeta_blue', cf=[81, 84], ff=[94], t0=0.1, t1='p1', t2='p5', dx=130, dy=35, col='120,200,255')),
   # VEGETA: GALAXY BREAKER — se eleva en un pilar de energía y revienta el suelo a su alrededor: solo daña de cerca
   dict(ch='vegeta', form='base', cid='vegeta', mode='alt', name='GALAXY BREAKER', flash='170,200,255',
        parts=[('UltimateAttack_GalaxyBreaker', None), ('UltimateAttack_GalaxyBreaker_Pt2', None), ('UltimateAttack_GalaxyBreaker_Final', None)],
@@ -84,11 +85,11 @@ SPECS = [
   # TRUNKS DEL FUTURO: ESPADA DE LA ESPERANZA — desenvaina y lanza el tajo en media luna a bocajarro: si no entra, falla (animación de fallo).
   # Si entra: estocada, estalla la energía de la esperanza, la espada de energía gigante lo acribilla en el sitio y el tajo final vertical revienta en una columna de luz
   dict(ch='trunks', form='base', cid='miraitrunks', mode='rep', name='ESPADA DE LA ESPERANZA', flash='140,220,255',
-       parts=[('Ultimate_SwordOfHope_Pt1', None, 19, 28), ('Ultimate_SwordOfHope_Pt1', 0.2, 29, None), ('Ultimate_SwordOfHope_Pt2', None), ('Ultimate_SwordOfHope_Pt3', None),
-              ('Ultimate_SwordOfHope_Pt4', None, 12, 28), ('Ultimate_SwordOfHope_Final', None)],
+       parts=[('Ultimate_SwordOfHope_Pt1', None, 19, 28), ('Ultimate_SwordOfHope_Pt1', 0.2, 29, None), ('Ultimate_SwordOfHope_Pt2', None, None, None, [2, 3, 4, 5, 6]), ('Ultimate_SwordOfHope_Pt3', None, None, None, True),
+              ('Ultimate_SwordOfHope_Pt4', None, 12, 28, list(range(12, 25))), ('Ultimate_SwordOfHope_Final', None)],   # (en espejo los fotogramas que en el original miraban al otro lado)
        missParts=['Ultimate_SwordOfHope_Errou'],
        open=dict(t=0.6, type='melee', reach=175), miss='cut', hits=[0.61, 'p1+0.05'] + ['p4+0.10', 'p4+0.32', 'p4+0.54', 'p4+0.76', 'p4+0.98', 'p4+1.20', 'p4+1.42', 'p4+1.64'], fin='p5+0.9',
-       at=[[0, 95]], launch=[700, 900],
+       at=[[0, 95], ['p3', 95], ['p4', 250], ['p4+1.6', 250], ['p5', 95]], az=[['p3', 0], ['p4', 130], ['p4+1.6', 130], ['p5', 0]], launch=[700, 900],
        fx=[[0.61, 'zfxb', 'trunksobjetos_sprite_Ult_Slash_Pt2', 'foe', 0, 70, 0.9, 1], ['p1+0.05', 'zfxb', 'trunksobjetos_sprite_Ult_Slash_Pt3', 'foe', 0, 70, 1.0, 1],
            ['p5+0.9', 'zfxb', 'trunksobjetos_sprite_Ult_FinalExplosion_Pt1', 'foe', 0, 0, 1.0, 1], ['p5+1.05', 'zfxb', 'trunksobjetos_sprite_Ult_FinalExplosion_Pt3', 'foe', 0, 0, 1.0, 1]]),
   # NAPPA: BREAK CANNON — carga el aura y lanza el zarpazo: si ese primer golpe a bocajarro no entra, se acaba. Si entra: zarpazos, embestida y el cañón a quemarropa
@@ -97,10 +98,11 @@ SPECS = [
        open=dict(t='p2+0.02', type='melee', reach=175), miss='cut', hits=['p2+0.04', 'p2+0.2', 'p2+0.4', 'p2+0.6', 'p3+0.05', 'p3+0.2', 'p3+0.35', 'p4+0.05'], fin='p4+0.15',
        at=[[0, 95], ['p2+0.55', 95], ['p3', 190]], push=[['p3', 0], ['p4+0.1', 120]], launch=[850, 300]),
   # JANEMBA: GARRA DE RAKSHASA (definitivo) — la estocada de la espada demoníaca a bocajarro: si no entra, nada. Si entra, tajos en media luna,
-  # estocadas y la espada alzada con la columna de energía que lo lanza al cielo
+  # JANEMBA: GARRA DE RAKSHASA (definitivo) — estocada a bocajarro: si no entra, nada. Si entra, tajos en media luna, estocadas y la espada alzada
+  # con la columna de energía que lo lanza al cielo (fotogramas en espejo: en el original se colocaba detrás del rival)
   dict(ch='janemba', form='base', cid='janemba', mode='rep', name='GARRA DE RAKSHASA', flash='230,90,255',
-       parts=[('Special_RakshasasClaw_Pt1', None), ('Special_RakshasasClaw_Pt2', None)],
-       open=dict(t=0.07, type='melee', reach=175), miss='cut', hits=[0.07, 0.19, 0.36, 0.48, 0.54, 0.7, 0.86, 'p1+0.02', 'p1+0.36', 'p1+0.66', 'p1+0.95'], fin='p1+1.24',
+       parts=[('Special_RakshasasClaw_Pt1', None, None, None, list(range(1, 17))), ('Special_RakshasasClaw_Pt2', None, None, None, [i for i in range(29) if i not in (5, 6)])],
+       open=dict(t=0.07, type='melee', reach=175), miss='cut', hits=[0.07, 0.19, 0.36, 0.48, 0.54, 0.7, 0.86, 'p1+0.3', 'p1+0.36', 'p1+0.66', 'p1+0.95'], fin='p1+1.24',
        at=[[0, 95]], launch=[250, 1100],
        fx=[['p1+0.66', 'zfxb', 'janemba_objetos_RakshasasClaw_Effect', 'foe', 0, 80, 1.0, 1], ['p1+1.24', 'zfxa', 'explosao_Explosao10', 'foe', 0, 40, 1.0, 1]]),
   # JANEMBA: LLUVIA DE AGUJAS (especial fuerte) — si está en línea y a su alcance, las agujas de luz lo acribillan
@@ -109,18 +111,19 @@ SPECS = [
        open=dict(t=0.47, type='beam', reach=560, h=170, grow=[0.47, 0.75, 560]), miss='play', hits=[0.5, 0.62, 0.74, 0.86, 0.98, 1.1, 1.22, 1.34, 1.46], fin='p2+0.12', beamHits=True, launch=[800, 400]),
   # ZAMASU: LIGHTNING OF ABSOLUTION — despliega las alas de luz; si el rival está a su alcance, lo eleva y lo castiga una lluvia de rayos divinos
   # ZAMASU: LIGHTNING OF ABSOLUTION — abre los portales del Juicio alrededor del rival (si está a su alcance, las cuchillas lo atrapan), despliega las alas
-  # de luz, lo eleva y lo castiga una lluvia de luz divina hasta el muro de luz final
+  # ZAMASU: LIGHTNING OF ABSOLUTION — se alza el ángel de luz; si el rival está cerca, las hojas de luz lo atrapan, lo castigan con destellos divinos
+  # y el muro de luz final lo despide
   dict(ch='zamasu', form='base', cid='zamasu', mode='rep', name='LIGHTNING OF ABSOLUTION', flash='255,150,230',
-       parts=[('Special_BladesOfJudgement', None), ('Ultimate_LightningOfAbsolution', None), ('Ultimate_LightningOfAbsolution_Pt2', 1.6), ('Ultimate_LightningOfAbsolution_Pt3', None)],
-       open=dict(t=0.41, type='area', reach=600, h=320), miss='play', hits=[0.42, 0.6, 0.85] + [round(1.5 + 0.15 * i, 2) for i in range(12)], fin='p3+0.05', beamHits=True,
-       fz=[[0.42, 0], ['p1+0.4', 0], ['p1+0.9', 190], ['p2+1.4', 230]], launch=[700, 650],
-       fx=[[0.3, 'zfxb', 'zamasueffects_sprite_BladesOfJudgement_Portals_Pt1', 'foe', 0, 80, 1.7, 0], [0.45, 'zfxb', 'zamasueffects_sprite_BladesOfJudgement_Portals_Pt2', 'foe', 0, 80, 1.7, 1]]
-          + [[round(1.5 + 0.15 * i, 2), 'zfxa', 'lightinggranade_Jogador_Acertou' if i % 2 else 'lightinggranade_Inimigo_Acertou', 'foe', (-40, 30, -10, 45)[i % 4], (40, 90, 60, 110)[i % 4], 0.55 + 0.1 * (i % 3), 1] for i in range(12)]
-          + [['p3+0.05', 'zfxb', 'zamasueffects_sprite_WallOfLight_Effect', 'foe', 0, 60, 1.6, 1], ['p3+0.05', 'zfxa', 'explosao_Explosao15', 'foe', 0, 20, 1.1, 1]]),
-  # MORO: DEVORADOR DE PLANETAS — alza los brazos, la esfera de energía robada CRECE sobre sus manos, la sostiene y la lanza con todo el cuerpo
+       parts=[('Ultimate_LightningOfAbsolution', None), ('Ultimate_LightningOfAbsolution_Pt2', 1.6), ('Ultimate_LightningOfAbsolution_Pt3', None)],
+       open=dict(t=0.41, type='area', reach=340, h=320), miss='play', hits=[0.42, 0.55] + [round(0.75 + 0.16 * i, 2) for i in range(10)], fin='p2+0.05', beamHits=True,
+       fz=[[0.42, 0], [0.9, 70], [2.2, 90]], launch=[750, 600],
+       fx=[[round(0.75 + 0.16 * i, 2), 'zfxb', 'zamasueffects_sprite_AttackLightEffect_Pt2', 'foe', (-30, 25, -5, 35)[i % 4], (60, 100, 80, 120)[i % 4], 1.0, 1] for i in range(10)]
+          + [['p2+0.05', 'zfxb', 'zamasueffects_sprite_WallOfLight_Effect', 'foe', 0, 60, 1.6, 1], ['p2+0.05', 'zfxa', 'explosao_Explosao15', 'foe', 0, 20, 1.0, 1]]),
+  # MORO: DEVORADOR DE PLANETAS — (animación en espejo: en el original mira al otro lado) alza los brazos, la esfera CRECE sobre sus manos,
+  # toma impulso y la arroja hacia delante
   dict(ch='moro', form='base', cid='moro', mode='rep', name='DEVORADOR DE PLANETAS', flash='190,120,255',
-       parts=[('UltimateAttack_Final', None, 2, None)],
-       open=dict(t=1.32, type='proj'), miss='play', orb=dict(t0=0.5, t1=1.32, gt=0.6, key='esferadekigigante_Moro73_Ulltimate', oy=255, oy0=170, ox=10, sc=0.6, speed=950, x='moro73_lavaball_Explodindo', xs=1.1, r=190), launch=[650, 700]),
+       parts=[('UltimateAttack_Final', 1.0, 11, 12, True), ('UltimateAttack_Final', None, 12, 19, True), ('UltimateAttack_Final', 0.45, 19, None, True)],
+       open=dict(t='p2', type='proj'), miss='play', orb=dict(t0=0.05, t1='p2', gt=0.8, key='esferadekigigante_Moro73_Ulltimate', oy=300, oy0=200, ox=25, sc=0.42, speed=950, x='moro73_lavaball_Explodindo', xs=1.1, r=190), launch=[650, 700]),
   # BILLS: la esfera de destrucción nace sobre su dedo, crece y la lanza (rápida, a donde estés)
   dict(ch='bills', form='base', cid='beerus', mode='rep', name='ESFERA DE LA DESTRUCCIÓN', flash='255,200,120',
        parts=[('Ultimate_BeerusBallOfDestruction', None, 2, 12), ('Ultimate_BeerusBall', None, 0, 7)],
@@ -179,18 +182,18 @@ SPECS += [
        parts=[('Special_TimeRelease', None)],
        open=dict(t=0.15, type='beam', reach=420, h=150, grow=[0.15, 0.4, 420]), miss='play', hits=[0.2, 0.3], fin=0.45, beamHits=True, launch=[800, 250],
        fx=[[0.15, 'zfxb', 'hitto_timerelease_effect_sprite_Frente', 'self', 150, 85, 1.0, 0]]),
-  # FREEZER: NOVA STRIKE — se envuelve en energía y se lanza como un cometa contra él (si no lo alcanza, nada)
+  # FREEZER: NOVA STRIKE — se envuelve en energía mientras se eleva y se lanza en diagonal desde lo alto como un cometa (si no lo alcanza, nada)
   dict(ch='freezer', form='base', cid='freezer', mode='sp', special=True, name='NOVA STRIKE', flash='230,110,255',
-       parts=[('Special_NovaStrike_Pt1', None, 0, 8), ('Special_NovaStrike_Pt2', 0.5), ('Special_NovaStrike_Final', None)],
-       open=dict(t='p2', type='melee', reach=170, dash=['p1', 'p2', 1200]), miss='cut', fin='p2+0.03', launch=[950, 450],
-       fx=[['p2+0.03', 'zfxa', 'explosao_Explosao10', 'foe', 0, 50, 0.8, 1]]),
+       parts=[('Special_NovaStrike_Pt1', None, 0, 8), ('Special_NovaStrike_Pt2', 0.55), ('Special_NovaStrike_Final', None)],
+       open=dict(t='p2', type='melee', reach=170, h=200, dash=['p1', 'p2', 1500]), miss='cut', fin='p2+0.03', launch=[950, 450],
+       az=[[0, 0], ['p1', 300]], fx=[['p2+0.03', 'zfxa', 'explosao_Explosao10', 'foe', 0, 50, 0.9, 1]]),
   # MORO: SUPER COMBO — ráfaga de golpes de fuego a bocajarro (si el primero no entra, nada) y gancho final
   dict(ch='moro', form='base', cid='moro', mode='sp', special=True, name='COMBO DEVORADOR', flash='255,170,70',
        parts=[('Special_SuperCombo', None, 0, 16)], open=dict(t=0.12, type='melee', reach=165), miss='cut', hits=[0.13, 0.29, 0.47, 0.59], fin=0.88, at=[[0, 90]], launch=[800, 650]),
-  # MORO: BOLA DE LAVA — alza la bola de lava y la arroja (se puede esquivar)
+  # MORO: BOLA DE LAVA — la forma entre las manos, la lanza al cielo y CAE sobre el rival (se puede esquivar)
   dict(ch='moro', form='base', cid='moro', mode='sp', special=True, name='BOLA DE LAVA', flash='255,140,60',
-       parts=[('Special_LavaBall', None)], open=dict(t=1.59, type='proj'), miss='play',
-       orb=dict(t0=1.59, t1=1.59, set='zfxb', key='moro73_lavaball_sprite_Lancada', oy=170, ox=30, sc=0.7, grow=False, speed=900, x='moro73_lavaball_sprite_Explodindo', xs=0.9, r=170), launch=[700, 500]),
+       parts=[('Special_LavaBall', None)], open=dict(t=1.41, type='proj'), miss='play',
+       orb=dict(t0=1.41, t1=1.41, set='zfxb', key='moro73_lavaball_sprite_Lancada', oy=200, ox=10, sc=0.9, grow=False, drop=650, speed=1300, x='moro73_lavaball_sprite_Explodindo', xs=1.0, xoy=20, r=170), launch=[600, 650]),
   # JIREN: GANCHO COLOSAL — concentra el fuego y suelta el gancho a bocajarro (si no entra, nada)
   dict(ch='jiren', form='base', cid='jiren', mode='sp', special=True, name='GANCHO COLOSAL', flash='255,120,60',
        parts=[('Special_ColossalUppercut', None)], open=dict(t=1.18, type='melee', reach=170), miss='cut', fin=1.19, launch=[300, 1000],
@@ -199,15 +202,19 @@ SPECS += [
   dict(ch='jiren', form='base', cid='jiren', mode='sp', special=True, name='RÁFAGA INFINITA', flash='255,140,70',
        parts=[('Special_InfinityRush_Chao', None)], open=dict(t=0.17, type='beam', reach=520, h=150, grow=[0.17, 0.45, 520]), miss='play',
        hits=[0.22, 0.33, 0.44, 0.56, 0.67], fin=0.8, beamHits=True, launch=[700, 300]),
-  # JANEMBA: PATADA DIMENSIONAL — se hunde en un portal y la patada sale de otro portal bajo el rival (si está a su alcance)
-  dict(ch='janemba', form='base', cid='janemba', mode='sp', special=True, name='PATADA DIMENSIONAL', flash='220,90,255',
-       parts=[('Special_ShadowKick_Pt1', None), ('Special_ShadowKick_Pt2', 0.4), ('Special_ShadowKick_Pt3', None)],
-       open=dict(t='p1+0.1', type='area', reach=520, h=260), miss='play', hits=['p1+0.15'], fin='p1+0.35', fz=[['p1+0.15', 0], ['p1+0.35', 90]], launch=[300, 900],
-       fx=[['p1', 'zfxb', 'janemba_objetos_Portal_Chute_Effect', 'foe', 0, 0, 1.2, 1, 0.5], ['p1+0.35', 'zfxa', 'explosao_Explosao10', 'foe', 0, 60, 0.6, 1]]),
-  # NAPPA: ROMPEBRAZOS — se abalanza y lo machaca a bocajarro (si el primer golpe no entra, nada) hasta hundirlo en el suelo
+  # JANEMBA: ESTOCADA SALVAJE — estira el brazo convertido en una estaca gigante: le da si está en línea y la punta lo alcanza
+  dict(ch='janemba', form='base', cid='janemba', mode='slot:special', special=True, name='ESTOCADA SALVAJE', flash='200,80,255',
+       parts=[('Special_SavageSkewer', None)], open=dict(t=0.15, type='beam', h=140), miss='play', hits=[0.4, 0.7, 1.0], fin=1.3, launch=[900, 300]),
+  # JANEMBA: TAJO DEMONÍACO — un tajo de espada que abre una línea de energía rosa (en espejo: en el original miraba al otro lado)
+  dict(ch='janemba', form='base', cid='janemba', mode='sp', special=True, name='TAJO DEMONÍACO', flash='255,90,220',
+       parts=[('Special_DemonicBlade_Chao', None, None, None, True)], open=dict(t=0.12, type='beam', h=140), miss='play', hits=[0.15], fin=0.3, beamHits=True, launch=[800, 350]),
+  # JANEMBA: BRAZO MÍSTICO — la espada se estira de golpe hacia delante
+  dict(ch='janemba', form='base', cid='janemba', mode='sp', special=True, name='BRAZO MÍSTICO', flash='230,80,120',
+       parts=[('Special_MysticalArm', 0.6)], open=dict(t=0.17, type='beam', h=130), miss='play', fin=0.36, launch=[700, 250]),
+  # NAPPA: ROMPEBRAZOS — embiste corriendo hacia él y lo machaca a bocajarro (si el primer golpe no entra, nada) hasta hundirlo en el suelo
   dict(ch='nappa', form='base', cid='nappa', mode='sp', special=True, name='ROMPEBRAZOS', flash='255,220,90',
-       parts=[('Special_ArmBreak', None)], open=dict(t=0.53, type='melee', reach=170), miss='cut', hits=[0.54], fin=0.88, at=[[0, 95]], launch=[500, 200],
-       fx=[[0.88, 'zfxb', 'impactoderochas_sprite_Impacto', 'foe', 0, 0, 1.0, 1]]),
+       parts=[('Special_ArmBreak', None)], open=dict(t=0.47, type='melee', reach=170, dash=[0.06, 0.46, 950]), miss='cut', hits=[0.48, 0.55], fin=0.88, at=[[0.47, 95]], launch=[550, 250],
+       fx=[[0.88, 'zfxb', 'impactoderochas_sprite_Impacto', 'foe', 0, 0, 1.3, 1], [0.88, 'zfxb', 'impactoderochas_sprite_Rochas', 'foe', 0, 0, 1.0, 1]]),
 ]
 
 AUTO = [   # rayos: la animación entera; si está en línea y a su alcance (lo que mide la onda del sprite) se lo lleva por delante

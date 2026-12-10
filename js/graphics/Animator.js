@@ -21,7 +21,7 @@ DB.Animator = class {
   get frameNumber() { return this.def.frames[this.frame]; }
   /** Dibuja el fotograma actual anclado en (x,y) con espejo según facing. Escala entera, sin suavizado. */
   draw(ctx, x, y, facing, opts) {
-    DB.drawFrame(ctx, this.set, this.frameNumber, x, y, facing, opts);
+    DB.drawFrame(ctx, this.set, this.frameNumber, x, y, this.def.flip && this.def.flip[this.frame] ? -facing : facing, opts);   // flip: fotograma en espejo
   }
 };
 /** Altura de un fotograma en unidades estándar (x3). */

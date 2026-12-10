@@ -7,7 +7,7 @@
   const AIR = { damage: 15, hitbox: { ox: 0, w: 95 }, knockback: 200, stun: 0.4, hitstop: 0.05, shake: 2, kiGain: 2 };
   const RUN = { anim: 'runAttack', speed: 560, duration: 0.36, rehit: 9, damage: 17, hitbox: { ox: 0, w: 105 }, knockback: 320, stun: 0.5, knockdown: true, hitstop: 0.06, shake: 3, kiGain: 3 };
   /** Animaciones del set en el formato del juego */
-  const anims = set => { const o = {}; for (const k in ZA[set] || {}) { const a = ZA[set][k]; o[k] = { frames: a.frames, dur: /transform/i.test(k) ? a.dur.map(d => d >= 9999 ? 380 : d) : a.dur, loop: a.loop }; if (/^attack\d$|^runAttack$|^jumpAttack$/.test(k)) o[k].hit = a.hit; } return o; };
+  const anims = set => { const o = {}; for (const k in ZA[set] || {}) { const a = ZA[set][k]; o[k] = { frames: a.frames, dur: /transform/i.test(k) ? a.dur.map(d => d >= 9999 ? 380 : d) : a.dur, loop: a.loop }; if (a.flip) o[k].flip = a.flip; if (/^attack\d$|^runAttack$|^jumpAttack$/.test(k)) o[k].hit = a.hit; } return o; };
   /** Combo de 4 golpes: el fotograma de golpe sale de la propia animación */
   const atk = (set, list) => list.map((a, i) => { const an = (ZA[set] || {})['attack' + (i + 1)] || { hit: 1 }; return Object.assign({ anim: 'attack' + (i + 1), damage: a[0], hitFrame: an.hit, hitbox: { ox: 18, w: a[1] }, knockback: a[2], stun: a[3], lunge: 80 + i * 15, hitstop: 0.04 + i * 0.015, shake: 1.5 + i, kiGain: 2 }, a[4] ? { knockdown: true, hitstop: 0.1, shake: 5 } : {}); });
   C.jiren = { id: 'jiren', name: 'JIREN', defaultForm: 'base', startKi: 60, ai: 'duelist', color: '#d0303a',
@@ -91,7 +91,7 @@
    Las animaciones que no trae el set nuevo se quedan con las del set antiguo. Fuera del 1 VS 1 las técnicas siguen con sus efectos. */
 (function () {
   const C = DB.Characters, ZA = DB.ZL3_ANIMS || {};
-  const conv = (set, k) => { const a = ZA[set][k], o = { frames: a.frames, dur: a.dur, loop: a.loop };
+  const conv = (set, k) => { const a = ZA[set][k], o = { frames: a.frames, dur: a.dur, loop: a.loop }; if (a.flip) o.flip = a.flip;
     if (/transform|toSSJ|kk_tf/i.test(k)) { let d = a.dur.map(x => x >= 9999 ? 380 : x); const tot = d.reduce((p, q) => p + q, 0); if (tot > 1700) d = d.map(x => Math.round(x * 1700 / tot)); o.dur = d; }   /* transformaciones: como mucho ~1,7 s */ if (/^attack\d$|^runAttack$|^jumpAttack$/.test(k)) o.hit = a.hit; return o; };
   const swap = (id, form, set) => { const c = C[id], F = c && c.forms[form]; if (!F || !ZA[set]) return; const old = F.spriteSet, A = {};
     for (const k in F.anims) { const a = F.anims[k]; if (a) A[k] = !a.frames || a.set ? a : Object.assign({}, a, { set: old }); }   /* (chargeAura y similares no son animaciones) */   // lo que no se sustituye: con su set antiguo
