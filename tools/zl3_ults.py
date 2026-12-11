@@ -16,6 +16,10 @@ def load_pkg(cid):
     s = open(os.path.join(SRC, cid + '.js')).read(); D, _ = json.JSONDecoder().raw_decode(s[s.index('{'):])
     return D, [Image.open(os.path.join(SRC, f'{cid}_{p}.webp')).convert('RGBA') for p in range(D['p'])]
 s = open(os.path.join(SRC, 'list.js')).read(); i = s.index('window.ZMOVE_T = ') + 17; T, _ = json.JSONDecoder().raw_decode(s[i:])
+for _f in os.listdir(SRC):   # técnicas de luchadores añadidos aparte (p. ej. gokuue_t.js: Goku Ultra Ego de Andrés Gamen)
+    if _f.endswith('_t.js'):
+        _s = open(os.path.join(SRC, _f)).read(); _m = re.search(r'ZMOVE_T\["(\w+)"\] = ', _s)
+        if _m: T[_m.group(1)], _ = json.JSONDecoder().raw_decode(_s[_m.end():])
 
 M = pm.load(); AP = os.path.join(ROOT, 'js', 'data', 'zl3Anims.js'); At = open(AP).read(); ANIM = json.loads(re.search(r'DB\.ZL3_ANIMS = (\{.*\});', At, re.S).group(1))
 def add_anims(set_name, D, pages, spec, SC=None):
@@ -50,14 +54,14 @@ add_anims('zfxb', fxeD, fxeP, {safe(k): (k, 'loop' if fxeD['a'][k].get('l') else
 sys.path.insert(0, os.path.dirname(__file__)); from zl3_specs import SPECS, AUTO
 def auto_beam(a):   # rayo del original: su animación entera (duraciones de la tabla); daña desde que sale (rel) si está en línea y a su alcance
     U = T[a['cid']]['U']; P = U['P']; r0, r1 = U['rel']; fin_i = len(P) - 1
-    t0 = sum(p[1] for p in P[:r0]) + r1; tf = sum(p[1] for p in P[:fin_i]); n = 6
+    t0 = sum(p[1] for p in P[:r0]) + r1; tf = sum(p[1] for p in P[:fin_i]) if r0 < fin_i else sum(p[1] for p in P) - 0.12; n = 6   # si el rayo está en la última parte, dura hasta casi el final
     return dict(a, parts=[(p[0], p[1]) for p in P], open=dict(t=round(t0, 3), type='beam', h=150), miss='play',
                 hits=[round(t0 + 0.08 + (tf - t0 - 0.1) * i / n, 3) for i in range(n)], fin=round(tf, 3), beamHits=True, push=[[t0, 0], [tf, 160]], launch=[900, 500])
 SPECS = SPECS + [auto_beam(a) for a in AUTO]
 SETS = {'goku': 'goku_z', 'gokussj': 'goku_ssj_z', 'gokublue': 'goku_blue_z', 'gokuui': 'goku_ui_z', 'hit': 'hit_z', 'kefla': 'kefla_z', 'gohanbeast': 'beast_z', 'gogetablue': 'gogeta_z',
   'moro': 'moro_z', 'brolyz': 'broly_lssj_z', 'bardock': 'bardock_z', 'bardockssj': 'bardock_ssj_z', 'vegettoblue': 'vegito_blue_z', 'raditz': 'raditz_z', 'vegeta': 'vegeta_z', 'vegetaego': 'ue_z',
   'vegetassj': 'vegeta_ssj', 'kidbuu': 'kidbuu_z', 'beerus': 'bills_z', 'black': 'rose_z', 'cell': 'cell3_z', 'a17': 'a17_z', 'a18': 'a18_z', 'jiren': 'jiren', 'freezer': 'freezer',
-  'miraitrunks': 'trunks', 'gohanssj2': 'gohan_ssj2', 'miraigohan': 'gohan_mirai', 'gogetassj4': 'gogeta_ssj4', 'janemba': 'janemba', 'zamasu': 'zamasu', 'nappa': 'nappa', 'ginyu': 'ginyu', 'tien': 'tien', 'baby': 'baby', 'brolydbs': 'brolys'}
+  'miraitrunks': 'trunks', 'gohanssj2': 'gohan_ssj2', 'miraigohan': 'gohan_mirai', 'gogetassj4': 'gogeta_ssj4', 'janemba': 'janemba', 'zamasu': 'zamasu', 'nappa': 'nappa', 'ginyu': 'ginyu', 'tien': 'tien', 'baby': 'baby', 'brolydbs': 'brolys', 'gokuue': 'goku_ue_z'}
 NO_CUT = {'goku.ssj1', 'vegeta.ssj', 'baby.base'}   # su cinemática del original no encaja o está vacía
 PKG = {}
 def pkg(cid):

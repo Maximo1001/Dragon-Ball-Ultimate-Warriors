@@ -77,4 +77,5 @@ docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
 ### Créditos añadidos
 - Fondos de los escenarios Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, sprites de Piccolo y vídeo de la definitiva de Broly (Super): **Dragon Ball Z Legends 3** (fangame), tomados del proyecto de javier132006 (`assets/zl3/s`, `assets/zl3/a`).
 - Animaciones y efectos de los definitivos y especiales cinemáticos: **Dragon Ball Z Legends 3** (fangame, Geneildo Santos), del paquete ZMoves del proyecto de javier132006 (`assets/zl3/m`).
+- Sprites y animaciones de Goku Ultra Ego: pack de **Andrés Gamen**, en el formato de Z Legends 3 que montó javier132006 (`assets/zl3/m/gokuue*`).
 - Motor 3D del escenario del 1 VS 1: **three.js r128** (licencia MIT, © three.js authors), en `js/vendor/three.min.js`.

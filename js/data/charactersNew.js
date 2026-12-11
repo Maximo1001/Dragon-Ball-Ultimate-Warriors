@@ -46,12 +46,12 @@
   const blackRUI = {   // set gblack_rui: 125/127 guardia · 86-87/121-122 andar · 118 dash · 13-14/88-104 golpes · 76-78 daño · 107 bloqueo · 130-131 aura · 21-43 guadaña · 113-114 estelas · 134-143 transformación
     idle: A([125, 127], { fps: 3, loop: true }), walk: A([86, 87, 121, 122], { fps: 8, loop: true }), dash: A([118, 48], { fps: 10, loop: true }), jump: hold([109]), fall: hold([91]), jumpAttack: A([93, 94], { dur: [80, 260] }), runAttack: A([90, 97], { dur: [90, 260] }),
     attack1: A([99, 100], { dur: [60, 170] }), attack2: A([102, 103], { dur: [60, 180] }), attack3: A([88, 89], { dur: [90, 210] }), attack4: A([95, 96, 104], { dur: [70, 90, 280] }),
-    hurt: A([76, 78], { dur: [110, 130] }), down: hold([77]), death: hold([77]), guard: hold([107]),
+    hurt: A([76, 78], { dur: [110, 130] }), hurt2: hold([78]), airHurt: hold([78]), blown: hold([80]), blownUp: hold([80]), down: hold([77]), death: hold([77]), guard: hold([107]),
     charge: A([130, 131], { fps: 9, loop: true }), blast: A([54, 58], { dur: [100, 300] }), beamCharge: A([105, 106], { fps: 8, loop: true }), beamFire: hold([47]),
     scytheWind: hold([38]), scytheSlash: A([31, 32, 33, 34], { dur: [90, 100, 110, 240] }), scytheThrust: A([39, 40, 41], { dur: [70, 70, 260] }), scytheSpin: A([30, 35, 36, 37], { dur: [90, 90, 120, 260] }),
     sphereRaise: hold([27]), sphereThrow: hold([54]),
     blinkOut: A([113, 114], { dur: [50, 60] }), blinkIn: A([114, 115], { dur: [60, 80] }), taunt: hold([129]),
-    transformIn: A([142, 143, 141, 134, 135, 136, 137, 138, 139, 130, 131, 125], { dur: [260, 220, 260, 120, 120, 120, 140, 140, 160, 200, 200, 420] })
+    transformIn: A([142, 143, 141, 140, 134, 135, 137, 138, 139, 130, 131, 132, 125], { dur: [240, 200, 200, 180, 110, 110, 120, 130, 150, 160, 160, 220, 380] })
   };
   C.gokublack.forms.rose.next = 'rui';
   C.gokublack.forms.rui = { name: 'GOKU BLACK ROSÉ ULTRA INSTINTO', spriteSet: 'gblack_rui', next: null, cost: 45, kiDrain: 3.4, aura: { color: '255,140,210' }, sequence: { flashFrame: 4 },

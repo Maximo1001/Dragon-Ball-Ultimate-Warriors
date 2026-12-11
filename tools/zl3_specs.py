@@ -217,6 +217,27 @@ SPECS += [
        fx=[[0.88, 'zfxb', 'impactoderochas_sprite_Impacto', 'foe', 0, 0, 1.3, 1], [0.88, 'zfxb', 'impactoderochas_sprite_Rochas', 'foe', 0, 0, 1.0, 1]]),
 ]
 
+# ======================= GOKU ULTRA EGO (pack de Andrés Gamen, en formato Z Legends 3: assets/zl3/m/gokuue*) =======================
+SPECS += [
+  # PUÑO DEL EGO — se lanza con el puño por delante dejando una estela magenta (si no lo alcanza, nada)
+  dict(ch='goku', form='ue', cid='gokuue', mode='slot:skillAlt', special=True, name='PUÑO DEL EGO', flash='220,80,255',
+       parts=[('Special_EgoFist_Pt1', None), ('Special_EgoFist_Final', 0.45)], open=dict(t='p1+0.03', type='melee', reach=175, dash=[0.04, 'p1+0.03', 1400]), miss='cut', fin='p1+0.05', launch=[950, 380],
+       fx=[['p1+0.05', 'zfxa', 'explosao_Explosao10', 'foe', 0, 55, 0.8, 1]]),
+  # RÁFAGA DEL EGO — embiste y, si el primer golpe entra, lo acribilla a tajos de energía; si no, se queda en el aire
+  dict(ch='goku', form='ue', cid='gokuue', mode='slot:specialAlt', special=True, name='RÁFAGA DEL EGO', flash='230,90,255',
+       parts=[('Special_EgoRush_Pt1', None), ('Special_EgoRush_Pt2', 0.14), ('Special_EgoRush_Acertou', None)], missParts=['Special_EgoRush_Errou'],
+       open=dict(t='p2', type='melee', reach=175, dash=[0.02, 'p2', 1200]), miss='cut', hits=['p2+0.02', 'p2+0.14', 'p2+0.26', 'p2+0.38', 'p2+0.5'], fin='p2+0.6', at=[['p2', 90]], launch=[850, 600]),
+  # HAKAI — la esfera de destrucción sale de la mano y vuela hacia él (se puede esquivar)
+  dict(ch='goku', form='ue', cid='gokuue', mode='slot:special2Alt', special=True, name='HAKAI', flash='160,60,220',
+       parts=[('Special_Hakai_Pt1', None), ('Special_Hakai_Final', 0.5)], open=dict(t='p1+0.02', type='proj'), miss='play',
+       orb=dict(t0='p1', t1='p1+0.02', set='goku_ue_z', key='fx_hakai', xset='zfxa', oy=92, ox=55, sc=1.0, grow=False, speed=1150, x='bills_Hakai_Destruction_Effect', xs=0.8, r=170), launch=[650, 600]),
+  # DOBLE KAMEHAMEHA — junto a Vegeta (sale en la animación original): le da si está en línea y a su alcance
+  dict(ch='goku', form='ue', cid='gokuue', mode='slot:special', special=True, name='DOBLE KAMEHAMEHA', flash='200,120,255',
+       parts=[('Special_DoubleKamehameha_Pt1', None), ('Special_DoubleKamehameha_Pt2', None), ('Special_DoubleKamehameha_Pt3', None), ('Special_DoubleKamehameha_Final', None)],
+       open=dict(t='p3+0.03', type='beam', h=150), miss='play', hits=['p3+0.1', 'p3+0.25', 'p3+0.4', 'p3+0.55', 'p3+0.7'], fin='p3+0.85', beamHits=True, push=[['p3', 0], ['p3+0.85', 140]], launch=[900, 450]),
+]
+AUTO_UE = [dict(ch='goku', form='ue', cid='gokuue', mode='alt', name='KAMEHAMEHA DEL EGO', flash='210,90,255')]
+
 AUTO = [   # rayos: la animación entera; si está en línea y a su alcance (lo que mide la onda del sprite) se lo lleva por delante
   dict(ch='cell', form='perfect', cid='cell', mode='rep', name='SOLAR KAMEHAMEHA', flash='150,200,255'),
   dict(ch='gohan2', form='base', cid='gohanssj2', mode='rep', name='FATHER SON KAMEHAMEHA', flash='150,200,255'),
@@ -225,3 +246,4 @@ AUTO = [   # rayos: la animación entera; si está en línea y a su alcance (lo 
   dict(ch='vegeta', form='ssj', cid='vegetassj', mode='ssjff', name='FINAL FLASH', flash='255,240,140'),
   dict(ch='gogeta', form='blue', cid='gogetablue', mode='altslot', name='ULTIMATE KAMEHAMEHA', flash='120,200,255'),
 ]
+AUTO += AUTO_UE
