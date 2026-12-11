@@ -81,8 +81,8 @@
   };
 
   const gokuUE = {   // set goku_ue (fotogramas sueltos, reducidos a su resolución nativa): 5-14 transformación · 21-29 quieto · 36-41 dash/salto · 44-56 combo · 67-72 patadas · 84-89 golpe aéreo · 91-96 daño · 99-104 Ki · 109-118 esfera destructora · 122-127 aura · 128-158 bola de destrucción · 159-164 puño destructor · 166-172 Kamehameha · 197-198 embestida · 201-204 teletransporte
-    idle: A([22, 23, 24, 25, 26, 27], { fps: 6, loop: true }), walk: A([49, 50], { fps: 4, loop: true }), dash: hold([37]), jump: hold([39]), fall: hold([40]), jumpAttack: hold([85]), runAttack: hold([71]),
-    attack1: A([44, 45], { dur: [60, 160] }), attack2: A([46, 47], { dur: [60, 170] }), attack3: A([51, 52], { dur: [80, 200] }), attack4: A([55, 56], { dur: [90, 240] }), attack5: A([67, 68], { dur: [100, 280] }),
+    idle: A([22, 23, 24, 25, 26, 27], { fps: 6, loop: true }), walk: A([58, 53], { fps: 4, loop: true }), dash: hold([37]), jump: hold([39]), fall: hold([40]), jumpAttack: A([84, 85, 86], { dur: [60, 60, 240] }), runAttack: A([70, 71], { dur: [80, 260] }),
+    attack1: A([45, 46], { dur: [60, 160] }), attack2: A([52, 47], { dur: [60, 170] }), attack3: A([62, 63, 64], { dur: [60, 60, 220] }), attack4: A([54, 55], { dur: [90, 240] }), attack5: A([68, 69], { dur: [100, 280] }),
     hurt: A([91, 92], { dur: [110, 130] }), down: hold([96]), death: hold([96]), guard: hold([53]),
     charge: A([123, 124, 125, 126], { fps: 9, loop: true }), blast: A([99, 101], { dur: [90, 300] }),
     sphereCharge: A([105, 106], { fps: 6, loop: true }), sphereThrow: hold([107]), punchCharge: A([159, 160], { dur: [150, 9999] }), punchFire: hold([161]),

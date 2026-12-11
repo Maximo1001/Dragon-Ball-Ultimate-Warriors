@@ -16,9 +16,9 @@
     attack1: A([20, 21], { dur: [60, 170] }), attack2: A([24, 26], { dur: [60, 180] }), attack3: A([42, 43], { dur: [80, 210] }), attack4: A([53, 45], { dur: [100, 280] }),
     hurt: A([60, 14], { dur: [110, 130] }), down: hold([32]), death: hold([32]), guard: hold([14]),
     charge: A([38, 39], { fps: 9, loop: true }), blast: A([52, 54], { dur: [90, 300] }),
-    beamCharge: hold([52]), beamFire: hold([54]), cannonCharge: A([10, 11, 12, 13], { fps: 10, loop: true }), cannonFire: hold([54]), armWind: hold([54]), armStretch: A([55, 56, 57], { dur: [70, 110, 260] }),
+    beamCharge: hold([52]), beamFire: hold([54]), cannonCharge: A([10, 11, 12, 13], { fps: 10, loop: true }), cannonFire: A([6, 7], { fps: 10, loop: true }), armWind: hold([54]), armStretch: A([45, 46, 47], { dur: [70, 110, 260] }),
     grenadeCharge: A([36, 37, 36, 37], { dur: [150, 150, 150, 9999] }),
-    blinkOut: A([40, 44], { dur: [60, 70] }), blinkIn: A([44, 41], { dur: [60, 80] }), taunt: hold([64]),
+    blinkOut: A([29, 30], { dur: [50, 60] }), blinkIn: A([30, 29, 41], { dur: [50, 50, 80] }), taunt: hold([3]),
     transformIn: A([69, 70, 71, 66, 67, 68, 2, 38, 39, 64], { dur: [200, 160, 160, 120, 120, 140, 260, 160, 200, 420] })
   };
   C.piccolo.forms.base.next = 'orange';
@@ -44,10 +44,10 @@
 
   // ------------------------------------------------------------ GOKU BLACK ROSÉ ULTRA INSTINTO (forma final de Goku Black)
   const blackRUI = {   // set gblack_rui: 125/127 guardia · 86-87/121-122 andar · 118 dash · 13-14/88-104 golpes · 76-78 daño · 107 bloqueo · 130-131 aura · 21-43 guadaña · 113-114 estelas · 134-143 transformación
-    idle: A([125, 127], { fps: 3, loop: true }), walk: A([86, 87, 121, 122], { fps: 8, loop: true }), dash: hold([118]), jump: hold([109]), fall: hold([91]), jumpAttack: hold([93]), runAttack: hold([118]),
-    attack1: A([13, 14], { dur: [60, 170] }), attack2: A([102, 103], { dur: [60, 180] }), attack3: A([88, 89], { dur: [90, 210] }), attack4: A([96, 104], { dur: [100, 280] }),
+    idle: A([125, 127], { fps: 3, loop: true }), walk: A([86, 87, 121, 122], { fps: 8, loop: true }), dash: A([118, 48], { fps: 10, loop: true }), jump: hold([109]), fall: hold([91]), jumpAttack: A([93, 94], { dur: [80, 260] }), runAttack: A([90, 97], { dur: [90, 260] }),
+    attack1: A([99, 100], { dur: [60, 170] }), attack2: A([102, 103], { dur: [60, 180] }), attack3: A([88, 89], { dur: [90, 210] }), attack4: A([95, 96, 104], { dur: [70, 90, 280] }),
     hurt: A([76, 78], { dur: [110, 130] }), down: hold([77]), death: hold([77]), guard: hold([107]),
-    charge: A([130, 131], { fps: 9, loop: true }), blast: A([54, 58], { dur: [100, 300] }), beamCharge: hold([105]), beamFire: hold([47]),
+    charge: A([130, 131], { fps: 9, loop: true }), blast: A([54, 58], { dur: [100, 300] }), beamCharge: A([105, 106], { fps: 8, loop: true }), beamFire: hold([47]),
     scytheWind: hold([38]), scytheSlash: A([31, 32, 33, 34], { dur: [90, 100, 110, 240] }), scytheThrust: A([39, 40, 41], { dur: [70, 70, 260] }), scytheSpin: A([30, 35, 36, 37], { dur: [90, 90, 120, 260] }),
     sphereRaise: hold([27]), sphereThrow: hold([54]),
     blinkOut: A([113, 114], { dur: [50, 60] }), blinkIn: A([114, 115], { dur: [60, 80] }), taunt: hold([129]),

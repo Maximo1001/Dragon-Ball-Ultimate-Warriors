@@ -241,3 +241,7 @@ Prueba de humo en navegador sin interfaz: 11 personajes x todas las formas x las
 - **CPU**: ve venir tu definitivo y, según la dificultad, te lo corta con una ráfaga de Ki, se aparta (cuerpo a cuerpo / zona) o sale de la línea (rayo / esfera); solo lanza sus definitivos cuerpo a cuerpo estando pegada.
 - **Historia**: las técnicas que lanza un suceso del guion no se cortan (aguantan los golpes) y el golpe final se coloca para entrar.
 - Daño: definitivos 125, especiales 50 (35 % repartido en los golpes y 65 % en el remate).
+
+## Escala por fotograma (`js/data/frameScale.js`)
+
+Algunos sets (Piccolo Naranja, Goku Black Rosé Ultra Instinto, Goku Ultra Ego) traen poses dibujadas a escalas distintas: en ciertas animaciones el personaje «se hacía pequeño» o enorme. `tools/fit_frame_scale.py` estima la escala de cada fotograma respecto al de estar quieto (buscando su cabeza a varias escalas y comparando la superficie dibujada) y escribe `DB.FRAME_SCALE`, que corrige la `s` del manifiesto al cargar. Los casos que la estimación no puede fijar van en `MANUAL`. Además se rehicieron animaciones con fotogramas que no se usaban (combos, patadas aéreas, embestidas, Makankosappo, brazo elástico, teletransporte) y se quitaron los fotogramas de espaldas del caminar de Goku Ultra Ego.
