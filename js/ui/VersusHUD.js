@@ -282,7 +282,7 @@
     for (const f of L) { if (!f.alive || f.ringOut || f === world.opp) continue; const [x, y] = A.proj(f.x, f.y, f.z + f.stats.hurtH + 34), sx = x - C.OX, sy = y + (A.lift || 0) * A.zoom * 0.9, k = f.hp / f.stats.maxHp;
       ctx.fillStyle = 'rgba(11,11,16,0.8)'; ctx.fillRect(sx - 30, sy - 4, 60, 8); ctx.fillStyle = k > 0.5 ? '#7dff6a' : k > 0.25 ? '#ffd23c' : '#ff4d4d'; ctx.fillRect(sx - 29, sy - 3, 58 * k, 6);
       font(ctx, 9, 700); ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(f.character.name, sx, sy - 7); ctx.fillStyle = '#fff'; ctx.fillText(f.character.name, sx, sy - 7); }
-    const n = L.filter(f => f.alive && !f.ringOut).length, x0 = W - 168, y0 = 130; slant(ctx, x0, y0, 156, 24 + L.length * 17, 8, 2); ctx.fillStyle = 'rgba(11,11,16,0.78)'; ctx.fill(); ink(ctx, 2);
+    const n = L.filter(f => f.alive && !f.ringOut).length, x0 = 12, y0 = DB.Config.VIEW_H - 62 - (24 + L.length * 17); slant(ctx, x0, y0, 156, 24 + L.length * 17, 8, 2); ctx.fillStyle = 'rgba(11,11,16,0.78)'; ctx.fill(); ink(ctx, 2);
     font(ctx, 11, 800); ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.fillText(`EN PIE: ${n + (p.alive && !p.ringOut ? 1 : 0)} / ${L.length + 1}`, x0 + 12, y0 + 16);
     L.forEach((f, i) => { const out = !f.alive || f.ringOut, y = y0 + 32 + i * 17; font(ctx, 10, 700); ctx.fillStyle = out ? '#6d6a66' : f === world.opp ? '#ff8a8a' : '#f2eee4'; ctx.fillText(f.character.name, x0 + 12, y);
       if (out) { ctx.strokeStyle = '#e8261c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + 10, y - 4); ctx.lineTo(x0 + 110, y - 4); ctx.stroke(); } else { ctx.fillStyle = '#333'; ctx.fillRect(x0 + 112, y - 7, 34, 5); ctx.fillStyle = '#7dff6a'; ctx.fillRect(x0 + 112, y - 7, 34 * f.hp / f.stats.maxHp, 5); } }); };

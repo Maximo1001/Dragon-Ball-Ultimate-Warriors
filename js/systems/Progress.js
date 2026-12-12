@@ -72,7 +72,7 @@
     A('balls', 'LAS 7 ESFERAS', 'Reúne las 7 Bolas de Dragón.', 1000, c => c.P.balls.every(Boolean) || c.P.wishes > 0),
     A('wish', 'DESEO CONCEDIDO', 'Pide un deseo a Shenron.', 500, c => c.P.wishes > 0),
     A('roster', 'EL MULTIVERSO ENTERO', 'Gana con 15 guerreros distintos.', 2500, c => Object.keys(c.P.st.byChar).filter(k => c.P.st.byChar[k] > 0).length >= 15),
-    A('rich', 'MILLONARIO DE LA CAPSULE CORP', 'Acumula 20 000 zeni en total.', 0, c => c.P.st.zeniAll >= 20000),
+    A('rich', 'MILLONARIO DE LA CORPORACIÓN CÁPSULA', 'Acumula 20 000 zeni en total.', 0, c => c.P.st.zeniAll >= 20000),
     A('shop', 'BUEN CLIENTE', 'Compra algo en la tienda.', 200, c => Object.keys(c.P.own).length >= 1)
   ];
 
@@ -118,7 +118,7 @@
       P.zeni += R.zeni; st.zeniAll += R.zeni;
       if (ballChance && Math.random() < ballChance) R.ball = this.ball();
       R.ach = this.checkAch({ w, win, mode, kind, S: vs, rank, sv: S });
-      for (const a of R.ach) if (a.zeni) R.lines.push(['LOGRO: ' + a.name, a.zeni]);
+      for (const a of R.ach) if (a.zeni) { R.lines.push(['LOGRO: ' + a.name, a.zeni]); R.zeni += a.zeni; }   // el total incluye los logros (ya sumados al monedero en checkAch)
       DB.Settings.save(); return R;
     },
     /** Cuadro de recompensas en la pantalla de resultados. */

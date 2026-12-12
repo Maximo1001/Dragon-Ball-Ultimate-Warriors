@@ -78,6 +78,7 @@ DB.Fighter = class {
     if (this.cap && this.cap.senzu && !this.senzuUsed && this.alive && this.hp > 0 && this.hp < this.stats.maxHp * 0.2) { this.senzuUsed = true; this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * this.cap.senzu); world.effects && world.effects.popup(this.x, this.y - 150, '¡SEMILLA SENZU!', '#8fff6a', 22); DB.Audio.play('levelUp'); }   // cápsula SEMILLA SENZU
     { const foe = this.foeOf(world); if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * (this.isBoss ? 0.15 : 1) * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
+    this.sinceHit = (this.sinceHit || 0) + dt; if (this.comboTaken && this.sinceHit > 1.1 && this.state !== 'hurt' && this.state !== 'knockdown' && !this.grabbedBy) this.comboTaken = 0;   // el combo se acaba si pasa un rato sin encajar golpes, aunque no vuelvas a estar quieto
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
     this.stateTime += dt; if (this.invuln > 0) this.invuln -= dt; if (this.flash > 0) this.flash -= dt; if (this.auraT > 0) this.auraT -= dt; if (this.sfxT > 0) this.sfxT -= dt; if (this.dashCd > 0) this.dashCd -= dt; if (this.ctrT > 0) { this.ctrT -= dt; if (this.ctrT <= 0) this.ctrT = 0; } if (this.state !== 'dash') this._pdUsed = false; if (this.ctrBoost > 0) this.ctrBoost = Math.max(0, this.ctrBoost - dt);
@@ -479,6 +480,7 @@ DB.Fighter = class {
   }
   // ---------- Daño: devuelve false (ignorado), true (impacto) o 'blocked' ----------
   takeHit(h) {
+    this.sinceHit = 0;
     if (this.storyDoom && this.alive && (h.src || h.src2) === this.storyDoom) {   // HISTORIA: golpe final de un suceso (la Genkidama…): no se esquiva ni se aguanta
       this.storyDoom = null; this.invuln = 0; this.hp = 0; this.alive = false; this.kbx = (h.dir || 1) * 520; this.vz = 380; this.z = Math.max(this.z, 4); this.facing = -(h.dir || 1); this.setState('dying'); this.play(this.form.anims.death ? 'death' : 'down', true); this.flash = 0.2; return true; }
     if (this.alive && this.state === 'dash' && this.world0 && this.world0.arena && (h.src || h.src2) && !h.unblockable && this.stateTime < 0.3 && !this._pdUsed) {   // 1 VS 1: ESQUIVA PERFECTA (esquivar justo cuando llega el golpe): 0,7 s para contraatacar

@@ -2886,7 +2886,7 @@ DB.Combat = class {
     A('balls', 'LAS 7 ESFERAS', 'Reúne las 7 Bolas de Dragón.', 1000, c => c.P.balls.every(Boolean) || c.P.wishes > 0),
     A('wish', 'DESEO CONCEDIDO', 'Pide un deseo a Shenron.', 500, c => c.P.wishes > 0),
     A('roster', 'EL MULTIVERSO ENTERO', 'Gana con 15 guerreros distintos.', 2500, c => Object.keys(c.P.st.byChar).filter(k => c.P.st.byChar[k] > 0).length >= 15),
-    A('rich', 'MILLONARIO DE LA CAPSULE CORP', 'Acumula 20 000 zeni en total.', 0, c => c.P.st.zeniAll >= 20000),
+    A('rich', 'MILLONARIO DE LA CORPORACIÓN CÁPSULA', 'Acumula 20 000 zeni en total.', 0, c => c.P.st.zeniAll >= 20000),
     A('shop', 'BUEN CLIENTE', 'Compra algo en la tienda.', 200, c => Object.keys(c.P.own).length >= 1)
   ];
 
@@ -2932,7 +2932,7 @@ DB.Combat = class {
       P.zeni += R.zeni; st.zeniAll += R.zeni;
       if (ballChance && Math.random() < ballChance) R.ball = this.ball();
       R.ach = this.checkAch({ w, win, mode, kind, S: vs, rank, sv: S });
-      for (const a of R.ach) if (a.zeni) R.lines.push(['LOGRO: ' + a.name, a.zeni]);
+      for (const a of R.ach) if (a.zeni) { R.lines.push(['LOGRO: ' + a.name, a.zeni]); R.zeni += a.zeni; }   // el total incluye los logros (ya sumados al monedero en checkAch)
       DB.Settings.save(); return R;
     },
     /** Cuadro de recompensas en la pantalla de resultados. */
@@ -3029,6 +3029,7 @@ DB.Fighter = class {
     if (this.cap && this.cap.senzu && !this.senzuUsed && this.alive && this.hp > 0 && this.hp < this.stats.maxHp * 0.2) { this.senzuUsed = true; this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * this.cap.senzu); world.effects && world.effects.popup(this.x, this.y - 150, '¡SEMILLA SENZU!', '#8fff6a', 22); DB.Audio.play('levelUp'); }   // cápsula SEMILLA SENZU
     { const foe = this.foeOf(world); if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * (this.isBoss ? 0.15 : 1) * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
+    this.sinceHit = (this.sinceHit || 0) + dt; if (this.comboTaken && this.sinceHit > 1.1 && this.state !== 'hurt' && this.state !== 'knockdown' && !this.grabbedBy) this.comboTaken = 0;   // el combo se acaba si pasa un rato sin encajar golpes, aunque no vuelvas a estar quieto
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
     this.stateTime += dt; if (this.invuln > 0) this.invuln -= dt; if (this.flash > 0) this.flash -= dt; if (this.auraT > 0) this.auraT -= dt; if (this.sfxT > 0) this.sfxT -= dt; if (this.dashCd > 0) this.dashCd -= dt; if (this.ctrT > 0) { this.ctrT -= dt; if (this.ctrT <= 0) this.ctrT = 0; } if (this.state !== 'dash') this._pdUsed = false; if (this.ctrBoost > 0) this.ctrBoost = Math.max(0, this.ctrBoost - dt);
@@ -3430,6 +3431,7 @@ DB.Fighter = class {
   }
   // ---------- Daño: devuelve false (ignorado), true (impacto) o 'blocked' ----------
   takeHit(h) {
+    this.sinceHit = 0;
     if (this.storyDoom && this.alive && (h.src || h.src2) === this.storyDoom) {   // HISTORIA: golpe final de un suceso (la Genkidama…): no se esquiva ni se aguanta
       this.storyDoom = null; this.invuln = 0; this.hp = 0; this.alive = false; this.kbx = (h.dir || 1) * 520; this.vz = 380; this.z = Math.max(this.z, 4); this.facing = -(h.dir || 1); this.setState('dying'); this.play(this.form.anims.death ? 'death' : 'down', true); this.flash = 0.2; return true; }
     if (this.alive && this.state === 'dash' && this.world0 && this.world0.arena && (h.src || h.src2) && !h.unblockable && this.stateTime < 0.3 && !this._pdUsed) {   // 1 VS 1: ESQUIVA PERFECTA (esquivar justo cuando llega el golpe): 0,7 s para contraatacar
@@ -5741,7 +5743,9 @@ DB.World = class {
   }
   royaleLeft() { return this.fighters.filter(f => f !== this.player && f.alive && !f.ringOut).length; }
   royaleTarget(e) { const foes = this.fighters.filter(f => f !== e && f.alive && !f.ringOut); if (!foes.length) return null;
-    if (this.player.alive && !this.player.ringOut && Math.random() < 0.38) return this.player;
+    const onP = this.fighters.filter(f => f !== e && f.tgt === this.player && f.alive && !f.ringOut).length;   // como mucho dos a la vez a por el jugador: es un todos contra todos, no siete contra uno
+    if (this.player.alive && !this.player.ringOut && onP < 2 && Math.random() < 0.38) return this.player;
+    if (onP >= 2) { const i = foes.indexOf(this.player); if (i >= 0 && foes.length > 1) foes.splice(i, 1); }
     let best = null, bd = 1e9; for (const f of foes) { const dd = Math.hypot(f.x - e.x, (f.y - e.y) * 1.3) + Math.random() * 260; if (dd < bd) { bd = dd; best = f; } } return best; }
   royaleUpdate(dt) {
     const p = this.player;
@@ -6311,7 +6315,7 @@ DB.HUD = {
     }
     // ---- Combo ----
     const cb = world.combat; if (cb.combo > 1) { const cy = 150; F(52); ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillText(String(cb.combo), C.VIEW_W - 84, cy + 3); ctx.fillStyle = '#ffffff'; ctx.fillText(String(cb.combo), C.VIEW_W - 86, cy); F(20); ctx.fillStyle = th.acc || '#ff8a1e'; ctx.fillText('HITS', C.VIEW_W - 26, cy); ctx.fillRect(C.VIEW_W - 146, cy + 10, 120, 2); }
-    if (world.mode === 'training') U.plain(ctx, `ÚLTIMO GOLPE: ${cb.lastDmg}   ·   DAÑO DEL COMBO: ${cb.comboDmg}`, C.VIEW_W - 14, 150, 15, '#fff', 'right', true);
+    if (world.mode === 'training') U.plain(ctx, `ÚLTIMO GOLPE: ${cb.lastDmg}   ·   DAÑO DEL COMBO: ${cb.comboDmg}`, C.VIEW_W - 14, 214, 15, '#fff', 'right', true);
     // ---- Mensajes ----
     if (world.msg) { const big = /^(OLEADA|¡NIVEL|¡JEFE)/.test(world.msg.text); U.text(ctx, world.msg.text, big ? C.VIEW_W / 2 : p.x - world.camera.renderX, big ? 205 : p.y - p.stats.hurtH - 40, big ? 46 : 22, big ? ['#fff7b0', '#ffc46a'] : '#9fd0ff', 'center'); }
     if (world.goT > 0 && Math.floor(world.goT * 3) % 2 === 0) U.text(ctx, 'GO ►', C.VIEW_W - 60, C.VIEW_H / 2, 54, '#ffffff', 'right');
@@ -7407,7 +7411,7 @@ DB.Scenes = DB.Scenes || {};
     for (const f of L) { if (!f.alive || f.ringOut || f === world.opp) continue; const [x, y] = A.proj(f.x, f.y, f.z + f.stats.hurtH + 34), sx = x - C.OX, sy = y + (A.lift || 0) * A.zoom * 0.9, k = f.hp / f.stats.maxHp;
       ctx.fillStyle = 'rgba(11,11,16,0.8)'; ctx.fillRect(sx - 30, sy - 4, 60, 8); ctx.fillStyle = k > 0.5 ? '#7dff6a' : k > 0.25 ? '#ffd23c' : '#ff4d4d'; ctx.fillRect(sx - 29, sy - 3, 58 * k, 6);
       font(ctx, 9, 700); ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(f.character.name, sx, sy - 7); ctx.fillStyle = '#fff'; ctx.fillText(f.character.name, sx, sy - 7); }
-    const n = L.filter(f => f.alive && !f.ringOut).length, x0 = W - 168, y0 = 130; slant(ctx, x0, y0, 156, 24 + L.length * 17, 8, 2); ctx.fillStyle = 'rgba(11,11,16,0.78)'; ctx.fill(); ink(ctx, 2);
+    const n = L.filter(f => f.alive && !f.ringOut).length, x0 = 12, y0 = DB.Config.VIEW_H - 62 - (24 + L.length * 17); slant(ctx, x0, y0, 156, 24 + L.length * 17, 8, 2); ctx.fillStyle = 'rgba(11,11,16,0.78)'; ctx.fill(); ink(ctx, 2);
     font(ctx, 11, 800); ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.fillText(`EN PIE: ${n + (p.alive && !p.ringOut ? 1 : 0)} / ${L.length + 1}`, x0 + 12, y0 + 16);
     L.forEach((f, i) => { const out = !f.alive || f.ringOut, y = y0 + 32 + i * 17; font(ctx, 10, 700); ctx.fillStyle = out ? '#6d6a66' : f === world.opp ? '#ff8a8a' : '#f2eee4'; ctx.fillText(f.character.name, x0 + 12, y);
       if (out) { ctx.strokeStyle = '#e8261c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + 10, y - 4); ctx.lineTo(x0 + 110, y - 4); ctx.stroke(); } else { ctx.fillStyle = '#333'; ctx.fillRect(x0 + 112, y - 7, 34, 5); ctx.fillStyle = '#7dff6a'; ctx.fillRect(x0 + 112, y - 7, 34 * f.hp / f.stats.maxHp, 5); } }); };
@@ -7501,6 +7505,7 @@ DB.Scenes = DB.Scenes || {};
       else if (S && S.kind === 'chal') { const ok = win && S.c.ok(w); if (ok) { DB.Settings.chal = DB.Settings.chal || {}; DB.Settings.chal[S.c.id] = true; DB.Settings.save(); } this.chalOk = ok;
         this.menu = new DB.Menu([{ label: ok ? 'VOLVER A LOS DESAFÍOS' : 'REINTENTAR', action: ok ? () => DB.VsModes.after(g, true) : again }, { label: ok ? 'REPETIR' : 'VOLVER A LOS DESAFÍOS', action: ok ? again : () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]); }
       else if (S && S.kind === 'tour') this.menu = new DB.Menu(win ? [{ label: S.round === 2 ? '¡RECOGER EL TÍTULO!' : 'SIGUIENTE RONDA', action: () => DB.VsModes.after(g, true) }, { label: 'MENÚ PRINCIPAL', action: menu }] : [{ label: 'VER EL CUADRO', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
+      else if (g.mode === 'boss') this.menu = new DB.Menu([{ label: win ? 'OTRO JEFE' : 'REINTENTAR', action: win ? () => g.go('bosssel') : again }, { label: win ? 'REPETIR' : 'OTRO JEFE', action: win ? again : () => g.go('bosssel') }, { label: 'CAMBIAR PERSONAJE', action: () => g.go('charselect') }, { label: 'MENÚ PRINCIPAL', action: () => g.go('menu') }]);
       else this.menu = new DB.Menu([{ label: 'REINTENTAR', action: again }, { label: 'CAMBIAR PERSONAJE', action: () => g.go('charselect') }, { label: 'MENÚ PRINCIPAL', action: () => g.go('menu') }]);
       this.t0 = g.t; this.stamped = false; DB.Audio.play(g.result.win ? 'levelUp' : 'explosion');
       this.rewards = null; try { this.rewards = DB.Progress.onFight(g, win); } catch (e) { console.error(e); }   // zeni, esferas y logros

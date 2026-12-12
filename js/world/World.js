@@ -119,7 +119,9 @@ DB.World = class {
   }
   royaleLeft() { return this.fighters.filter(f => f !== this.player && f.alive && !f.ringOut).length; }
   royaleTarget(e) { const foes = this.fighters.filter(f => f !== e && f.alive && !f.ringOut); if (!foes.length) return null;
-    if (this.player.alive && !this.player.ringOut && Math.random() < 0.38) return this.player;
+    const onP = this.fighters.filter(f => f !== e && f.tgt === this.player && f.alive && !f.ringOut).length;   // como mucho dos a la vez a por el jugador: es un todos contra todos, no siete contra uno
+    if (this.player.alive && !this.player.ringOut && onP < 2 && Math.random() < 0.38) return this.player;
+    if (onP >= 2) { const i = foes.indexOf(this.player); if (i >= 0 && foes.length > 1) foes.splice(i, 1); }
     let best = null, bd = 1e9; for (const f of foes) { const dd = Math.hypot(f.x - e.x, (f.y - e.y) * 1.3) + Math.random() * 260; if (dd < bd) { bd = dd; best = f; } } return best; }
   royaleUpdate(dt) {
     const p = this.player;

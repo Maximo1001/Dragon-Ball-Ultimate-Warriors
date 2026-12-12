@@ -24,7 +24,7 @@ DB.HUD = {
     }
     // ---- Combo ----
     const cb = world.combat; if (cb.combo > 1) { const cy = 150; F(52); ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillText(String(cb.combo), C.VIEW_W - 84, cy + 3); ctx.fillStyle = '#ffffff'; ctx.fillText(String(cb.combo), C.VIEW_W - 86, cy); F(20); ctx.fillStyle = th.acc || '#ff8a1e'; ctx.fillText('HITS', C.VIEW_W - 26, cy); ctx.fillRect(C.VIEW_W - 146, cy + 10, 120, 2); }
-    if (world.mode === 'training') U.plain(ctx, `ÚLTIMO GOLPE: ${cb.lastDmg}   ·   DAÑO DEL COMBO: ${cb.comboDmg}`, C.VIEW_W - 14, 150, 15, '#fff', 'right', true);
+    if (world.mode === 'training') U.plain(ctx, `ÚLTIMO GOLPE: ${cb.lastDmg}   ·   DAÑO DEL COMBO: ${cb.comboDmg}`, C.VIEW_W - 14, 214, 15, '#fff', 'right', true);
     // ---- Mensajes ----
     if (world.msg) { const big = /^(OLEADA|¡NIVEL|¡JEFE)/.test(world.msg.text); U.text(ctx, world.msg.text, big ? C.VIEW_W / 2 : p.x - world.camera.renderX, big ? 205 : p.y - p.stats.hurtH - 40, big ? 46 : 22, big ? ['#fff7b0', '#ffc46a'] : '#9fd0ff', 'center'); }
     if (world.goT > 0 && Math.floor(world.goT * 3) % 2 === 0) U.text(ctx, 'GO ►', C.VIEW_W - 60, C.VIEW_H / 2, 54, '#ffffff', 'right');
