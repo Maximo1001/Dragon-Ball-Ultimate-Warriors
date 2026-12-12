@@ -79,14 +79,14 @@
       ch('wasteland', 'LA VISIÓN', 'Los soldados de Freezer ya están aquí.', [{ x: 620, enemies: [S, S, K] }, { x: 1600, enemies: [K, C, C, S] }]),
       ch('namek', 'EL SAIYAN RENEGADO', 'Turles, un saiyan sin honor, se cruza en su camino.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('turles', 2.2)] }]),
       ch('poder', 'CONTRA EL EMPERADOR', 'Bardock desafía a Freezer, ahora en su forma más oscura.', [{ x: 700, enemies: [K, C, C] }, { x: 2500, enemies: [R('bfreezer', 2.6)] }])] },
-    broly: { title: 'EL SAIYAN LEGENDARIO', intro: 'Broly creció solo en un planeta salvaje. Hoy despierta su verdadero poder.', chapters: [
-      ch('wasteland', 'LA FURIA', 'Unos soldados intentan capturarlo.', [{ x: 620, enemies: [S, S, K, K] }, { x: 1600, enemies: [K, C, C, S, S] }]),
-      ch('namek', 'EL PRÍNCIPE', 'Vegeta quiere medir la fuerza del legendario.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('vegeta', 2.4, 'blue')] }]),
-      ch('poder', 'GOGETA', 'Goku y Vegeta se fusionan para detenerlo.', [{ x: 700, enemies: [K, C, C] }, { x: 2500, enemies: [R('gogeta', 2.6)] }])] },
+    broly: { title: 'EL SUPER SAIYAN LEGENDARIO', intro: 'El Nuevo Planeta Vegeta. Paragus controla a su hijo con una corona... hasta que oye el nombre de Kakarotto.', chapters: [
+      ch('wasteland', 'LA CORONA SE ROMPE', 'Los soldados de Paragus intentan contenerlo.', [{ x: 620, enemies: [S, S, K, K] }, { x: 1600, enemies: [K, C, C, S, S] }]),
+      ch('wasteland', 'EL PRÍNCIPE SE RINDE', 'Vegeta, Super Saiyan, se interpone en su camino.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('vegeta', 2.4, 'ssj')] }]),
+      ch('wasteland', '¡KAKAROTTO!', 'Por fin, frente a frente con el Saiyan que lloraba en la cuna de al lado.', [{ x: 700, enemies: [K, C, C] }, { x: 2500, enemies: [R('goku', 2.6, 'ssj1')] }])] },
     vegito: { title: 'LA FUSIÓN POTARA', intro: 'Con los pendientes de los Kaioshin, Goku y Vegeta se convierten en un solo guerrero.', chapters: [
       ch('tournament', 'EL MONSTRUO ROSA', 'Super Buu ha absorbido a demasiados guerreros.', [{ x: 620, enemies: [S, K, C] }, { x: 2300, enemies: [R('superbuu', 2.4)] }]),
       ch('wasteland', 'EL FUTURO OSCURO', 'Goku Black siembra la destrucción en otra línea temporal.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('gokublack', 2.4)] }]),
-      ch('poder', 'MÁS ALLÁ DE LOS DIOSES', 'El legendario Broly desata toda su furia.', [{ x: 700, enemies: [K, C, C] }, { x: 2500, enemies: [R('broly', 2.8)] }])] },
+      ch('wasteland', 'EL SUPER SAIYAN LEGENDARIO', 'Broly llega desde otra época: ¿podrá una fusión pararlo?', [{ x: 700, enemies: [K, C, C] }, { x: 2500, enemies: [R('broly', 2.8)] }])] },
     bills: { title: 'EL DESTRUCTOR SE ABURRE', intro: 'Bills busca un rival que le haga olvidar el sueño.', chapters: [
       ch('kame', 'VISITA A LA TIERRA', 'Hasta los Saibamans abren el apetito.', [{ x: 620, enemies: [S, S, K] }, { x: 1700, enemies: [K, C, C] }]),
       ch('tournament', 'EL ELEGIDO', 'Goku acepta el desafío.', [{ x: 700, enemies: [K, K, C] }, { x: 2300, enemies: [R('goku', 2.4)] }]),

@@ -14,11 +14,11 @@ DB.HUD = {
     const bs = world.boss;
     if (bs && bs.alive) DB.HUD.plate(ctx, bs, -1, '_hudBoss', world);
     else { const sw = 300, sx = C.VIEW_W - 16 - sw; U.slant(ctx, sx, 12, sw, 62, 16, 5); ctx.fillStyle = 'rgba(6,8,14,0.78)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,200,140,0.3)'; ctx.lineWidth = 1; ctx.stroke(); ctx.fillStyle = '#ff4d5e'; ctx.beginPath(); ctx.moveTo(sx + sw - 6, 12); ctx.lineTo(sx + sw, 12); ctx.lineTo(sx + sw - 16, 74); ctx.lineTo(sx + sw - 22, 74); ctx.fill();
-      const stageName = world.mode === 'arcade' ? `ETAPA ${world.stageIndex + 1}/${world.list.length} · ${world.stage.data.name}` : world.mode === 'survival' ? `SUPERVIVENCIA · OLEADA ${world.wave}` : 'ENTRENAMIENTO';
+      const stageName = world.mode === 'arcade' ? `ETAPA ${world.stageIndex + 1}/${world.list.length} · ${world.stage.data.name}` : world.tdp ? `TORNEO DEL PODER · QUEDAN ${(world.tdpLeft || 0) + 1}` : world.mode === 'survival' ? `SUPERVIVENCIA · OLEADA ${world.wave}` : 'ENTRENAMIENTO';
       F(12, 600); ctx.textAlign = 'right'; ctx.fillStyle = th.muted || '#9aa3b8'; ctx.fillText(stageName, sx + sw - 30, 32);
-      if (world.mode !== 'training') { F(26); ctx.fillStyle = '#ffffff'; ctx.fillText(String(world.score), sx + sw - 34, 62); const foes = world.fighters.filter(f => f.team === 'enemy' && f.alive).length; if (foes) { F(11, 600); ctx.textAlign = 'left'; ctx.fillStyle = '#ff9a8a'; ctx.fillText(`ENEMIGOS ${foes}`, sx + 22, 62); } } }
+      if (world.mode !== 'training') { F(26); ctx.fillStyle = '#ffffff'; ctx.fillText(String(world.score), sx + sw - 34, 62); const foes = world.fighters.filter(f => f.team !== 'player' && f.alive).length; if (foes) { F(11, 600); ctx.textAlign = 'left'; ctx.fillStyle = '#ff9a8a'; ctx.fillText(`ENEMIGOS ${foes}`, sx + 22, 62); } } }
     // ---- Barras de enemigos ----
-    for (const f of world.fighters) if (f.team === 'enemy' && f.alive && !f.isBoss && f.hp < f.stats.maxHp) {
+    for (const f of world.fighters) if (f.team !== 'player' && f.alive && !f.isBoss && f.hp < f.stats.maxHp) {
       const sx = f.x - world.camera.renderX; if (sx < -50 || sx > C.VIEW_W + 50) continue;
       U.bar(ctx, Math.round(sx - 25), Math.round(f.y - f.stats.hurtH - 16), 50, 5, f.hp / f.stats.maxHp, '#7fe7ff', '#2a8cd0', 'rgba(8,10,16,0.7)');
     }
@@ -26,7 +26,7 @@ DB.HUD = {
     const cb = world.combat; if (cb.combo > 1) { const cy = 150; F(52); ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillText(String(cb.combo), C.VIEW_W - 84, cy + 3); ctx.fillStyle = '#ffffff'; ctx.fillText(String(cb.combo), C.VIEW_W - 86, cy); F(20); ctx.fillStyle = th.acc || '#ff8a1e'; ctx.fillText('HITS', C.VIEW_W - 26, cy); ctx.fillRect(C.VIEW_W - 146, cy + 10, 120, 2); }
     if (world.mode === 'training') U.plain(ctx, `ÚLTIMO GOLPE: ${cb.lastDmg}   ·   DAÑO DEL COMBO: ${cb.comboDmg}`, C.VIEW_W - 14, 150, 15, '#fff', 'right', true);
     // ---- Mensajes ----
-    if (world.msg) { const big = /^(OLEADA|¡NIVEL|¡JEFE)/.test(world.msg.text); U.text(ctx, world.msg.text, big ? C.VIEW_W / 2 : p.x - world.camera.renderX, big ? 205 : p.y - p.stats.hurtH - 40, big ? 46 : 22, big ? ['#fff7b0', '#ffc46a'] : '#9fd0ff', 'center'); }
+    if (world.msg) { const big = /^(OLEADA|¡NIVEL|¡JEFE|¡TORNEO)/.test(world.msg.text); U.text(ctx, world.msg.text, big ? C.VIEW_W / 2 : p.x - world.camera.renderX, big ? 205 : p.y - p.stats.hurtH - 40, big ? 46 : 22, big ? ['#fff7b0', '#ffc46a'] : '#9fd0ff', 'center'); }
     if (world.goT > 0 && Math.floor(world.goT * 3) % 2 === 0) U.text(ctx, 'GO ►', C.VIEW_W - 60, C.VIEW_H / 2, 54, '#ffffff', 'right');
     if (S.showHints && !DB.Touch.visible()) DB.HUD.skillBar(ctx, p);
   },

@@ -17,5 +17,13 @@ DB.Config = {
     skill: ['KeyU'], special: ['KeyI'], special2: ['KeyO'], ultimate: ['Space'],
     // Menús y sistema
     confirm: ['Enter', 'Space', 'KeyJ'], back: ['Escape', 'Backspace'], pause: ['Escape', 'KeyP'], mute: ['KeyM'], fullscreen: ['KeyF'], debug: ['F3']
+  },
+  // 2 JUGADORES en el mismo teclado: el jugador 2 usa las flechas y el teclado numérico (o, sin numérico, las teclas de al lado de las flechas).
+  // Con mandos: si hay dos, uno para cada uno; si hay uno, es del jugador 2 (el 1 juega con el teclado).
+  CONTROLS2: {
+    up: ['ArrowUp'], down: ['ArrowDown'], left: ['ArrowLeft'], right: ['ArrowRight'],
+    attack: ['Numpad1', 'Comma'], jump: ['Numpad2', 'Period'], guard: ['Numpad3', 'Slash'], heavy: ['Numpad4', 'KeyM'], grab: ['Numpad5', 'KeyN'],
+    dash: ['Numpad0', 'ShiftRight'], skill: ['Numpad7', 'Semicolon'], special: ['Numpad8', 'Quote'], special2: ['Numpad9', 'Backslash'], ultimate: ['NumpadEnter', 'Enter'],
+    charge: ['NumpadAdd', 'BracketRight'], transform: ['NumpadSubtract', 'BracketLeft'], tag: [], fuse: []
   }
 };

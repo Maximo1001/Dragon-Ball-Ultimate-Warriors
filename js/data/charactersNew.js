@@ -1,5 +1,5 @@
 /* Luchadores y formas nuevas (sets importados con tools/import_slices.py y escalados con tools/normalize_sets.py):
-   · Piccolo → PICCOLO NARANJA (piccolo_orange) · Broly → BROLY SSJ DIOS (broly_god, su forma final)
+   · Piccolo → PICCOLO NARANJA (piccolo_orange)
    · Goku Black → GOKU BLACK ROSÉ ULTRA INSTINTO (gblack_rui, su forma final)
    · CELL: Imperfecto (cell1) → Semiperfecto (cell2) → Perfecto (cell3) · ANDROIDES 16 (a16), 17 (a17) y 18 (a18). */
 (function () {
@@ -27,20 +27,6 @@
     mods: { strength: 1.8, speed: 1.15, defense: 1.5, kiRegen: 1.8 }, anims: piccoloOrange };
   C.piccolo.desc = 'El guerrero namekiano: táctico, con brazos elásticos y el Makankosappo. Su forma final es PICCOLO NARANJA.';
 
-  // ------------------------------------------------------------ BROLY SSJ DIOS (forma final de Broly)
-  const brolyGod = {   // set broly_god: 14 guardia · 17 flotando · 15 embestida · 6-7/11-12 golpes · 2-3/18/20 aura · 13 disparo · 32 caído (generado) · 4-5 estelas
-    idle: A([14], { loop: true }), walk: A([14, 11], { fps: 4, loop: true }), dash: hold([15]), jump: hold([33]), fall: hold([17]), jumpAttack: hold([6]), runAttack: hold([15]),
-    attack1: A([11, 12], { dur: [70, 180] }), attack2: A([14, 6], { dur: [70, 190] }), attack3: A([11, 7], { dur: [100, 230] }), attack4: A([15, 6], { dur: [120, 300] }),
-    hurt: A([17, 16], { dur: [110, 130] }), down: hold([32]), death: hold([32]), guard: hold([11]),
-    charge: A([2, 3], { fps: 8, loop: true }), blast: A([13, 12], { dur: [100, 300] }), cannon: A([11, 13], { dur: [150, 320] }), roar: A([2, 3, 2], { dur: [400, 500, 700] }), sphereRaise: A([11, 2, 3], { dur: [300, 400, 9999] }), sphereThrow: hold([13]),
-    blinkOut: A([4, 5], { dur: [60, 70] }), blinkIn: A([5, 14], { dur: [60, 80] }), taunt: hold([14]),
-    transformIn: A([20, 2, 3, 2, 3, 14], { dur: [380, 180, 180, 180, 260, 420] })
-  };
-  C.broly.forms.lssj.next = 'god';
-  C.broly.forms.god = { name: 'BROLY SSJ DIOS', spriteSet: 'broly_god', next: null, cost: 45, kiDrain: 3.0, aura: { color: '255,80,130' }, sequence: { flashFrame: 2 },
-    skills: { skill: ['godBrolyBlast'], skillAlt: ['brolyMeteor'], special: ['godEraser'], special2: ['teleport'], special2Alt: ['brolyRush'], ultimate: ['godMeteor'], ultimateAlt: ['godRoar'] },
-    mods: { strength: 2.2, speed: 1.25, defense: 1.7, kiRegen: 2.0 }, anims: brolyGod };
-  C.broly.desc = 'El Saiyan Legendario: Super Saiyan Legendario y, como forma final, BROLY SSJ DIOS.';
 
   // ------------------------------------------------------------ GOKU BLACK ROSÉ ULTRA INSTINTO (forma final de Goku Black)
   const blackRUI = {   // set gblack_rui: 125/127 guardia · 86-87/121-122 andar · 118 dash · 13-14/88-104 golpes · 76-78 daño · 107 bloqueo · 130-131 aura · 21-43 guadaña · 113-114 estelas · 134-143 transformación

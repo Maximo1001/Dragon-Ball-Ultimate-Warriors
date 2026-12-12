@@ -24,7 +24,8 @@ DB.Scenes = DB.Scenes || {};
       const go = () => this.fight(g, ch, { noQuotes: !!(ch.pre && ch.pre.length) });
       const forms = { [ch.p]: ch.pForm || (ch.pForms && ch.pForms[0]), [ch.o]: ch.oForm || (ch.oForms && ch.oForms[0]) }, sg = ch.saga || DB.VS_STORY.find(s => s.chapters.some(c => c.id === ch.id));
       const card = { saga: sg ? sg.name : '', color: sg ? sg.color : '#ffd23c', title: ch.title, n: sg ? sg.chapters.findIndex(c => c.id === ch.id) + 1 : 0 };
-      if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go, hero: ch.p, other: ch.o, forms, card }); else go();
+      const talk = () => { if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go, hero: ch.p, other: ch.o, forms, card }); else go(); };
+      DB.Cinema.seq([['vid', ch.vidPre], ['panel', ch.panel]], talk);   // escena del anime y viñeta del manga antes del capítulo
     },
     // ---------------- TORNEO
     tourStart(g, id, loadout) {
@@ -56,7 +57,8 @@ DB.Scenes = DB.Scenes || {};
         const ch = S.ch; if (win) { DB.Settings.story = DB.Settings.story || {}; const rk = g.lastRank || 'C', prev = DB.Settings.story[ch.id]; if (!prev || 'SABCD'.indexOf(rk) < 'SABCD'.indexOf(prev)) DB.Settings.story[ch.id] = rk; DB.Settings.save(); }
         const back = () => { g.series = null; g.vsRules = null; g.go('vstory'); };
         const W0 = g.world, forms = W0 && W0.player ? { [ch.p]: W0.player.formId, [ch.o]: W0.opp.formId } : {};
-        if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back, hero: ch.p, other: ch.o, forms, beaten: ch.o }); else back(); return;
+        const talk = () => { if (win && ch.post && ch.post.length) DB.Dialogue.play(g, ch.post, { mode: 'scene', stage: ch.stage, next: back, hero: ch.p, other: ch.o, forms, beaten: ch.o }); else back(); };
+        if (win) DB.Cinema.seq([['vid', ch.vidPost], ['panel', ch.panelPost]], talk); else talk(); return;   // escena del anime / viñeta al ganar
       }
       // TORNEO
       if (!win) { S.out = true; g.go('tour'); return; }

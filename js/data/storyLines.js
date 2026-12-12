@@ -133,20 +133,20 @@
       ending: [['n', 'La leyenda dice que un saiyan de clase baja desafió a Freezer.'], ['bardock', 'Vive, Kakaroto.']]
     },
     broly: {
-      intro: [['n', 'El planeta Vampa. Un saiyan ha crecido solo, con una fuerza imposible de controlar.'], ['broly', '...Grrr...']],
+      intro: [['n', 'El Nuevo Planeta Vegeta. Paragus ha construido un imperio... y mantiene a su hijo bajo control con una corona.'], ['broly', '...Ka... ka... rotto...']],
       ch: [
-        { pre: [['n', 'Unos soldados intentan capturarlo con collares de control.'], ['broly', '¡NO!']], boss: [], post: [['broly', '...Fuerte... tengo que ser más fuerte.']] },
-        { pre: [['n', 'Un glaciar. El príncipe de los saiyans le espera con los brazos cruzados.'], ['vegeta', 'Así que tú eres el famoso legendario.']], boss: [['vegeta', 'Veamos si estás a la altura.'], ['broly', '¡KAKAROTOOO!']], post: [['vegeta', 'Maldición... no puedo con él solo.']] },
-        { pre: [['n', 'Goku y Vegeta han realizado la Danza de la Fusión.'], ['gogeta', 'Ahora pelearás contra los dos a la vez.']], boss: [['broly', '¡AAAAAH!'], ['gogeta', 'Tu poder es increíble. Pero el nuestro, más.']], post: [['broly', '...Gracias... por pelear conmigo.']] }
+        { pre: [['n', 'La corona de control se agrieta. Los soldados intentan sujetarlo.'], ['broly', '¡¡Apartaos!!']], boss: [], post: [['broly', 'Ya no... me controla nadie.']] },
+        { pre: [['n', 'El príncipe de los saiyans se interpone, convertido en Super Saiyan.'], ['vegeta', '¡Soy el príncipe de todos los saiyans! ¡No me arrodillo ante nadie!']], boss: [['broly', '¿Príncipe? ...Ja.'], ['vegeta', '¿Q-qué es este poder...?']], post: [['vegeta', 'No puedo ganar... es el Super Saiyan Legendario...']] },
+        { pre: [['n', 'Broly no ha olvidado el llanto de un bebé en la cuna de al lado.'], ['goku', '¿Pero qué le he hecho yo a este tío?'], ['broly', '¡¡KAKAROTTOOO!!']], boss: [['goku', 'Tengo que pararle... ¡aunque sea lo último que haga!'], ['broly', '¡Te aplastaré con mis propias manos!']], post: [['broly', '...Kakarotto... es mío...']] }
       ],
-      ending: [['n', 'Broly encontró por fin a alguien que pudiera entenderlo.'], ['broly', 'Algún día... volveremos a pelear.']]
+      ending: [['n', 'El Super Saiyan Legendario sigue en pie. Su furia nunca se apagó.'], ['broly', '¡¡Kakarottoooo!!']]
     },
     vegito: {
       intro: [['n', 'Los pendientes Potara: una fusión permanente entre dos guerreros.'], ['vegito', 'No soy Goku ni Vegeta. Soy el guerrero definitivo.']],
       ch: [
         { pre: [['n', 'El monstruo rosa ha absorbido a demasiados guerreros.'], ['superbuu', '¡Ji, ji, ji! ¡Otro juguete!']], boss: [['vegito', 'Prepárate para ser destruido.'], ['superbuu', '¡Buu no tiene miedo!']], post: [['vegito', 'Demasiado fácil.']] },
         { pre: [['n', 'Un futuro en ruinas. Un dios con el rostro de Goku observa.'], ['gokublack', 'Una fusión de mortales... qué blasfemia.']], boss: [['vegito', 'Tu justicia acaba aquí.'], ['gokublack', 'Los mortales no merecen este poder.']], post: [['vegito', 'Ningún dios puede contra nosotros.']] },
-        { pre: [['n', 'La arena del Poder. El legendario Broly ruge.'], ['broly', '¡GRRRAAAH!']], boss: [['vegito', 'Por fin alguien que me hará esforzarme.'], ['broly', '¡Rrrraaah!']], post: [['vegito', 'Increíble... su poder no tiene fin.']] }
+        { pre: [['n', 'Una grieta en el tiempo. El Super Saiyan Legendario de otra época aparece rugiendo.'], ['broly', '¡¡Kakarottooo!!']], boss: [['vegito', 'Te equivocas. No soy Kakarotto... soy algo mucho peor para ti.'], ['broly', '¡Rrrraaah!']], post: [['vegito', 'Increíble... su poder no tiene fin.']] }
       ],
       ending: [['n', 'La fusión se deshizo y Goku y Vegeta volvieron a ser rivales.'], ['vegito', 'Hasta la próxima, en otra batalla.']]
     },

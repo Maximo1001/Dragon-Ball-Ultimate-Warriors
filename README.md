@@ -11,17 +11,22 @@ El menú JUGAR separa los dos bloques del juego:
 - **Campaña arcade**: 5 escenarios con oleadas, jefes por fases y una mejora a elegir entre etapas.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
 - **Supervivencia** y **Entrenamiento**.
+- **Torneo del Poder**: ocho guerreros todos contra todos (los rivales también se pegan entre ellos); se cae por K.O. o fuera del ring.
 
 **LUCHA 1 VS 1 · 3D**
 - **Combate**: contra la CPU (cada guerrero con su estilo de lucha), 1 VS 1 o por equipos; con Goku y Vegeta en el mismo equipo, FUSIÓN (Gogeta o Vegito, tecla F).
-- **Historia Z**: 7 sagas y 36 combates, con la saga ¿Y SI...? de historias alternativas.
+- **Historia Z**: 7 sagas y 36 combates, con la saga ¿Y SI...? de historias alternativas, escenas reales del anime y las películas (Goku Super Saiyan, Gohan SSJ2, Majin Vegeta, Broly, Gogeta contra Janemba, Kefla, Ultra Instinto) y viñetas del manga.
+- **2 jugadores** en el mismo teclado (el segundo con flechas + teclado numérico) o con mandos.
 - **Torneo de Artes Marciales**, **Supervivencia Z** (rivales sin fin, récord por personaje), **Desafíos** (12 combates con condición) y **Práctica** (con la lista de combos).
 - Escenarios 3D reales en WebGL (three.js): plataforma, mar, gradas, templo, árboles, montañas; sombras, niebla y luz dinámica de rayos y auras.
 - Definitivos y especiales cinemáticos con las animaciones y efectos originales de Z Legends 3 para más de 30 formas (hechos a mano: el primer golpe decide a bocajarro, las esferas crecen sobre su cabeza y se pueden esquivar, los rayos solo dañan a su alcance; aliento de Broly, Meteor Explosion de Gogeta Blue, Gran Simio Dorado de Baby, Galick Kamehameha, Final Flash, Super Genkidama, Espada de la Esperanza…), con su primer plano.
 - Definitivos que se pueden cortar mientras cargan, esquivar y chocar: rayo contra rayo, rayo contra esfera (la esfera empuja o es devuelta) y esferas que se anulan; y una CPU que reacciona a ellos.
 
+## Corporación Cápsula
+Zeni por cada combate (más cuanto mejor el rango), una tienda de títulos y cápsulas (pequeñas mejoras contra la CPU), 36 logros, galería de escenas vistas y las 7 Bolas de Dragón: se encuentran superando capítulos, torneos, desafíos y campañas, y con las siete Shenron concede un deseo.
+
 ## Personajes (33 jugables)
-Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Super Saiyan → SSJ Dios → Blue → Ultra Ego), Broly (Super), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Base → SSJ Legendario → SSJ Dios), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer (→ Black Freezer), Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu Fusionado, Nappa, Capitán Ginyu, Ten Shin Han y Super Baby 2. Raditz y Turles son jefes.
+Goku (Base → Kaioken → SSJ → SSJ3 → God → Blue → Ultra Instinto *o* Ultra Ego), Vegeta (Base → Super Saiyan → SSJ Dios → Blue → Ultra Ego), Broly (Super), Goku Black (Base → SSJ → Rosé → Rosé Ultra Instinto), Gohan Bestia, Piccolo (Base → Piccolo Naranja), Krillin, Bardock (Base → SSJ), Broly (Super Saiyan Legendario, de Z), Vegetto (Base → SSJ → SSJ2 → Blue → Ultra Instinto Ego), Gogeta Blue, Kefla, Hit, Moro, Super Buu, Kid Buu, Bills, Cell (Imperfecto → Semiperfecto → Perfecto) y los Androides 16, 17 y 18, Jiren, Freezer (→ Black Freezer), Trunks del Futuro, Gohan SSJ2, Gohan del Futuro, Gogeta SSJ4, Janemba, Zamasu Fusionado, Nappa, Capitán Ginyu, Ten Shin Han y Super Baby 2. Raditz y Turles son jefes.
 
 ## 1 VS 1
 
@@ -77,5 +82,7 @@ docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
 ### Créditos añadidos
 - Fondos de los escenarios Namek, Isla Kame, Sala del Tiempo, Órbita terrestre, Infierno y Páramo, sprites de Piccolo y vídeo de la definitiva de Broly (Super): **Dragon Ball Z Legends 3** (fangame), tomados del proyecto de javier132006 (`assets/zl3/s`, `assets/zl3/a`).
 - Animaciones y efectos de los definitivos y especiales cinemáticos: **Dragon Ball Z Legends 3** (fangame, Geneildo Santos), del paquete ZMoves del proyecto de javier132006 (`assets/zl3/m`).
+- Escenas de **Dragon Ball Z** y **Dragon Ball Super** (Toei Animation) y viñetas del manga de **Akira Toriyama** (Shueisha), aportadas por el autor para la Historia Z (`assets/video`, `js/data/mangaPanels.js`).
+- Shenron dibujado a mano con canvas: código del proyecto de javier132006 (`js/graphics/ShenronDraw.js`).
 - Sprites y animaciones de Goku Ultra Ego: pack de **Andrés Gamen**, en el formato de Z Legends 3 que montó javier132006 (`assets/zl3/m/gokuue*`).
 - Motor 3D del escenario del 1 VS 1: **three.js r128** (licencia MIT, © three.js authors), en `js/vendor/three.min.js`.

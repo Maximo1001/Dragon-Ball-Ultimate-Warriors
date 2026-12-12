@@ -217,15 +217,7 @@
     genkiRaise: A([73, 74], { fps: 4, loop: true }), genkiThrow: hold([75]), taunt: hold([8])
   };
   // ================================================================== PERSONAJES NUEVOS (fotogramas sueltos, numeración original de cada archivo)
-  // BROLY: base (aura verde) -> Super Saiyan Legendario
-  const brolyBase = {   // set broly: 4 quieto · 5-6 andar · 7-13 dash y estelas · 16-38 golpes · 49-53 daño · 57-61 aura verde · 66-68/90 bolas y cometa · 77/86-87 disparo · 85 barrera
-    idle: A([4, 3], { fps: 2, loop: true }), walk: A([5, 6], { fps: 5, loop: true }), dash: hold([7]), jump: hold([23]), fall: hold([35]), jumpAttack: hold([29]), runAttack: hold([34]),
-    attack1: A([16, 25], { dur: [70, 180] }), attack2: A([16, 28], { dur: [70, 190] }), attack3: A([30, 33], { dur: [100, 230] }), attack4: A([34, 36], { dur: [120, 300] }),
-    hurt: A([49, 52], { dur: [110, 130] }), down: hold([53]), death: hold([53]), guard: hold([47]),
-    charge: A([57, 60, 61], { fps: 9, loop: true }), blast: A([86, 87], { dur: [100, 300] }), cannon: A([77, 81], { dur: [120, 320] }), barrier: hold([85]),
-    blinkOut: A([10, 11], { dur: [60, 70] }), blinkIn: A([12, 13], { dur: [60, 80] }), taunt: hold([22]),
-    transform: A([1, 2, 3, 4, 5, 6, 7, 8], { set: 'broly_lssj', dur: [260, 240, 220, 220, 240, 220, 240, 460] })
-  };
+  // BROLY (Z): solo Super Saiyan Legendario (set ZL3 broly_lssj_z, ver charactersZL3.js); estas animaciones quedan de reserva bajo el set ZL3
   const brolyLSSJ = {   // set broly_lssj: 9-12 quieto · 14-16 andar · 19-23 dash · 24-39 golpes · 40-42 daño · 44-46 aura · 48-55 bolas y Eraser · 57-59 rugido gigantesco · 60/68 esfera
     idle: A([9, 10], { fps: 3, loop: true }), walk: A([11, 12], { fps: 4, loop: true }), dash: hold([19]), jump: hold([20]), fall: hold([28]), jumpAttack: hold([27]), runAttack: hold([35]),
     attack1: A([9, 24], { dur: [70, 180] }), attack2: A([9, 39], { dur: [70, 190] }), attack3: A([26, 27], { dur: [100, 230] }), attack4: A([29, 30], { dur: [120, 300] }),
@@ -544,18 +536,15 @@
       forms: { base: { name: 'BLACK FREEZER', spriteSet: 'bfreezer', next: null, mods: {}, aura: { color: '220,120,255' }, anims: bfreezerAnims } }
     },
     broly: {
-      id: 'broly', name: 'BROLY', defaultForm: 'base', startKi: 60, color: '#7dff6a',
-      desc: 'El Saiyan Legendario. Fuerza descomunal y resistencia enorme; se transforma en Super Saiyan Legendario.',
+      id: 'broly', name: 'BROLY', defaultForm: 'lssj', startKi: 60, color: '#7dff6a',
+      desc: 'El Super Saiyan Legendario de la película de Z: fuerza descomunal, resistencia enorme y el Cañón Eraser.',
       stats: { maxHp: 300, maxKi: 130, speed: 215, strength: 1.35, defense: 1.35, kiRegen: 1.6, hurtW: 44, hurtH: 165 }, jump: 640, dash: DASH,
       attacks: mk([[11, 90, 90, 0.24], [13, 92, 100, 0.26], [15, 95, 110, 0.28], [25, 118, 420, 0.58, true]]),
       airAttack: { damage: 15, hitbox: { ox: 0, w: 95 }, knockback: 200, stun: 0.4, hitstop: 0.05, shake: 2, kiGain: 2 },
       runAttack: { anim: 'runAttack', speed: 560, duration: 0.36, rehit: 9, damage: 17, hitbox: { ox: 0, w: 105 }, knockback: 320, stun: 0.5, knockdown: true, hitstop: 0.06, shake: 3, kiGain: 3 },
-      skills: { skill: ['brolyBlast'], special: ['eraserCannon'], special2: ['teleport'], special2Alt: ['brolyRush'], ultimate: ['brolyBarrier'] },
+      skills: { skill: ['brolyBlastL'], skillAlt: ['brolyRush'], special: ['brolyBlastL'], special2: ['teleport'], special2Alt: ['brolyRush'], ultimate: ['gigaRoar'] },   // las técnicas de Z Legends 3 se ponen en sus ranuras (zl3Ults.js)
       forms: {
-        base: { name: 'BROLY', spriteSet: 'broly', next: 'lssj', mods: {}, aura: { color: '120,255,110' }, anims: brolyBase },
-        lssj: { name: 'BROLY SSJ LEGENDARIO', spriteSet: 'broly_lssj', next: null, cost: 35, kiDrain: 2.6, aura: { color: '150,255,90' }, sequence: { flashFrame: 6 },
-          skills: { skill: ['brolyBlastL'], skillAlt: ['brolyMeteor'], special: ['eraserCannonL'], special2: ['teleport'], special2Alt: ['brolyRush'], ultimate: ['gigaRoar'] },
-          mods: { strength: 1.9, speed: 1.15, defense: 1.5, kiRegen: 1.8 }, anims: brolyLSSJ }
+        lssj: { name: 'BROLY SSJ LEGENDARIO', spriteSet: 'broly_lssj_z', next: null, mods: { strength: 1.2, speed: 1.05, defense: 1.15, kiRegen: 1.3 }, aura: { color: '150,255,90' }, anims: brolyLSSJ }
       }
     },
     piccolo: {

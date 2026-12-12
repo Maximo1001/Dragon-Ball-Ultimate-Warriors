@@ -93,6 +93,7 @@
       U.bgName = 'montanas_bg';
       this.menu = new DB.Menu([
         { label: 'JUGAR', action: () => g.go('modes') },
+        { label: 'CORPORACIÓN CÁPSULA', action: () => g.go('capsule') },
         { label: 'CONFIGURACIÓN', action: () => { g.settingsReturn = 'menu'; g.go('settings'); } },
         { label: 'CONTROLES Y MOVIMIENTOS', action: () => { g.controlsReturn = 'menu'; g.go('controls'); } },
         { label: 'VOLVER AL INICIO', action: () => g.go('title') }]);
@@ -117,6 +118,7 @@
     { id: 'arcade', name: 'CAMPAÑA ARCADE', bg: 'kame_bg', tag: '5 ETAPAS', desc: () => `Recorre ${DB.Campaign.length} escenarios: ${DB.Campaign.map(s => DB.Stages[s].name).join(' · ')}. Oleadas, jefes y Turles.` },
     { id: 'survival', name: 'SUPERVIVENCIA', bg: 'poder_bg', tag: 'INFINITO', desc: () => 'Oleadas sin fin en la arena del Torneo del Poder. Más enemigos cada ronda y un jefe cada 5.' },
     { id: 'training', name: 'ENTRENAMIENTO', bg: 'torneo_bg', tag: 'LIBRE', desc: () => 'Practica combos y técnicas contra muñecos con Ki infinito y el daño del combo en pantalla.' },
+    { id: 'tdp', name: 'TORNEO DEL PODER', bg: 'poder_bg', tag: 'TODOS CONTRA TODOS', desc: () => 'Ocho guerreros en la arena del Torneo del Poder, todos contra todos: los rivales también se pegan entre ellos. Se cae por K.O. o fuera del ring (un golpe fuerte cerca del borde). ¡Solo uno puede quedar en pie!' },
     { id: 'campaign', name: 'HISTORIA DE PERSONAJE', bg: 'namek_bg', tag: '3 CAPÍTULOS', desc: () => 'Una campaña propia para cada guerrero: su historia, escenarios y rivales (Goku contra Vegeta, Hit contra el Dios Saiyan, Gohan contra Buu...).' }
   ];
   // ------------------------------------------------------------------ JUGAR: los dos grandes bloques del juego
@@ -144,17 +146,18 @@
   };
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
-    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · EQUIPOS · FUSIÓN', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 9 escenarios (Torneo del Poder, Juegos de Cell, Namek, Isla Kame, Sala del Tiempo, Órbita, Infierno, Páramo, Torneo de Artes Marciales o aleatorio). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección. Por equipos, si llevas a Goku y Vegeta, puedes FUSIONARLOS (F): Gogeta o Vegito durante 25 s.' },
+    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · EQUIPOS', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 9 escenarios (Torneo del Poder, Juegos de Cell, Namek, Isla Kame, Sala del Tiempo, Órbita, Infierno, Páramo, Torneo de Artes Marciales o aleatorio). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección. Por equipos, si llevas a Goku y Vegeta, puedes FUSIONARLOS (F): Gogeta o Vegito durante 25 s.' },
+    { id: 'p2', name: '2 JUGADORES', tag: 'TECLADO · MANDOS', bg: 'torneo_bg', desc: 'Duelo contra otra persona en la arena 3D. JUGADOR 1: el teclado de siempre (WASD, J K L H G, U I O, ESPACIO). JUGADOR 2: flechas + teclado numérico (1 golpe · 2 salto · 3 guardia · 4 fuerte · 5 agarre · 0 dash · 7 8 9 técnicas · INTRO definitivo · + cargar · − transformarse) o un mando. Con dos mandos, uno para cada uno.' },
     { id: 'vstory', name: 'HISTORIA Z', get tag() { return `${DB.VS_STORY.length} SAGAS · ${DB.storyChapters().length} COMBATES`; }, bg: 'namek_bg', desc: 'Revive las grandes peleas de Dragon Ball, de Raditz a Jiren y las películas, y descubre qué habría pasado en la saga ¿Y SI...?: escenas antes y después de cada combate, las formas de cada momento y retos especiales (aguantar a Nappa, ganar tiempo contra Freezer...). Cada capítulo superado desbloquea el siguiente y guarda tu mejor rango.' },
-    { id: 'tour', name: 'TORNEO', tag: 'TENKAICHI · 8 GUERREROS', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
-    { id: 'surv', name: 'SUPERVIVENCIA Z', tag: 'RIVALES SIN FIN · RÉCORD', bg: 'poder_bg', desc: 'Elige guerrero y aguanta todos los combates que puedas contra rivales al azar, cada vez más duros. La vida se arrastra de un combate al siguiente (con un poco de cura) y tu mejor marca se guarda por personaje.' },
+    { id: 'tour', name: 'TORNEO', tag: 'TENKAICHI · 8', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
+    { id: 'surv', name: 'SUPERVIVENCIA Z', tag: 'SIN FIN · RÉCORD', bg: 'poder_bg', desc: 'Elige guerrero y aguanta todos los combates que puedas contra rivales al azar, cada vez más duros. La vida se arrastra de un combate al siguiente (con un poco de cura) y tu mejor marca se guarda por personaje.' },
     { id: 'chal', name: 'DESAFÍOS', get tag() { return `${Object.keys(DB.Settings.chal || {}).length} / ${DB.VS_CHALLENGES.length} SUPERADOS`; }, bg: 'kame_bg', desc: 'Combates con condiciones: ganar sin transformarte, con un COMBO LEGENDARIO, ganando un choque de rayos, por ring out, sin Ki, rompiendo el escenario, contrarreloj… Cada desafío superado queda marcado con una estrella.' },
-    { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO · SIN LÍMITE', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
+    { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
   ];
   DB.Scenes.vsmode = {
-    enter(g) { this.sel = Math.max(0, VSM.findIndex(m => m.id === g.mode)); g.series = null; g.vsRules = null; },
+    enter(g) { this.sel = Math.max(0, VSM.findIndex(m => m.id === (g.p2 && g.mode === 'versus' ? 'p2' : g.mode))); g.series = null; g.vsRules = null; DB.Input.twoP = false; },
     rect(i) { const n = VSM.length, w = Math.floor((W - 36 - (n - 1) * 10) / n); return { x: 18 + i * (w + 10), y: 120, w, h: 290 }; },
-    pick(g) { DB.Audio.play('transformBoom'); const id = VSM[this.sel].id; g.mode = id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go(id === 'vstory' ? 'vstory' : id === 'chal' ? 'chal' : 'charselect'); },
+    pick(g) { DB.Audio.play('transformBoom'); let id = VSM[this.sel].id; g.p2 = id === 'p2'; if (g.p2) id = 'versus'; g.mode = id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go(id === 'vstory' ? 'vstory' : id === 'chal' ? 'chal' : 'charselect'); },
     update(g) { const I = DB.Input, n = VSM.length; if (I.wasPressed('left')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('right')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
       const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
       if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) { g.hub = 1; g.go('modes'); } },
@@ -173,7 +176,7 @@
   DB.Scenes.bemodes = {
     enter(g) { this.sel = Math.max(0, MODES.findIndex(m => m.id === g.mode)); },
     rect(i) { const n = MODES.length, w = Math.floor((W - 36 - (n - 1) * 10) / n); return { x: 18 + i * (w + 10), y: 120, w, h: 300 }; },
-    pick(g) { const m = MODES[this.sel]; if (m.locked) { DB.Audio.play('block'); return; } DB.Audio.play('transformBoom'); g.mode = m.id; g.stageId = null; g.p1Id = null; g.go(m.id === 'arcade' || m.id === 'campaign' ? 'charselect' : 'stageselect'); },
+    pick(g) { const m = MODES[this.sel]; if (m.locked) { DB.Audio.play('block'); return; } DB.Audio.play('transformBoom'); g.mode = m.id; g.stageId = null; g.p1Id = null; g.go(m.id === 'arcade' || m.id === 'campaign' || m.id === 'tdp' ? 'charselect' : 'stageselect'); },
     update(g) {
       const I = DB.Input, n = MODES.length;
       if (I.wasPressed('left')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('right')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
@@ -217,7 +220,7 @@
     cycleOpt(g, i) { const S = DB.Settings, V = S.vs; DB.Audio.play('block');
       if (i === 0) { V.size = V.size % 3 + 1; g.p1Team = []; g.oppTeam = []; g.p1Id = null; } else if (i === 1) S.difficulty = (S.difficulty + 1) % 3;
       else if (i === 2) { const k = Object.keys(DB.ARENAS); V.stage = k[(k.indexOf(V.stage) + 1) % k.length]; } else V.time = { 99: 60, 60: 0, 0: 99 }[V.time] ?? 99; S.save(); },
-    teamSize(g) { return g.mode === 'versus' ? DB.Settings.vs.size : 1; },
+    teamSize(g) { return g.mode === 'versus' && !g.p2 ? DB.Settings.vs.size : 1; },
     pickingRival(g) { return (g.mode === 'versus' || g.mode === 'practice') && (g.p1Team || []).length >= this.teamSize(g); },
     ensureVisible() { const row = Math.floor(this.sel / COLS); if (row < this.scroll) this.scroll = row; if (row >= this.scroll + ROWS) this.scroll = row - ROWS + 1; },
     maxScroll() { return Math.max(0, Math.ceil(this.slots / COLS) - ROWS); },
@@ -260,7 +263,7 @@
     draw(g, ctx) {
       const t = g.t, n = DB.PLAYABLE.length, ch = DB.Characters[DB.PLAYABLE[this.sel]]; U.background(ctx, t, 'torneo_bg');
       const tsz = this.teamSize(g), riv = this.pickingRival(g), cnt = riv ? (g.oppTeam || []).length + 1 : (g.p1Team || []).length + 1;
-      U.text(ctx, (g.mode === 'versus' || g.mode === 'practice') && riv ? (g.mode === 'practice' ? 'ELIGE AL MUÑECO DE PRÁCTICA' : tsz > 1 ? `EQUIPO RIVAL (CPU) · ${cnt}/${tsz}` : 'ELIGE A TU RIVAL (CPU)') : tsz > 1 ? `ELIGE A TU EQUIPO · ${cnt}/${tsz}` : 'ELIGE A TU GUERRERO', W / 2, 62, 40, GOLD, 'center'); const mode = { arcade: 'CAMPAÑA ARCADE', survival: 'SUPERVIVENCIA', training: 'ENTRENAMIENTO', campaign: 'HISTORIA DE PERSONAJE', versus: `COMBATE ${DB.Settings.vs.size} VS ${DB.Settings.vs.size}`, practice: 'PRÁCTICA 1 VS 1' }[g.mode] || ''; U.plain(ctx, mode, W / 2, 82, 13, '#ffe08a', 'center', true);
+      U.text(ctx, g.p2 && g.mode === 'versus' ? (riv ? 'JUGADOR 2: ELIGE GUERRERO' : 'JUGADOR 1: ELIGE GUERRERO') : (g.mode === 'versus' || g.mode === 'practice') && riv ? (g.mode === 'practice' ? 'ELIGE AL MUÑECO DE PRÁCTICA' : tsz > 1 ? `EQUIPO RIVAL (CPU) · ${cnt}/${tsz}` : 'ELIGE A TU RIVAL (CPU)') : tsz > 1 ? `ELIGE A TU EQUIPO · ${cnt}/${tsz}` : 'ELIGE A TU GUERRERO', W / 2, 62, 40, GOLD, 'center'); const mode = { arcade: 'CAMPAÑA ARCADE', survival: 'SUPERVIVENCIA', training: 'ENTRENAMIENTO', campaign: 'HISTORIA DE PERSONAJE', versus: `COMBATE ${DB.Settings.vs.size} VS ${DB.Settings.vs.size}`, practice: 'PRÁCTICA 1 VS 1' }[g.mode] || ''; U.plain(ctx, mode, W / 2, 82, 13, '#ffe08a', 'center', true);
       // ---- Vista previa grande (izquierda)
       U.panel(ctx, 20, 92, 295, 412, 0.7); glow(ctx, 167, 330, 170, ch.color + 'bb');
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = ch.color; ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(167, 452, 105, 17, 0, 0, 6.283); ctx.fill(); ctx.restore();
@@ -281,7 +284,7 @@
         if (c) { glow(ctx, r.x + r.w / 2, r.y + 36, on ? 62 : 38, c.color + (on ? 'cc' : '66')); const f = frameOf(c, t + i * 0.3), fr = DB.Assets.frame(f.set, f.n), s2 = Math.min(2.4, 62 / DB.Assets.uh(fr)); DB.drawFrame(ctx, f.set, f.n, r.x + r.w / 2, r.y + r.h - 5 - up, 1, { scale: s2 }); }
         else { U.text(ctx, '?', r.x + r.w / 2, r.y + 52, 38, 'rgba(255,255,255,0.14)', 'center', 'rgba(0,0,0,0.3)'); }
         ctx.restore(); ctx.strokeStyle = on ? '#ffffff' : 'rgba(255,255,255,0.12)'; ctx.lineWidth = on ? 2.5 : 1; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke(); if (on) { ctx.fillStyle = '#ff8a1e'; ctx.fillRect(r.x + 8, r.y - up + r.h - 4, r.w - 16, 3); }
-        { const pid = DB.PLAYABLE[i]; const tags = []; (g.p1Team || []).forEach((x, k) => { if (x === pid) tags.push(['P' + (k + 1), '#ff8a1e']); }); (g.oppTeam || []).forEach((x, k) => { if (x === pid) tags.push(['C' + (k + 1), '#ff4d5e']); });
+        { const pid = DB.PLAYABLE[i]; const tags = []; (g.p1Team || []).forEach((x, k) => { if (x === pid) tags.push(['P' + (k + 1), '#ff8a1e']); }); (g.oppTeam || []).forEach((x, k) => { if (x === pid) tags.push([g.p2 ? 'J2' : 'C' + (k + 1), '#ff4d5e']); });
           tags.forEach(([tx, tc], k) => { ctx.fillStyle = tc; rr(ctx, r.x + 4 + k * 26, r.y + 4 - up, 24, 15, 4); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `bold 10px ${DB.UI.BODY}`; ctx.textAlign = 'center'; ctx.fillText(tx, r.x + 16 + k * 26, r.y + 15 - up); }); }
         if (c && Object.keys(c.forms).length > 1) { ctx.fillStyle = '#ffd27a'; ctx.font = `bold 11px ${DB.UI.BODY}`; ctx.textAlign = 'right'; ctx.fillText('★' + (Object.keys(c.forms).length - 1), r.x + r.w - 5, r.y + 14 - up); }
       }

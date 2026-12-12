@@ -144,7 +144,7 @@ SPECS = [
   # BROLY (LEGENDARIO): concentra la esfera verde en la mano y la lanza
   dict(ch='broly', form='lssj', cid='brolyz', mode='alt', name='METEORO GIGANTE', flash='140,255,90',
        parts=[('UltimateAttack', 0.9, 0, 5), ('UltimateAttack', None, 5, None)],
-       open=dict(t=0.92, type='proj'), miss='play', orb=dict(t0=0.1, t1=0.92, key='esferadekigigante_Broly_Pt2', oy=140, ox=70, sc=0.5, speed=950, x='explosao_Explosao11', xs=1.0, r=190), launch=[700, 650]),
+       open=dict(t=0.92, type='proj'), miss='play', orb=dict(t0=0.1, t1=0.92, key='esferadekigigante_Broly_Pt2', oy=140, ox=70, sc=0.85, speed=950, x='explosao_Explosao11', xs=1.0, r=190), launch=[700, 650]),
   # BABY: GRAN SIMIO DORADO — dispara el estallido verde (la onda Blutz) a bocajarro: si no le da, no se transforma y no pasa nada.
   # Si le da: columna de energía verde, destello, el Ozaru Dorado ruge (onda de choque) y descarga su furia en una explosión enorme
   # (el definitivo antiguo queda de alternativo, abajo + ESPACIO)
@@ -237,6 +237,28 @@ SPECS += [
        open=dict(t='p3+0.03', type='beam', h=150), miss='play', hits=['p3+0.1', 'p3+0.25', 'p3+0.4', 'p3+0.55', 'p3+0.7'], fin='p3+0.85', beamHits=True, push=[['p3', 0], ['p3+0.85', 140]], launch=[900, 450]),
 ]
 AUTO_UE = [dict(ch='goku', form='ue', cid='gokuue', mode='alt', name='KAMEHAMEHA DEL EGO', flash='210,90,255')]
+
+# ======================= BROLY (Z, Super Saiyan Legendario): técnicas con sus animaciones de Z Legends 3 =======================
+SPECS += [
+  # LARIAT EXPRESS — embiste con el brazo cargado de energía verde; si no lo alcanza, se queda en nada
+  dict(ch='broly', form='lssj', cid='brolyz', mode='slot:skillAlt', special=True, name='LARIAT EXPRESS', flash='140,255,170',
+       parts=[('Special_LariatExpress_Pt1', None), ('Special_LariatExpress_Pt2', 0.3), ('Special_LariatExpress_Pt3', None)],
+       open=dict(t='p2', type='melee', reach=180, dash=['p1', 'p2', 1500]), miss='cut', hits=['p2+0.02', 'p2+0.12'], fin='p2+0.3', launch=[1050, 420],
+       fx=[['p2+0.03', 'zfxa', 'explosion_specialball_Jogador', 'foe', 0, 70, 0.9, 1]]),
+  # CAÑÓN ERASER — carga el aura, alza la esfera verde y la arroja (se puede esquivar o chocar)
+  dict(ch='broly', form='lssj', cid='brolyz', mode='slot:special', special=True, name='CAÑÓN ERASER', flash='120,255,140',
+       parts=[('Special_EraserCannon', None)], open=dict(t=1.27, type='proj'), miss='play',
+       orb=dict(t0=1.27, t1=1.27, key='esferadekigigante_Broly_Pt2', oy=125, ox=60, sc=0.55, speed=1050, x='explosion_specialball_Jogador', xs=1.4, r=150), launch=[700, 600]),
+  # ERASER BLOW — forma la esfera en la mano y la estalla contra él a bocajarro
+  dict(ch='broly', form='lssj', cid='brolyz', mode='slot:specialAlt', special=True, name='ERASER BLOW', flash='140,255,120',
+       parts=[('Special_EraserBlow_Pt1', None), ('Special_EraserBlow_Acertou', None), ('Special_EraserBlow_Acertou_Pt2', None), ('Special_EraserBlow_Final', None)],
+       open=dict(t='p1', type='melee', reach=150, dash=[0.3, 'p1', 700]), miss='cut', hits=['p1+0.03', 'p1+0.14'], fin='p1+0.3', launch=[1150, 650],
+       fx=[['p1+0.13', 'zfxa', 'explosion_specialball_Jogador', 'foe', 0, 70, 1.1, 1]]),
+  # GIGANTIC CLAW — zarpazo que libera una ráfaga de energía corta delante de él
+  dict(ch='broly', form='lssj', cid='brolyz', mode='slot:special2Alt', special=True, name='GIGANTIC CLAW', flash='140,255,170',
+       parts=[('Special_GiganticClaw_Pt1', None), ('Special_GiganticClaw_Pt2', None)],
+       open=dict(t='p1+0.35', type='melee', reach=200), miss='cut', hits=['p1+0.36', 'p1+0.48'], fin='p1+0.6', launch=[900, 500]),
+]
 
 AUTO = [   # rayos: la animación entera; si está en línea y a su alcance (lo que mide la onda del sprite) se lo lleva por delante
   dict(ch='cell', form='perfect', cid='cell', mode='rep', name='SOLAR KAMEHAMEHA', flash='150,200,255'),

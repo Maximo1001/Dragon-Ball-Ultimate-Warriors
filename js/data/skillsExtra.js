@@ -138,11 +138,7 @@
   const proj = (name, set, head, o) => Object.assign({}, K.kiBlast, { name, orb: undefined, sprite: { [set]: { head } } }, o || {});
   const wave = (base, name, set, start, o) => Object.assign({}, K[base], { name, sprite: { [set]: { start, tile: start + 1, head: start + 2 } } }, o || {});
   // ---- BROLY
-  K.brolyBlast = proj('KI SALVAJE', 'broly', 66, { damage: 20, desc: 'Una bola de Ki verde.' });
-  K.brolyBlastL = proj('KI LEGENDARIO', 'broly_lssj', 48, { damage: 24, desc: 'Una bola de Ki legendaria.' });
-  K.brolyMeteor = Object.assign({}, K.kiBarrage, { name: 'LLUVIA DE METEOROS', orb: undefined, sprite: { broly_lssj: { head: 49 } }, damage: 10, desc: 'Una lluvia de bolas de Ki verdes.' });
-  K.eraserCannon = Object.assign({}, K.planetBurst, { name: 'CAÑÓN ERASER', cost: 40, damage: 36, scale: null, requireAnim: 'cannon', sprite: { broly: { head: 90 } }, timeline: [{ t: 0, anim: 'charge', sfx: 'kameCharge' }, { t: 0.55, anim: 'cannon', fire: true }, { t: 1.0, end: true }], desc: 'Una esfera verde que estalla al impactar.' });
-  K.eraserCannonL = Object.assign({}, K.eraserCannon, { name: 'CAÑÓN ERASER', damage: 44, sprite: { broly_lssj: { head: 55 } } });
+  K.brolyBlastL = Object.assign({}, K.kiBlast, { name: 'KI LEGENDARIO', sprite: null, orb: { c: '150,255,60', core: '240,255,220', r: 16 }, damage: 24, desc: 'Una bola de Ki legendaria.' });
   K.brolyRush = Object.assign({}, K.dashKick, { name: 'EMBESTIDA GIGANTE', damage: 16, desc: 'Arrolla al rival con todo su peso.' });
   K.brolyBarrier = { type: 'nova', name: 'BARRERA OMEGA', cost: 50, requireAnim: 'barrier', flash: '150,255,120', desc: 'Una barrera de energía verde que aparta y daña a todos.', timeline: [{ t: 0, anim: 'barrier', sfx: 'kameCharge' }, { t: 0.5, fire: true }, { t: 1.0, end: true }], invuln: 1.0,
     aoe: { damage: 60, radius: 260, depth: 130, knockback: 480, stun: 0.7, hitstop: 0.1, shake: 7 } };

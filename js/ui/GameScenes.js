@@ -71,19 +71,20 @@ DB.Scenes = DB.Scenes || {};
       else if (S && S.kind === 'tour') this.menu = new DB.Menu(win ? [{ label: S.round === 2 ? '¡RECOGER EL TÍTULO!' : 'SIGUIENTE RONDA', action: () => DB.VsModes.after(g, true) }, { label: 'MENÚ PRINCIPAL', action: menu }] : [{ label: 'VER EL CUADRO', action: () => DB.VsModes.after(g, false) }, { label: 'MENÚ PRINCIPAL', action: menu }]);
       else this.menu = new DB.Menu([{ label: 'REINTENTAR', action: again }, { label: 'CAMBIAR PERSONAJE', action: () => g.go('charselect') }, { label: 'MENÚ PRINCIPAL', action: () => g.go('menu') }]);
       this.t0 = g.t; this.stamped = false; DB.Audio.play(g.result.win ? 'levelUp' : 'explosion');
+      this.rewards = null; try { this.rewards = DB.Progress.onFight(g, win); } catch (e) { console.error(e); }   // zeni, esferas y logros
     },
     update(g) { if (g.t - this.t0 > 0.6) this.menu.update(); },
     draw(g, ctx) {
       const w = g.world, win = g.result.win; w.draw(ctx); ctx.fillStyle = 'rgba(12,10,14,0.72)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
-      U.text(ctx, w.mode === 'versus' ? (win ? '¡HAS GANADO!' : 'HAS PERDIDO') : win ? (w.mode === 'arcade' ? '¡CAMPAÑA COMPLETADA!' : '¡VICTORIA!') : w.mode === 'survival' ? 'FIN DE LA PARTIDA' : 'DERROTA', W / 2, 105, 70, win ? ['#fff7b0', '#ffc46a'] : ['#ffb0a0', '#e02a1a'], 'center');
+      U.text(ctx, w.p2 ? (win ? '¡GANA EL JUGADOR 1!' : '¡GANA EL JUGADOR 2!') : w.mode === 'versus' ? (win ? '¡HAS GANADO!' : 'HAS PERDIDO') : w.tdp ? (win ? '¡ÚLTIMO EN PIE!' : 'ELIMINADO') : win ? (w.mode === 'arcade' ? '¡CAMPAÑA COMPLETADA!' : '¡VICTORIA!') : w.mode === 'survival' ? 'FIN DE LA PARTIDA' : 'DERROTA', W / 2, 105, 70, win ? ['#fff7b0', '#ffc46a'] : ['#ffb0a0', '#e02a1a'], 'center');
       if (w.mode === 'versus' && w.vsStats) { this.drawRank(g, ctx, w, win);
         const S = g.series; if (S && S.kind === 'chal') { const ok = this.chalOk, lbl = ok ? '★ DESAFÍO SUPERADO ★' : win ? 'GANASTE, PERO NO CUMPLISTE EL DESAFÍO' : 'DESAFÍO NO SUPERADO'; U.text(ctx, lbl, W / 2, 150, ok ? 30 : 22, ok ? ['#fffbd0', '#ffd23c'] : ['#ffd0c0', '#ff6a4a'], 'center'); }
         if (S && S.kind === 'surv') U.text(ctx, win ? `¡COMBATE ${S.n + 1} SUPERADO!` : `SUPERVIVENCIA: ${S.n} COMBATES`, W / 2, 150, 26, ['#fffbd0', '#ffd23c'], 'center');
-        return; }
+        DB.Progress.draw(ctx, this.rewards, 20, 352, g.t - this.t0 - 0.9); return; }
       U.panel(ctx, 280, 130, 400, 150, 0.8);
-      const rows = w.mode === 'versus' ? [['RONDAS GANADAS', w.v.wins[0]], ['RONDAS DEL RIVAL', w.v.wins[1]], ['RIVAL', w.opp.character.name], ['DIFICULTAD', DB.Settings.difficultyName()], ['TIEMPO', Math.round(w.time) + ' s']] : [['PUNTOS', w.score], ['NIVEL', w.player.level], ['ENEMIGOS DERROTADOS', w.kills], ['COMBO MÁXIMO', w.combat.comboMax], w.mode === 'survival' ? ['OLEADA ALCANZADA', w.wave] : w.mode === 'arcade' ? ['ETAPA', `${w.stageIndex + 1}/${DB.Campaign.length}`] : ['TIEMPO', Math.round(w.time) + ' s']];
+      const rows = w.mode === 'versus' ? [['RONDAS GANADAS', w.v.wins[0]], ['RONDAS DEL RIVAL', w.v.wins[1]], ['RIVAL', w.opp.character.name], ['DIFICULTAD', DB.Settings.difficultyName()], ['TIEMPO', Math.round(w.time) + ' s']] : [['PUNTOS', w.score], ['NIVEL', w.player.level], ['ENEMIGOS DERROTADOS', w.kills], ['COMBO MÁXIMO', w.combat.comboMax], w.tdp ? ['RIVALES QUE QUEDABAN', w.tdpLeft || 0] : w.mode === 'survival' ? ['OLEADA ALCANZADA', w.wave] : w.mode === 'arcade' ? ['ETAPA', `${w.stageIndex + 1}/${DB.Campaign.length}`] : ['TIEMPO', Math.round(w.time) + ' s']];
       rows.forEach((r, i) => { U.plain(ctx, r[0], 310, 160 + i * 26, 16, '#ffe08a', 'left', true); U.plain(ctx, String(r[1]), 650, 160 + i * 26, 18, '#fff', 'right', true); });
-      this.menu.draw(ctx, 280, 300, 400, 52, 12, g.t);
+      this.menu.draw(ctx, 280, 300, 400, 52, 12, g.t); DB.Progress.draw(ctx, this.rewards, 20, 300, g.t - this.t0 - 0.6);
     },
     /** 1 VS 1: RANGO del combate (S, A, B, C o D) según victoria, vida que te queda, mayor combo, daño hecho frente a recibido y rapidez. */
     rank(w, win) { const S = w.vsStats, p = w.player, hpK = p.alive ? p.hp / p.stats.maxHp : 0, ratio = S.dealt / Math.max(1, S.taken);

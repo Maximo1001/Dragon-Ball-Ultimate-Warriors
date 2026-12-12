@@ -1,8 +1,9 @@
 /* Jugador: un Fighter cuyo `intent` sale del teclado (controles centralizados en DB.Config.CONTROLS). */
 DB.Player = class extends DB.Fighter {
-  constructor(charId, x, y, loadout) { super({ character: DB.Characters[charId || 'goku'], team: 'player', x, y, loadout }); }
+  constructor(charId, x, y, loadout, team) { super({ character: DB.Characters[charId || 'goku'], team: team || 'player', x, y, loadout }); this.human = true; this.ctl = team ? 2 : 1; }
+  get inp() { return this.ctl === 2 ? DB.Input.p2 : DB.Input; }   // 2 JUGADORES: el segundo lee sus propias teclas / mando
   readInput() {
-    const I = DB.Input, it = this.intent;
+    const I = this.inp, it = this.intent;
     it.mx = (I.isDown('right') ? 1 : 0) - (I.isDown('left') ? 1 : 0);
     it.my = (I.isDown('down') ? 1 : 0) - (I.isDown('up') ? 1 : 0);
     it.dash = I.wasPressed('dash'); it.charge = I.isDown('charge'); it.guard = I.isDown('guard');
@@ -16,6 +17,8 @@ DB.Player = class extends DB.Fighter {
   }
   /** Durante la congelación del impacto (hitstop) no se actualiza nadie: se guardan las pulsaciones para el primer fotograma siguiente
       (antes se perdían y el combo se cortaba al pulsar justo al golpear). */
-  bufferInput() { const I = DB.Input; if (!this.pend) this.pend = new Set(); for (const a of ['attack', 'heavy', 'jump', 'dash', 'skill', 'special', 'special2', 'ultimate', 'grab']) if (I.wasPressed(a)) this.pend.add(a); }
+  bufferInput() { const I = this.inp; if (!this.pend) this.pend = new Set(); for (const a of ['attack', 'heavy', 'jump', 'dash', 'skill', 'special', 'special2', 'ultimate', 'grab']) if (I.wasPressed(a)) this.pend.add(a); }
   update(dt, world) { if (this.alive && !world.inputLock) this.readInput(); else this.clearIntent(); super.update(dt, world); }   // inputLock: fin de ronda (no se puede seguir atacando)
 };
+/** 2 JUGADORES: el rival lo maneja otra persona (bando 'enemy', controles del jugador 2). */
+DB.Player2 = class extends DB.Player { constructor(charId, x, y, loadout) { super(charId, x, y, loadout, 'enemy'); this.facing = -1; } };

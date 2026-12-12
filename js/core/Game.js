@@ -24,8 +24,8 @@ DB.Game = {
   /** Empieza una partida. En Arcade empieza por la etapa 1 (con su cartel); en los demás modos va directo al combate. */
   startGame(charId, loadout) {
     this.charId = charId; this.loadout = loadout || DB.Settings.loadouts[charId] || {}; this.stageIndex = 0;
-    this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' || this.mode === 'vstory' || this.mode === 'tour' ? 'versus' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
-    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' ? this.teams : null, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
+    this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' || this.mode === 'vstory' || this.mode === 'tour' ? 'versus' : this.mode === 'tdp' ? 'survival' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
+    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.mode === 'tdp' ? 'poder' : this.stageId, tdp: this.mode === 'tdp', oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' && !this.p2 ? this.teams : null, p2: this.mode === 'versus' && !!this.p2, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
     const begin = () => { if (this.story && this.story.intro) DB.Dialogue.play(this, this.story.intro, { mode: 'scene', stage: this.list[0].stage, next: () => this.go('stagecard') }); else this.go(wm === 'arcade' ? 'stagecard' : 'playing', wm !== 'arcade'); };
     if (chIntro && DB.Intro.has(charId)) DB.Intro.play(this, charId, begin); else begin();
   },
@@ -58,6 +58,8 @@ DB.Game = {
   /** Pantalla completa (tecla F o botón del menú). */
   toggleFullscreen() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* no permitido en este contexto */ } },
   update(dt) {
+    DB.Input.poll && DB.Input.poll();   // mandos
+    if (DB.Cinema && DB.Cinema.active) { this.t += dt; DB.Cinema.update(dt); return; }   // cinemática del anime: el juego espera
     if (DB.Input.wasPressed('fullscreen')) this.toggleFullscreen();
     const I = DB.Input; this.t += dt; if (this.fade > 0) this.fade -= dt;
     if (I.wasPressed('debug')) { DB.Settings.showBoxes = !DB.Settings.showBoxes; DB.Settings.apply(); DB.Settings.save(); }

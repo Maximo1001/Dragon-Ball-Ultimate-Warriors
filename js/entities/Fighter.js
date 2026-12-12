@@ -25,9 +25,9 @@ DB.Fighter = class {
   /** Pasiva de la forma actual (DB.Passives). */
   get pas() { const P = DB.Passives && DB.Passives[this.character.id]; if (!P) return {}; return P[this.formId] || P.base || P[Object.keys(P)[0]] || {}; }
   recalc() {
-    const f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
-    this.stats = { maxHp: Math.round(b.maxHp * (m.maxHp || 1) * lv * (this.hpMul || 1) * (1 + 0.15 * (up.hp || 0))), maxKi: b.maxKi + 15 * (up.ki || 0), speed: b.speed * (m.speed || 1) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1) * (1 + 0.12 * (up.str || 0)),
-      defense: b.defense * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW, hurtH: b.hurtH };
+    const bal = (DB.BALANCE && DB.BALANCE[this.character.id]) || 1, f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
+    this.stats = { maxHp: Math.round(b.maxHp * bal * (m.maxHp || 1) * lv * (this.hpMul || 1) * (1 + 0.15 * (up.hp || 0)) * (1 + ((this.cap && this.cap.hp) || 0))), maxKi: b.maxKi + 15 * (up.ki || 0), speed: b.speed * (m.speed || 1) * (1 + ((this.cap && this.cap.speed) || 0)) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * bal * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1) * (1 + 0.12 * (up.str || 0)),
+      defense: b.defense * bal * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + ((this.cap && this.cap.regen) || 0)) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW, hurtH: b.hurtH };
     if (this.hp != null) this.hp = Math.max(1, Math.round(this.stats.maxHp * ratio));
   }
   applyBuff(b) { this.buff = { t: b.duration, mods: b.mods, color: b.color, hpDrain: b.hpDrain || 0 }; this.recalc(); }
@@ -64,7 +64,7 @@ DB.Fighter = class {
     if (this.intent && this.intent.my > 0.5 && !this.intent.alt0) { const a = this.altFor(slot); if (a) return a; }
     if (this.intent && this.intent.alt && this.intent.alt === slot) { const a = this.altFor(slot); if (a) return a; }
     const list = this.skillOptions(slot).map(n => DB.Skills[n]).filter(Boolean); if (!list.length) return null;
-    const own = this.form.skills && this.form.skills[slot], i = this.team === 'player' ? 0 : own && this.loadout[this.formId + ':' + slot] != null ? this.loadout[this.formId + ':' + slot] : (own ? 0 : (this.loadout[slot] || 0)), pick = list[Math.min(i, list.length - 1)]; return this.skillAvailable(pick) ? pick : (list.find(s => this.skillAvailable(s)) || pick);
+    const own = this.form.skills && this.form.skills[slot], i = this.human ? 0 : own && this.loadout[this.formId + ':' + slot] != null ? this.loadout[this.formId + ':' + slot] : (own ? 0 : (this.loadout[slot] || 0)), pick = list[Math.min(i, list.length - 1)]; return this.skillAvailable(pick) ? pick : (list.find(s => this.skillAvailable(s)) || pick);
   }
   skillAvailable(sk) { return !sk.requireAnim || !!this.form.anims[sk.requireAnim]; }
   // ---------- Bucle ----------
@@ -73,6 +73,7 @@ DB.Fighter = class {
     if (this.vanishWin > 0) this.vanishWin -= dt; if (this.heavyCd > 0) this.heavyCd -= dt; if (this.sparkCd > 0 && !(this.sparkT > 0)) this.sparkCd -= dt; if (this.deflectT > 0) this.deflectT -= dt;
     if (this.sparkT > 0) { this.sparkT -= dt; this.auraT = Math.max(this.auraT, 0.3); this.auraColor = '255,215,80'; if (this.sparkT <= 0) { this.sparkT = 0; this.recalc(); } } if (this.burstCd > 0) this.burstCd -= dt;
     if (this.chaseWin > 0) this.chaseWin -= dt; if (this.rushHitT > 0) this.rushHitT -= dt;
+    if (this.cap && this.cap.senzu && !this.senzuUsed && this.alive && this.hp > 0 && this.hp < this.stats.maxHp * 0.2) { this.senzuUsed = true; this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * this.cap.senzu); world.effects && world.effects.popup(this.x, this.y - 150, '¡SEMILLA SENZU!', '#8fff6a', 22); DB.Audio.play('levelUp'); }   // cápsula SEMILLA SENZU
     { const foe = world.player === this ? world.opp : world.player; if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
     const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
@@ -98,7 +99,7 @@ DB.Fighter = class {
     if (this.grabbedBy) {   // agarrado: sigue al que agarra; BLOQUEO + ATAQUE a tiempo = ESCAPE
       const g = this.grabbedBy; if (!g.alive || g.state !== 'grab') this.grabbedBy = null;
       else { this.x = g.x + g.facing * 58; this.y = g.y; this.z = g.z; this.facing = -g.facing; this.kbx = 0;
-        const esc = this.team === 'player' ? (this.intent.guard && this.intent.attack) || (this.intent.attack && this.intent.dash) : (this.ai && this.ai.techT != null && g.grabT >= this.ai.techT);
+        const esc = this.human ? (this.intent.guard && this.intent.attack) || (this.intent.attack && this.intent.dash) : (this.ai && this.ai.techT != null && g.grabT >= this.ai.techT);
         if (esc && g.grabT < 0.32) { this.grabbedBy = null; g.toIdle(); g.kbx = -g.facing * 300; this.kbx = g.facing * 300; this.toIdle(); this.invuln = 0.3; world.effects.impact(this.x, this.y - this.z - 60, 2); world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡ESCAPE!', '#9fe0ff', 22); DB.Audio.play('block'); } } }
     switch (this.state) {
       case 'idle': case 'walk': case 'run': this.locomotion(dt, world); break;
@@ -128,8 +129,8 @@ DB.Fighter = class {
           if (this.bounceLand && this.alive) { this.bounceLand = false; this.bouncedCombo = true; this.setState('hurt'); this.hitstun = 0.95; this.z = 1; this.vz = 560; this.kbx *= 0.3; this.bounceFx(); this.play(A.blownUp ? 'blownUp' : 'hurt', true); break; }   // METEORO → REBOTA contra el suelo: se puede seguir el combo (una vez por combo)
           if (this.kdGround == null) { this.kdGround = this.stateTime; if (this.animName !== 'down') this.play('down', true); if (this.stateTime > 0.05) { world.effects.ground('landDust', this.x, this.y, 1, 0.7); world.effects.ground('landDust', this.x, this.y, -1, 0.7); } } }
         const gT = this.stateTime - this.kdGround;   // tiempo ya tumbado en el suelo
-        if (this.techRoll == null) this.techRoll = this.team === 'player' ? 0 : (this.ai && this.alive && Math.random() < [0.1, 0.3, 0.55][DB.Settings.difficulty | 0] ? 0.25 + Math.random() * 0.4 : -1);
-        const wants = this.team === 'player' ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && gT >= this.techRoll;
+        if (this.techRoll == null) this.techRoll = this.human ? 0 : (this.ai && this.alive && Math.random() < [0.1, 0.3, 0.55][DB.Settings.difficulty | 0] ? 0.25 + Math.random() * 0.4 : -1);
+        const wants = this.human ? (this.intent.jump || this.intent.dash) : this.techRoll > 0 && gT >= this.techRoll;
         if (this.alive && gT >= 0.12 && gT <= 0.7 && wants) { this.techRoll = null; this.invuln = Math.max(this.invuln, 0.45); this.hardKD = false; this.toIdle();
           world.effects.ground('jumpDust', this.x, this.y, 1, 0.9); world.effects.ground('jumpDust', this.x, this.y, -1, 0.9); world.effects.popup(this.x, this.y - this.stats.hurtH - 20, '¡EN PIE!', '#9fe6ff', 20); DB.Audio.play('swing'); break; }
         if (gT >= (world.arena ? 0.65 : 0.8)) { this.techRoll = null; this.kdGround = null; this.invuln = Math.max(this.invuln, world.arena ? 0.5 : 0.6); this.hardKD = false; this.toIdle(); } break; }   // 1 VS 1: 0,65 s en el suelo y 0,5 s intocable al levantarse (como en Ultimate Survivor): nada de bucles sobre el que se levanta
@@ -503,6 +504,7 @@ DB.Fighter = class {
     }
     if (src && src.pas && src.pas.execute && this.hp / this.stats.maxHp < src.pas.execute.hp) h = Object.assign({}, h, { damage: h.damage * src.pas.execute.mul });   // pasiva del atacante: remate
     if (PS.defMul) h = Object.assign({}, h, { damage: h.damage * PS.defMul });
+    if (this.cap && this.cap.def) h = Object.assign({}, h, { damage: h.damage * (1 - this.cap.def) });   // cápsula ARMADURA SAIYAN
     if (this.overwhelm) h = Object.assign({}, h, { damage: h.damage * 0.3 });
     if (PS.rage) this.rageK = Math.min(0.3, (this.rageK || 0) + 0.015);
     if (this.world0 && this.world0.arena && !h.cine && ((this.state === 'attack' && !this.attackHitDone) || (this.state === 'cast' && this.castIdx < 1) || this.state === 'runAttack')) {   // GOLPE DE CONTRA: cazar al rival mientras inicia un ataque

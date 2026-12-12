@@ -13,7 +13,7 @@ DB.Combat = class {
   }
   dm(att) {   // multiplicador de daño: dificultad + PASIVAS del atacante (daño fijo, con poca vida, furia acumulada)
     const P = att.pas || {}, low = P.dmgLow && att.hp / att.stats.maxHp < P.dmgLow.hp ? P.dmgLow.mul : 1;
-    return (att.team === 'enemy' ? DB.Settings.enemyDamage() : 1) * (att.dmgMul || 1) * (P.dmgMul || 1) * low * (1 + (att.rageK || 0));
+    return (att.team === 'enemy' && !att.human ? DB.Settings.enemyDamage() : 1) * (att.dmgMul || 1) * (P.dmgMul || 1) * low * (1 + (att.rageK || 0));
   }
   meleeHit(att, atk, hitSet) {
     const w = this.world, C = DB.Config, x1 = att.x + att.facing * atk.hitbox.ox, x2 = x1 + att.facing * atk.hitbox.w;

@@ -39,9 +39,7 @@ DB.Passives = {
     ssj: { name: 'VENGANZA', desc: '+20% de daño y esquiva el 20% de los golpes.', dmgMul: 1.2, meleeDodge: 0.2 }
   },
   broly: {
-    base: { name: 'SAIYAN SALVAJE', desc: 'No se inmuta con golpes flojos.', armor: 10 },
-    lssj: { name: 'SUPER SAIYAN LEGENDARIO', desc: 'Superarmadura y su furia crece con cada golpe recibido.', armor: 16, rage: true },
-    god: { name: 'KI DIVINO SALVAJE', desc: 'Superarmadura, furia creciente y −15% de daño recibido.', armor: 18, rage: true, defMul: 0.85 }
+    lssj: { name: 'SUPER SAIYAN LEGENDARIO', desc: 'Superarmadura y su furia crece con cada golpe recibido.', armor: 16, rage: true }
   },
   vegito: {
     base: { name: 'FUSIÓN POTARA', desc: '+10% de daño y −10% de daño recibido.', dmgMul: 1.1, defMul: 0.9 },

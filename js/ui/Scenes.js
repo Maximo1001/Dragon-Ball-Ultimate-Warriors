@@ -161,6 +161,7 @@ DB.Scenes = DB.Scenes || {};
         { label: 'SACUDIDA DE CÁMARA', value: () => yn(S.shake), change: () => { S.shake = !S.shake; save(); } },
         { label: 'DIFICULTAD', value: () => '◄ ' + S.difficultyName() + ' ►', change: d => { S.difficulty = (S.difficulty + d + 3) % 3; save(); } },
         { label: 'AYUDA DE CONTROLES', value: () => yn(S.showHints), change: () => { S.showHints = !S.showHints; save(); } },
+        { label: 'ESCENAS DEL ANIME', value: () => yn(S.anime !== false), change: () => { S.anime = S.anime === false; save(); } },
         { label: 'CONTROLES TÁCTILES', value: () => ['◄ AUTO ►', '◄ SIEMPRE ►', '◄ NUNCA ►'][S.touchMode], change: d => { S.touchMode = (S.touchMode + d + 3) % 3; save(); } },
         { label: 'MOSTRAR HITBOXES', value: () => yn(S.showBoxes), change: () => { S.showBoxes = !S.showBoxes; save(); } },
         { label: 'VOLVER', action: () => g.go(g.settingsReturn || 'menu') }]);
@@ -168,7 +169,7 @@ DB.Scenes = DB.Scenes || {};
     update(g) { this.menu.update(); if (DB.Input.wasPressed('back')) g.go(g.settingsReturn || 'menu'); },
     draw(g, ctx) {
       if (g.settingsReturn === 'paused' && g.world) { g.world.draw(ctx); ctx.fillStyle = 'rgba(0,0,10,0.7)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); } else U.background(ctx, g.t);
-      U.text(ctx, 'CONFIGURACIÓN', W / 2, 78, 46, ['#fff7b0', '#ffc46a'], 'center'); this.menu.draw(ctx, 200, 100, 560, 42, 7, g.t);
+      U.text(ctx, 'CONFIGURACIÓN', W / 2, 78, 46, ['#fff7b0', '#ffc46a'], 'center'); this.menu.draw(ctx, 200, 98, 560, 38, 5, g.t);
       U.plain(ctx, '↑↓ elegir · ← → cambiar · ENTER aceptar · ESC volver · los cambios se guardan solos', W / 2, H - 14, 13, 'rgba(255,255,255,0.85)', 'center');
     }
   };
@@ -187,13 +188,15 @@ DB.Scenes = DB.Scenes || {};
       U.text(ctx, this.page === 0 ? 'CONTROLES' : 'MOVIMIENTOS · ' + DB.Characters[DB.PLAYABLE[this.page - 1]].name, W / 2, 58, 40, ['#fff7b0', '#ffc46a'], 'center');
       for (let i = 0; i < n; i++) { ctx.fillStyle = i === this.page ? '#ffd27a' : 'rgba(255,255,255,0.3)'; ctx.beginPath(); ctx.arc(W / 2 - (n - 1) * 12 + i * 24, 78, 5, 0, 6.283); ctx.fill(); }
       if (this.page === 0) this.general(ctx); else this.moves(ctx, DB.Characters[DB.PLAYABLE[this.page - 1]]);
-      U.plain(ctx, '← → cambiar de página (controles / movimientos de cada personaje) · ESC volver', W / 2, H - 12, 13, 'rgba(255,255,255,0.85)', 'center');
+      U.plain(ctx, '← → cambiar de página (controles / movimientos de cada personaje) · ESC volver', W / 2, H - 4, 11, 'rgba(255,255,255,0.75)', 'center');
     },
     general(ctx) {
       const col = (x, title, rows) => { U.panel(ctx, x, 92, 430, 395); U.text(ctx, title, x + 24, 126, 19, '#ffd27a');
         rows.forEach((r, i) => { let kx = x + 24; for (const k of r[0]) { kx += U.key(ctx, kx, 138 + i * 29, k, 23) + 5; } U.plain(ctx, r[1], x + 176, 155 + i * 29, 13, '#fff', 'left', true); }); };
       col(40, 'MANO IZQUIERDA · MOVER Y ESTADOS', [[['W', 'A', 'S', 'D'], 'Mover (también flechas)'], [['SHIFT'], 'Esquivar (invulnerable un instante)'], [['SHIFT', 'J'], 'Ataque en carrera (J durante la esquiva)'], [['Q'], 'Cargar Ki · con el Ki lleno: ¡SPARKING!'], [['Q', 'J'], 'Explosión de Ki: aparta a todos (20 Ki)'], [['L', '⇧'], 'Esquiva Z: justo antes del golpe (25 Ki)'], [['L', 'Q'], '1 VS 1: Estallido al recibir un combo (50 Ki)'], [['E'], 'Transformar / volver a base'], [['ESC'], 'Pausa'], [['M'], 'Sonido (silenciar)'], [['F'], 'Pantalla completa']]);
       col(490, 'MANO DERECHA · ACCIONES', [[['J'], 'Ataque: J J J J = combo'], [['K'], 'Saltar (J en el aire = golpe aéreo)'], [['K', 'K'], '1 VS 1: volar (W/S altura) · K = bajar'], [['L'], 'Bloquear (mantener, de frente)'], [['L', 'J'], 'Rompeguardia (12 Ki)'], [['G'], '1 VS 1: agarre y lanzamiento'], [['H'], 'Golpe fuerte · justo antes de una bola: desviarla'], [['U'], 'Disparo de Ki'], [['I'], 'Técnica especial'], [['O'], 'Técnica de movimiento'], [['ESPACIO'], 'Ataque definitivo'], [['S', '+'], 'Abajo + U/I/O/ESP: técnica alternativa']]);
+      U.plain(ctx, 'MANDO: A golpe · X fuerte · B salto · Y técnica · RT especial · R3 especial 2 · LT cargar · LT+RT definitivo · RB dash · LB guardia · SELECT transformar · L3 agarre', W / 2, 503, 11, '#bfe0ff', 'center', true);
+      U.plain(ctx, '2 JUGADORES: el jugador 2 usa flechas + teclado numérico (1 golpe · 2 salto · 3 guardia · 4 fuerte · 5 agarre · 0 dash · 7 8 9 técnicas · INTRO definitivo · + cargar · − transformar) o un mando', W / 2, 518, 11, '#bfe0ff', 'center', true);
     },
     moves(ctx, ch) {
       const forms = Object.keys(ch.forms), keys = [['U', 'skill'], ['I', 'special'], ['O', 'special2'], ['ESPACIO', 'ultimate']];

@@ -25,7 +25,8 @@ DB.Enemy = class extends DB.Fighter {
       if (pm === 'bloquea' && p && (this.state === 'idle' || this.state === 'walk' || this.state === 'guard')) { this.facing = p.x >= this.x ? 1 : -1; it.guard = true; }
       if (pm === 'salta' && this.state === 'idle' && this.stateTime > 0.8) it.jump = true;
       if (pm === 'vuela' && !this.flying && this.state === 'idle') { if (this.z <= 0) it.jump = true; } if (pm === 'vuela' && this.state === 'jump' && this.vz < 100 && !this.flying) this.startFly(world);
-    } else if (this.alive && brain) brain.think(this, dt, world); else this.clearIntent();
+    } else if (this.alive && brain) { if (world.tdp && this.tgt) { const P0 = world.player; world.player = this.tgt; try { brain.think(this, dt, world); } finally { world.player = P0; } } else brain.think(this, dt, world); }   // TORNEO DEL PODER: su blanco no tiene por qué ser el jugador
+    else this.clearIntent();
     if (this.isBoss && !world.arena && this.alive) this.bossPhases(world);
     super.update(dt, world);
   }
