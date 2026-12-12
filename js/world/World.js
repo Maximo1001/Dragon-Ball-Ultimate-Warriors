@@ -102,6 +102,7 @@ DB.World = class {
     if (e.pCast) p.forceSlot = slotOf(p, e.pCast); if (e.oCast) o.forceSlot = slotOf(o, e.oCast);
     if (e.finish && p.forceSlot) { this.storyLock = { f: p, tgt: o, t: 0, started: false, slot: p.forceSlot }; o.storyHold = true; o.storyDoom = p; this.v.timer = Math.max(this.v.timer, 20); }
     if (e.survive) this.overwhelm(o);
+    for (const [f, st] of [[o, e.oStun], [p, e.pStun]]) if (st && f.alive) { f.hitstun = st; f.setState('hurt'); f.play('hurt', true); fx.popup(f.x, f.y - f.stats.hurtH - 30, '¡INMOVILIZADO!', '#ffe27a', 24); }   // p. ej. Goku sujeta a Raditz
     if (e.survive) { this.rules.survive = e.survive; this.v.timer = e.survive; this.vTime = e.survive; } if (e.goal) this.rules.goal = e.goal;
     fx.flash(0.35); this.cameraShake(6); if (this.arena) this.arena.punch = 0.15;
   }
@@ -170,9 +171,22 @@ DB.World = class {
     const v = this.v, E = v.ev, L = E.e.lines || [], I = DB.Input, m = I.mouse; E.t += dtReal;
     if ((E.e.vid || E.e.panel) && !E.vidDone && (E.e.vidFirst ? E.i === 0 : E.i >= L.length)) { E.vidDone = true; DB.Cinema.seq([['vid', E.e.vid], ['panel', E.e.panel]]); return; }   // escena del anime (antes o después de las frases)
     for (const f of this.fighters) f.anim.update(dtReal * 0.6);   // todo quieto, solo respiran
-    const line = L[E.i], dur = line ? 1.3 + line[1].length * 0.045 : 0;
-    if (line && E.t > 0.35 && (I.wasPressed('confirm') || I.wasPressed('attack') || m.clicked)) { if (E.t < line[1].length * 0.03) E.t = line[1].length * 0.03 + 0.01; else E.t = dur + 1; }   // tocar: completa el texto o pasa
+    const line = L[E.i], dur = line ? 1.6 + line[1].length * 0.05 : 0;
+    if (line && E.act !== E.i) { E.act = E.i; this.storyAct(line, E.i === 0); }   // cada frase: su gesto (cargar, gritar...) y, en la primera, el golpe de efecto
+    // pasar frases: ENTER / ESPACIO / clic, nunca el botón de ataque, y no antes de 0,9 s (si vienes machacando no te saltas la escena)
+    if (line && E.t > 0.9 && (I.isKeyPressed('Enter') || I.isKeyPressed('Space') || I.isKeyPressed('NumpadEnter') || m.clicked || (DB.Input.padDown && I.wasPressed('confirm') && !I.isKeyPressed('KeyJ')))) { if (E.t < line[1].length * 0.03) E.t = line[1].length * 0.03 + 0.01; else E.t = dur + 1; }   // tocar: completa el texto o pasa
     if (!line || E.t > dur) { E.i++; E.t = 0; if (E.i >= L.length && !((E.e.vid || E.e.panel) && !E.vidDone)) { v.phase = 'fight'; v.ev = null; this.storyApply(E.e); } }   // si queda la escena del anime, se pone antes de volver al combate
+  }
+  /** Gesto de quien habla en un suceso: 'charge' (eleva su poder), 'shout' (grito con onda), 'calm' (nada); sin indicarlo, las frases
+      con ¡! o en mayúsculas son un grito y las que hablan de energía/poder son una carga. La primera frase abre con un destello de cine. */
+  storyAct(line, first) {
+    const fx = this.effects, [who, txt, act0] = line, f = this.fighters.find(x => x.alive && x.character.id === who);
+    if (first) { fx.flash(0.45, '255,255,255'); this.cameraShake(7); DB.Audio.play('heavy'); if (this.arena) this.arena.punch = 0.12; }
+    if (!f) return;
+    const loud = /!!|[A-ZÁÉÍÓÚÑ]{5,}/.test(txt), power = /energ|poder|fuerza|kaioken|super saiyan|ultra instinto|transform|l[ií]mite|furia/i.test(txt), act = act0 || (power ? 'charge' : loud ? 'shout' : '');
+    f.storyAct = act; f.storyActT = 0;
+    if (act === 'charge') { if (f.form.anims.charge) { f.setState('charge'); f.play('charge', true); } f.auraT = Math.max(f.auraT || 0, 2.2); fx.shockwave(f.x, f.y - f.stats.hurtH * 0.5, 180, f.auraColor || '255,230,140'); this.cameraShake(5); DB.Audio.play('charge'); }
+    else if (act === 'shout') { f.auraT = Math.max(f.auraT || 0, 1.2); fx.shockwave(f.x, f.y - f.stats.hurtH * 0.6, 260, '255,255,255'); this.cameraShake(9); if (this.arena) this.arena.punch = 0.1; DB.Audio.play('transformBoom'); }
   }
   /** POR EQUIPOS — CAMBIO (T): el guerrero activo sale y entra el siguiente de la reserva cayendo desde arriba; el que sale guarda su vida,
       su Ki y su forma para cuando vuelva. Enfriamiento de 6 s por bando. La IA cambia cuando va muy tocada. */

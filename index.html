@@ -86,7 +86,9 @@ DB.Input = (function () {
     isDown: a => keysP1(a).some(c => down.has(c)) || padsOf(1).some(i => pads[i].down.has(a)),
     wasPressed: a => keysP1(a).some(c => pressed.has(c)) || padsOf(1).some(i => pads[i].pressed.has(a)),
     p2: { isDown: a => (C2[a] || []).some(c => down.has(c)) || padsOf(2).some(i => pads[i].down.has(a)), wasPressed: a => (C2[a] || []).some(c => pressed.has(c)) || padsOf(2).some(i => pads[i].pressed.has(a)) },
-    isKeyPressed: code => pressed.has(code),   // tecla concreta (atajos del modo práctica)
+    isKeyPressed: code => pressed.has(code),
+    isKeyDown: code => down.has(code),
+    padDown: a => Object.keys(pads).some(i => pads[i] && pads[i].down && pads[i].down.has(a)),   // tecla concreta (atajos del modo práctica)
     endFrame: () => { pressed.clear(); mouse.moved = false; mouse.clicked = false; mouse.released = false; mouse.wheel = 0; },
     press, release                                   // expuestos para pruebas automáticas
   };
@@ -5722,6 +5724,7 @@ DB.World = class {
     if (e.pCast) p.forceSlot = slotOf(p, e.pCast); if (e.oCast) o.forceSlot = slotOf(o, e.oCast);
     if (e.finish && p.forceSlot) { this.storyLock = { f: p, tgt: o, t: 0, started: false, slot: p.forceSlot }; o.storyHold = true; o.storyDoom = p; this.v.timer = Math.max(this.v.timer, 20); }
     if (e.survive) this.overwhelm(o);
+    for (const [f, st] of [[o, e.oStun], [p, e.pStun]]) if (st && f.alive) { f.hitstun = st; f.setState('hurt'); f.play('hurt', true); fx.popup(f.x, f.y - f.stats.hurtH - 30, '¡INMOVILIZADO!', '#ffe27a', 24); }   // p. ej. Goku sujeta a Raditz
     if (e.survive) { this.rules.survive = e.survive; this.v.timer = e.survive; this.vTime = e.survive; } if (e.goal) this.rules.goal = e.goal;
     fx.flash(0.35); this.cameraShake(6); if (this.arena) this.arena.punch = 0.15;
   }
@@ -5790,9 +5793,22 @@ DB.World = class {
     const v = this.v, E = v.ev, L = E.e.lines || [], I = DB.Input, m = I.mouse; E.t += dtReal;
     if ((E.e.vid || E.e.panel) && !E.vidDone && (E.e.vidFirst ? E.i === 0 : E.i >= L.length)) { E.vidDone = true; DB.Cinema.seq([['vid', E.e.vid], ['panel', E.e.panel]]); return; }   // escena del anime (antes o después de las frases)
     for (const f of this.fighters) f.anim.update(dtReal * 0.6);   // todo quieto, solo respiran
-    const line = L[E.i], dur = line ? 1.3 + line[1].length * 0.045 : 0;
-    if (line && E.t > 0.35 && (I.wasPressed('confirm') || I.wasPressed('attack') || m.clicked)) { if (E.t < line[1].length * 0.03) E.t = line[1].length * 0.03 + 0.01; else E.t = dur + 1; }   // tocar: completa el texto o pasa
+    const line = L[E.i], dur = line ? 1.6 + line[1].length * 0.05 : 0;
+    if (line && E.act !== E.i) { E.act = E.i; this.storyAct(line, E.i === 0); }   // cada frase: su gesto (cargar, gritar...) y, en la primera, el golpe de efecto
+    // pasar frases: ENTER / ESPACIO / clic, nunca el botón de ataque, y no antes de 0,9 s (si vienes machacando no te saltas la escena)
+    if (line && E.t > 0.9 && (I.isKeyPressed('Enter') || I.isKeyPressed('Space') || I.isKeyPressed('NumpadEnter') || m.clicked || (DB.Input.padDown && I.wasPressed('confirm') && !I.isKeyPressed('KeyJ')))) { if (E.t < line[1].length * 0.03) E.t = line[1].length * 0.03 + 0.01; else E.t = dur + 1; }   // tocar: completa el texto o pasa
     if (!line || E.t > dur) { E.i++; E.t = 0; if (E.i >= L.length && !((E.e.vid || E.e.panel) && !E.vidDone)) { v.phase = 'fight'; v.ev = null; this.storyApply(E.e); } }   // si queda la escena del anime, se pone antes de volver al combate
+  }
+  /** Gesto de quien habla en un suceso: 'charge' (eleva su poder), 'shout' (grito con onda), 'calm' (nada); sin indicarlo, las frases
+      con ¡! o en mayúsculas son un grito y las que hablan de energía/poder son una carga. La primera frase abre con un destello de cine. */
+  storyAct(line, first) {
+    const fx = this.effects, [who, txt, act0] = line, f = this.fighters.find(x => x.alive && x.character.id === who);
+    if (first) { fx.flash(0.45, '255,255,255'); this.cameraShake(7); DB.Audio.play('heavy'); if (this.arena) this.arena.punch = 0.12; }
+    if (!f) return;
+    const loud = /!!|[A-ZÁÉÍÓÚÑ]{5,}/.test(txt), power = /energ|poder|fuerza|kaioken|super saiyan|ultra instinto|transform|l[ií]mite|furia/i.test(txt), act = act0 || (power ? 'charge' : loud ? 'shout' : '');
+    f.storyAct = act; f.storyActT = 0;
+    if (act === 'charge') { if (f.form.anims.charge) { f.setState('charge'); f.play('charge', true); } f.auraT = Math.max(f.auraT || 0, 2.2); fx.shockwave(f.x, f.y - f.stats.hurtH * 0.5, 180, f.auraColor || '255,230,140'); this.cameraShake(5); DB.Audio.play('charge'); }
+    else if (act === 'shout') { f.auraT = Math.max(f.auraT || 0, 1.2); fx.shockwave(f.x, f.y - f.stats.hurtH * 0.6, 260, '255,255,255'); this.cameraShake(9); if (this.arena) this.arena.punch = 0.1; DB.Audio.play('transformBoom'); }
   }
   /** POR EQUIPOS — CAMBIO (T): el guerrero activo sale y entra el siguiente de la reserva cayendo desde arriba; el que sale guarda su vida,
       su Ki y su forma para cuando vuelva. Enfriamiento de 6 s por bando. La IA cambia cuando va muy tocada. */
@@ -7288,6 +7304,10 @@ DB.Scenes = DB.Scenes || {};
   const storyEv = (ctx, world) => {
     const v = world.v, E = v.ev; if (v.phase !== 'event' || !E) return; const L = E.e.lines || [], line = L[E.i]; const H = DB.Config.VIEW_H, k = Math.min(1, (E.i === 0 ? E.t : 1) * 4);
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); ctx.fillStyle = INK; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 56 * k); ctx.fillRect(-DB.Config.OX, H - 56 * k, DB.Config.VIEW_W, 56 * k); ctx.restore();   // franjas de cine
+    if (line) { const sp = world.fighters.find(f => f.alive && f.character.id === line[0]), act = sp && sp.storyAct;   // líneas de velocidad de manga cuando alguien grita o eleva su poder
+      if (act === 'shout' || act === 'charge') { const a = Math.max(0, 1 - E.t * (act === 'shout' ? 0.9 : 0.4)) * 0.55, cx = W / 2, cy = H / 2, R = 900, t0 = Math.floor(performance.now() / 70);
+        if (a > 0.02) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = act === 'charge' ? `rgba(${sp.auraColor || '255,230,140'},0.9)` : '#ffffff'; for (let i = 0; i < 64; i++) { const r = ((i * 7919 + t0 * 13) % 97) / 97, ang = i / 64 * 6.283 + r * 0.05, r0 = 230 + r * 120, wd = 0.006 + r * 0.01;
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang - wd) * R, cy + Math.sin(ang - wd) * R); ctx.lineTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0 * 0.6); ctx.lineTo(cx + Math.cos(ang + wd) * R, cy + Math.sin(ang + wd) * R); ctx.fill(); } ctx.restore(); } } }
     if (!line) return; const who = line[0], txt = line[1], n = Math.min(txt.length, Math.floor(E.t * 34)), isP = who === world.player.character.id, isO = !isP && who === world.opp.character.id;
     font(ctx, 18, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 520 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
     const bw = Math.max(260, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48), bh = lines.length * 24 + 30, x0 = who === 'n' ? (W - bw) / 2 : isO ? W - 150 - bw : 150, y0 = 106;
@@ -7526,68 +7546,68 @@ DB.Scenes = DB.Scenes || {};
    alternativas con personajes del juego, coherentes con lo que cada uno podía hacer en ese momento. */
 DB.VS_STORY = [
   { id: 'saiyan', name: 'SAGA SAIYAN', color: '#ff9a3c', chapters: [
-    { id: 's1', pForms: ['base'], oDmg: 0.93, title: 'EL HERMANO DE GOKU', p: 'goku', o: 'raditz', stage: 'desert', oHp: 0.84,
+    { id: 's1', pForms: ['base'], events: [{ when: { oHp: 0.45 }, lines: [['piccolo', '¡Goku, sujétalo! ¡Necesito unos segundos para cargar el Makankosappo!', 'charge'], ['goku', '¡Te tengo, Raditz! ¡No te vas a escapar!'], ['raditz', '¡Suéltame, Kakarotto! ¡Somos hermanos!'], ['goku', 'Tú no eres mi hermano. ¡Ahora, Piccolo!', 'shout']], oStun: 3, pKi: 1 }], oDmg: 0.93, title: 'EL HERMANO DE GOKU', p: 'goku', o: 'raditz', stage: 'desert', oHp: 0.84,
       pre: [['n', 'Cinco años después de casarse con Chichi, Goku vive en paz... hasta que una nave cae del cielo.'], ['raditz', 'Kakarotto. Has olvidado tu misión: arrasar este planeta y dejarlo limpio para venderlo.'], ['goku', '¿Kakarotto? Yo me llamo Goku. Y la Tierra es mi hogar.'], ['raditz', 'Eres un Saiyan, como yo: tu hermano mayor. Y si no te unes a mí, tu hijo pagará las consecuencias.'], ['goku', '¡Devuélveme a Gohan!']],
       post: [['raditz', 'Je... no habéis ganado nada. Dentro de un año llegarán dos Saiyans mucho más fuertes que yo.'], ['goku', 'Más fuertes... Tendré que entrenar como nunca.']] },
-    { id: 's2', pForms: ['base'], title: 'AGUANTA, PICCOLO', p: 'piccolo', o: 'nappa', stage: 'desert', survive: 40, oHp: 1.2, oDmg: 0.74, goal: 'AGUANTA 40 s',
+    { id: 's2', pForms: ['base'], events: [{ when: { t: 14 }, lines: [['nappa', '¡Ya me he cansado de jugar! ¡Desaparece junto con el mocoso!', 'charge'], ['piccolo', 'Gohan, no te muevas de detrás de mí...'], ['n', 'Nappa reúne toda su energía en la boca.']], oKi: 1, oCast: 'beam', pKi: 1 }], title: 'AGUANTA, PICCOLO', p: 'piccolo', o: 'nappa', stage: 'desert', survive: 40, oHp: 1.2, oDmg: 0.74, goal: 'AGUANTA 40 s',
       pre: [['n', 'Un año después, Nappa y Vegeta aterrizan en la Tierra. Goku aún viaja por el Camino de la Serpiente.'], ['nappa', '¡Ja! ¿El verde es lo mejor que tiene este planeta?'], ['piccolo', 'Goku está de camino. Solo tengo que aguantar hasta que llegue.'], ['nappa', '¡No durarás ni un minuto!']],
       post: [['n', 'Piccolo aguanta hasta el final... y da su vida para proteger a Gohan de un ataque de Nappa.'], ['piccolo', 'Gohan... estos meses contigo... han sido los mejores de mi vida.'], ['goku', '...Llego tarde. Perdonadme. Ahora me encargo yo.']] },
-    { id: 's3', pForms: ['base', 'kaioken'], oDmg: 0.73, title: 'GOKU LLEGA', p: 'goku', o: 'nappa', stage: 'desert', oHp: 0.73,
+    { id: 's3', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.55 }, lines: [['nappa', '¡Vegeta! ¡¿Cuál es su poder?!'], ['vegeta', '...¡¿Más de ocho mil?! ¡No puede ser! ¡Ese rastreador debe de estar roto!', 'shout'], ['goku', 'Kaiosama me enseñó algo especial. ¡KAIOKEN!', 'charge']], pForm: 'kaioken', pKi: 1 }], oDmg: 0.73, title: 'GOKU LLEGA', p: 'goku', o: 'nappa', stage: 'desert', oHp: 0.73,
       pre: [['nappa', '¿Este es el famoso Kakarotto? ¡Su poder es ridículo!'], ['goku', 'Habéis hecho daño a mis amigos. No os lo voy a perdonar.'], ['n', 'El entrenamiento con Kaiosama ha multiplicado la fuerza de Goku.']],
       post: [['nappa', '¡Vegeta, ayúdame!'], ['vegeta', 'Un Saiyan que no puede moverse no me sirve de nada.'], ['n', 'Vegeta remata a su propio compañero. Ahora le toca a él.']] },
     { id: 's4', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.4, pHp: 0.35 }, lines: [['vegeta', '¡Se acabó! ¡Desapareceréis tú y este planeta! ¡GALICK HO!'], ['goku', '¡Kaioken por cuatro...! ¡KAMEHAMEHA!'], ['n', 'Las dos ondas de energía chocan en el aire.']], pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam' }], oDmg: 0.87, title: 'EL PRÍNCIPE DE LOS SAIYANS', p: 'goku', o: 'vegeta', stage: 'desert', oHp: 1.09, panel: 'goku_vegeta',
       pre: [['vegeta', 'Así que tú eres el Saiyan de clase baja que ha vencido a Nappa.'], ['goku', 'Vámonos a otro sitio. No quiero que mis amigos salgan heridos.'], ['vegeta', 'Como quieras: el lugar de tu tumba lo eliges tú.'], ['vegeta', '¡Te enseñaré la diferencia entre un guerrero de élite y un payaso!']],
       post: [['vegeta', 'Kakarotto... ¡esto no ha terminado! ¡Volveré y os destruiré a todos!'], ['goku', 'Krillin, déjale marchar. Algún día volveremos a pelear.']] } ] },
   { id: 'freezer', name: 'SAGA DE FREEZER', color: '#c56bff', chapters: [
-    { id: 'f1', pForms: ['base', 'kaioken'], oHp: 0.93, oDmg: 0.93, title: 'LAS FUERZAS ESPECIALES', p: 'goku', o: 'ginyu', stage: 'namek',
+    { id: 'f1', pForms: ['base', 'kaioken'], events: [{ when: { oHp: 0.45 }, lines: [['ginyu', '¡Ja! ¡Tu cuerpo es perfecto! ¡Prepárate para el CAMBIO DE CUERPO!', 'charge'], ['goku', '¿Cambio de qué? Mejor no lo averiguo...'], ['goku', '¡Kaioken!', 'shout']], pForm: 'kaioken', pKi: 1, oKi: 1 }], oHp: 0.93, oDmg: 0.93, title: 'LAS FUERZAS ESPECIALES', p: 'goku', o: 'ginyu', stage: 'namek',
       pre: [['n', 'En Namek, Goku llega por fin para ayudar a Gohan, Krillin y Vegeta.'], ['ginyu', '¡Capitán Ginyu, de las Fuerzas Especiales! ¡Pose!'], ['goku', 'Eh... ¿vamos a pelear o a bailar?'], ['ginyu', 'Ríete. Cuando acabe, tu cuerpo será mío.']],
       post: [['goku', 'Menos poses y más entrenar, capitán.'], ['vegeta', 'Hmph. Kakarotto se ha vuelto fuerte...']] },
-    { id: 'f2', pForms: ['base'], oForms: ['base'], title: 'EL ORGULLO DEL PRÍNCIPE', p: 'vegeta', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 0.8, goal: 'AGUANTA 35 s',
+    { id: 'f2', pForms: ['base'], oForms: ['base'], events: [{ when: { t: 15 }, lines: [['freezer', 'Qué pena me das, Vegeta. Te dejaré ver una pequeña parte de mi verdadero poder.', 'charge'], ['vegeta', '¡¿Qué...?! ¡Su energía... no deja de subir!'], ['vegeta', '¡No me importa! ¡Soy el príncipe de los Saiyans!', 'shout']], oKi: 1, oSpark: true, pKi: 1 }], title: 'EL ORGULLO DEL PRÍNCIPE', p: 'vegeta', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 0.8, goal: 'AGUANTA 35 s',
       pre: [['n', 'Tras recuperarse de sus heridas, Vegeta cree haber alcanzado el poder del Super Saiyan legendario...'], ['vegeta', '¡Ha llegado tu hora, Freezer! ¡Ahora soy más fuerte que tú!'], ['freezer', 'Mi pobre Vegeta... sigues sin entender la diferencia que hay entre nosotros.'], ['vegeta', '¡Cállate!']],
       post: [['vegeta', 'Kakarotto... Freezer destruyó nuestro planeta. Véngalo. Véngalos a todos...'], ['goku', 'Lo haré, Vegeta. Te lo prometo.']] },
-    { id: 'f3', pForms: ['base'], oForms: ['base'], title: 'GANAR TIEMPO', p: 'krillin', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 0.58, goal: 'AGUANTA 35 s',
+    { id: 'f3', pForms: ['base'], oForms: ['base'], events: [{ when: { t: 14 }, lines: [['krillin', 'Si no puedo vencerle, al menos le cortaré... ¡KIENZAN!', 'charge'], ['freezer', '¡¿Un disco de energía?! Tú no eres tan inofensivo como pareces...']], pKi: 1, pCast: 'special' }], title: 'GANAR TIEMPO', p: 'krillin', o: 'freezer', stage: 'namek', survive: 35, oHp: 1.4, oDmg: 0.58, goal: 'AGUANTA 35 s',
       pre: [['freezer', 'El amiguito calvo de Son Goku... qué tierno.'], ['krillin', 'Tengo que ganar tiempo hasta que Goku salga de la cápsula de recuperación...'], ['freezer', 'Corre todo lo que quieras. El final será el mismo.']],
       post: [['krillin', '¡Goku! ¡Por fin!']] },
     { id: 'f4', pForms: ['base', 'kaioken'], oForms: ['base'], events: [{ when: { pHp: 0.5, oHp: 0.5, t: 45 }, lines: [['n', 'Harto de la pelea, Freezer se fija en Krillin...'], ['freezer', 'Mírame bien, Son Goku. Despídete de tu amiguito.']], vid: 'f4_ssj', pUnlock: ['base', 'kaioken', 'ssj1'], pForm: 'ssj1', pHeal: 0.7 }], oDmg: 0.87, title: 'EL DESPERTAR DEL SUPER SAIYAN', p: 'goku', o: 'freezer', stage: 'namek', oHp: 1.3, vidPost: 'f4_fin',
       pre: [['n', 'Namek. Goku ha salido de la cápsula de recuperación y Freezer ya ha mostrado su forma final.'], ['freezer', 'Así que tú eres Son Goku. Te advierto que ni todo tu poder será suficiente.'], ['goku', 'Has hecho daño a demasiada gente, Freezer. Esto se acaba aquí.'], ['freezer', 'Ho, ho, ho... Me encantan los monos con sentido del humor.']],
       post: [['goku', 'Te lo advertí, Freezer...'], ['n', 'Namek se desintegra. Goku escapa en el último segundo en una nave de las Fuerzas Especiales.']] } ] },
   { id: 'cell', name: 'SAGA DE CELL', color: '#4fd36b', chapters: [
-    { id: 'c1', pForms: ['base'], oDmg: 0.93, title: 'EL NAMEKIANO DEFINITIVO', p: 'piccolo', o: 'a17', stage: 'desert', oHp: 1.12,
+    { id: 'c1', pForms: ['base'], events: [{ when: { oHp: 0.45 }, lines: [['a17', 'No está mal para un namekiano. ¿Eso es todo?'], ['piccolo', 'Me estaba conteniendo. Ahora que he unido mi poder al de Kamisama... ¡ya no!', 'charge'], ['a17', 'Ja. Por fin algo interesante.']], pKi: 1, pSpark: true }], oDmg: 0.93, title: 'EL NAMEKIANO DEFINITIVO', p: 'piccolo', o: 'a17', stage: 'desert', oHp: 1.12,
       pre: [['n', 'Piccolo se ha fusionado con Kamisama para detener a los androides.'], ['a17', 'Por fin alguien que vale la pena. Esto será divertido.'], ['piccolo', 'Te equivocas. Esto no es un juego.']],
       post: [['piccolo', 'Sois fuertes... pero lo que viene es peor. Cell.']] },
     { id: 'c2', pForms: ['ssj'], oForms: ['semi'], events: [{ when: { oHp: 0.4 }, lines: [['cell', 'Espera, Vegeta... Si me dejas absorber a la número 18, seré perfecto. ¿No quieres un rival digno de ti?'], ['vegeta', '...Hazlo. Quiero ver ese poder perfecto. Y después lo aplastaré.'], ['n', 'Cell absorbe a la Androide 18 y alcanza su forma perfecta.'], ['cell', 'Ah... Esto es la perfección. Veamos cuánto aguantas, príncipe.']], oUnlock: ['semi', 'perfect'], oForm: 'perfect', oHeal: 1, survive: 30, goal: 'AGUANTA A CELL PERFECTO 30 s' }], title: 'EL ORGULLO DE VEGETA', p: 'vegeta', pForm: 'ssj', o: 'cell', oForm: 'semi', stage: 'desert', oHp: 1.2, oDmg: 0.75,
       pre: [['n', 'Recién salido de la Habitación del Tiempo, Vegeta es más fuerte que nunca.'], ['cell', '¿Vegeta? Vaya... tu poder ha crecido muchísimo.'], ['vegeta', 'Llámame Super Vegeta. Y prepárate para morir.']],
       post: [['vegeta', 'Maldición... de verdad es perfecto.'], ['n', 'El orgullo de Vegeta le ha dado a Cell justo lo que quería.']] },
-    { id: 'c3', pForms: ['ssj1'], oForms: ['perfect'], title: 'LOS JUEGOS DE CELL', p: 'goku', pForm: 'ssj1', o: 'cell', oForm: 'perfect', stage: 'cell', survive: 45, oHp: 1.5, oDmg: 0.27, goal: 'DEMUESTRA TU PODER 45 s',
+    { id: 'c3', pForms: ['ssj1'], oForms: ['perfect'], events: [{ when: { t: 22 }, lines: [['cell', 'Conozco todas tus técnicas, Goku. ¡KAME... HAME...!', 'charge'], ['goku', 'Yo también tengo un truco. ¡Teletransportación... KAMEHAMEHA!', 'shout']], pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam' }], title: 'LOS JUEGOS DE CELL', p: 'goku', pForm: 'ssj1', o: 'cell', oForm: 'perfect', stage: 'cell', survive: 45, oHp: 1.5, oDmg: 0.27, goal: 'DEMUESTRA TU PODER 45 s',
       pre: [['cell', 'Bienvenido a los Juegos de Cell, Goku. Ya ves que el ring es cosa mía.'], ['goku', 'Pelearé con todo lo que tengo... pero quien te vencerá no seré yo.'], ['cell', '¿Ah, no? Me intriga.']],
       post: [['goku', 'Me rindo. Gohan, te toca. Confío en ti.'], ['gohan2', '¿Yo, papá...?']] },
     { id: 'c4', oForms: ['perfect'], events: [{ when: { oHp: 0.35 }, lines: [['cell', '¡No! ¡No puede ser! ¡Si yo caigo, la Tierra cae conmigo!'], ['n', 'Cell vuelve tras su autodestrucción, más fuerte que nunca, y apunta con toda su energía.'], ['goku', 'Gohan... estoy contigo. ¡Hazlo, con todo!'], ['gohan2', '¡KAMEHAMEHAAA!']], oHeal: 0.5, pKi: 1, oKi: 1, pCast: 'beam', oCast: 'beam', finish: true }], oDmg: 0.52, title: 'LA IRA DE GOHAN', p: 'gohan2', o: 'cell', oForm: 'perfect', stage: 'cell', oHp: 0.83, vidPre: 'c4_ssj2', panel: 'gohan_ssj2',
       pre: [['n', 'Cell ha destruido a Número 16. Su última petición ha despertado la furia que Gohan llevaba dentro.'], ['n', 'Por primera vez, un guerrero alcanza el Super Saiyan 2.'], ['gohan2', 'Ya basta... Vas a pagar por todo lo que has hecho.'], ['cell', '¡Eso es! ¡Ese es el poder que quería ver!']],
       post: [['gohan2', 'Se acabó, Cell.'], ['n', 'La Tierra está a salvo. El niño que nunca quiso pelear la ha salvado.']] } ] },
   { id: 'buu', name: 'SAGA DE BUU', color: '#ff7ac8', chapters: [
-    { id: 'b1', pForms: ['ssj1'], oForms: ['ssj'], title: 'MAJIN VEGETA', p: 'goku', pForm: 'ssj1', o: 'vegeta', oForm: 'ssj', stage: 'budokai', oHp: 1.3, oDmg: 1.0, vidPre: 'b1_majin',
+    { id: 'b1', pForms: ['ssj1'], oForms: ['ssj'], events: [{ when: { oHp: 0.45 }, lines: [['vegeta', '¡Esto es lo que quería, Kakarotto! ¡Sin hijos, sin amigos, sin torneos! ¡Solo tú y yo!', 'charge'], ['goku', 'Si es lo que quieres... iré con todo.'], ['vegeta', '¡¡FINAL... IMPACT!!', 'shout']], pKi: 1, oKi: 1, oSpark: true, oCast: 'beam', pCast: 'beam' }], title: 'MAJIN VEGETA', p: 'goku', pForm: 'ssj1', o: 'vegeta', oForm: 'ssj', stage: 'budokai', oHp: 1.3, oDmg: 1.0, vidPre: 'b1_majin',
       pre: [['n', 'En pleno Torneo de Artes Marciales, Vegeta se deja controlar por el mago Babidi y se lleva a Goku a un páramo.'], ['vegeta', 'Lo he hecho para recuperar lo único que me importa: ¡mi orgullo de Saiyan!'], ['goku', 'Mientras peleamos, Buu está despertando. ¿De verdad te da igual?'], ['vegeta', '¡Solo me importa vencerte, Kakarotto!']],
       post: [['vegeta', '...Kakarotto. Esta vez ha sido una buena pelea.'], ['n', 'Vegeta se sacrificará después para intentar detener a Majin Buu.']] },
-    { id: 'b2', pForms: ['ssj'], title: 'GANA TIEMPO, VEGETA', p: 'vegeta', o: 'kidbuu', stage: 'space', survive: 40, oHp: 1.4, oDmg: 0.83, goal: 'AGUANTA 40 s',
+    { id: 'b2', pForms: ['ssj'], events: [{ when: { t: 20 }, lines: [['kidbuu', '¡Jijijiji! ¡Buu juega! ¡Buu rompe!'], ['vegeta', 'Kakarotto necesita tiempo... ¡y yo te lo voy a dar! ¡FINAL FLASH!', 'charge']], pKi: 1, pCast: 'beam' }], title: 'GANA TIEMPO, VEGETA', p: 'vegeta', o: 'kidbuu', stage: 'space', survive: 40, oHp: 1.4, oDmg: 0.83, goal: 'AGUANTA 40 s',
       pre: [['n', 'En el Planeta Sagrado, Goku necesita tiempo para reunir la energía de una Genkidama.'], ['vegeta', 'Kakarotto, prepara esa bola. Yo me encargo de este monstruo.'], ['kidbuu', '¡Jijiji! ¡Buuuu!'], ['vegeta', 'Eres el número uno, Kakarotto... pero hoy aguanto yo.']],
       post: [['vegeta', '¡Ahora, Kakarotto! ¡Lánzala!']] },
     { id: 'b3', pForms: ['ssj3'], events: [{ when: { oHp: 0.35, t: 50 }, lines: [['vegeta', '¡Gente de la Tierra! ¡Levantad las manos y dad vuestra energía a Goku!'], ['n', 'El Super Saiyan 3 ha agotado a Goku: vuelve a su estado normal y reúne la energía de todo el planeta.'], ['goku', 'Lo siento, Buu... ¡pero esto se acaba aquí! ¡GENKIDAMA!']], pUnlock: ['base'], pForm: 'base', instant: true, pKi: 1, pCast: 'ultimate', finish: true }], oDmg: 1.36, title: 'LA GENKIDAMA FINAL', p: 'goku', pForm: 'ssj3', o: 'kidbuu', stage: 'space', oHp: 2.17, panelPost: 'genkidama',
       pre: [['kidbuu', '¡Jijiji! ¡Buuuu!'], ['goku', 'Hay que acabar con él de una vez. ¡Gente de la Tierra, prestadme vuestra energía!']],
       post: [['goku', 'Ojalá vuelvas como un buen chico... y pelearemos otra vez, uno contra uno.'], ['n', 'Diez años después, Buu renacería como Uub.']] } ] },
   { id: 'super', name: 'SAGA DE SUPER', color: '#4fc6ff', chapters: [
-    { id: 'u1', pForms: ['god'], title: 'EL DIOS DE LA DESTRUCCIÓN', p: 'goku', pForm: 'god', o: 'bills', stage: 'space', survive: 50, oHp: 1.6, oDmg: 0.65, goal: 'RESISTE 50 s',
+    { id: 'u1', pForms: ['god'], events: [{ when: { t: 25 }, lines: [['bills', 'Hmm. No está mal. Probemos al setenta por ciento.', 'charge'], ['goku', '¡¿Setenta?! ¡Esto es increíble! ¡Me tiembla todo el cuerpo!'], ['n', 'Cada choque de puños entre el dios y el Saiyan sacude el universo.']], oKi: 1, oSpark: true, pKi: 1 }], title: 'EL DIOS DE LA DESTRUCCIÓN', p: 'goku', pForm: 'god', o: 'bills', stage: 'space', survive: 50, oHp: 1.6, oDmg: 0.65, goal: 'RESISTE 50 s',
       pre: [['bills', 'Así que este es el Dios Super Saiyan del que soñé. Veamos si me diviertes.'], ['goku', '¡Es increíble! ¡Nunca había sentido un poder así!'], ['bills', 'Si me decepcionas, destruiré la Tierra.']],
       post: [['bills', 'Hmm. Has aguantado. No destruiré la Tierra... de momento.'], ['goku', 'Señor Bills, ¡volvamos a pelear algún día!']] },
     { id: 'u2', pForms: ['blue'], events: [{ when: { oHp: 0.5 }, lines: [['hit', 'Tu técnica no está mal. Pero mi salto en el tiempo ya dura medio segundo.'], ['goku', '¡Entonces iré aún más rápido! ¡Al límite!']], pKi: 1, pSpark: true }], oDmg: 1.53, title: 'EL ASESINO DEL UNIVERSO 6', p: 'goku', pForm: 'blue', o: 'hit', stage: 'tp', oHp: 2.14,
       pre: [['n', 'Torneo entre los Universos 6 y 7.'], ['hit', 'Mi técnica es el salto en el tiempo. No podrás seguirme.'], ['goku', '¿Saltos en el tiempo? ¡Pues iré más rápido que tú!']],
       post: [['hit', 'Volveremos a vernos, Son Goku.']] },
-    { id: 'u3', pForms: ['blue'], oForms: ['rose'], oDmg: 0.83, title: 'EL PRÍNCIPE CONTRA BLACK', p: 'vegeta', pForm: 'blue', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 1.16,
+    { id: 'u3', pForms: ['blue'], oForms: ['rose'], events: [{ when: { oHp: 0.45 }, lines: [['gokublack', 'Tu ira es inútil, príncipe. La belleza de este cuerpo... es divina.'], ['vegeta', '¡Ese cuerpo no es tuyo! ¡Y vas a pagar por cada segundo que lo has usado!', 'charge']], pKi: 1, pSpark: true }], oDmg: 0.83, title: 'EL PRÍNCIPE CONTRA BLACK', p: 'vegeta', pForm: 'blue', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 1.16,
       pre: [['gokublack', 'Vegeta, el príncipe de una raza extinguida. Qué espectáculo tan triste.'], ['vegeta', 'Te has atrevido a robar el cuerpo de mi rival.'], ['vegeta', 'Solo hay un Goku al que tengo derecho a vencer: ¡y no eres tú!']],
       post: [['gokublack', 'Esa ira... los mortales nunca dejáis de sorprenderme.']] },
     { id: 'u4', oForms: ['rose'], events: [{ when: { pHp: 0.35 }, lines: [['trunks', 'No puedo perder... ¡no puedo perder!'], ['n', 'La energía de todos los que aún confían en él se reúne en la espada de Trunks.'], ['trunks', 'Todos me habéis dado vuestra fuerza...']], pHeal: 0.6, pKi: 1, pSpark: true }, { when: { oHp: 0.2 }, lines: [['gokublack', '¡Imposible! ¡Un simple mortal no puede...!'], ['trunks', '¡Esta es la espada de la esperanza! ¡¡HAAAAA!!']], pKi: 1, pCast: 'ultimate', finish: true }], oDmg: 0.58, title: 'UN FUTURO SIN ESPERANZA', p: 'trunks', o: 'gokublack', oForm: 'rose', stage: 'desert', oHp: 0.87,
       pre: [['gokublack', 'Mortal. Tu futuro ya no existe: lo he limpiado yo.'], ['trunks', '¡Mientras yo viva, existirá!'], ['n', 'La energía de todos los que confían en él se reúne en su espada.']],
       post: [['trunks', 'Por todos los que perdí...']] },
-    { id: 'u5', pForms: ['ui'], oDmg: 1.3, title: 'LA FUSIÓN DEL UNIVERSO 6', p: 'goku', pForm: 'ui', o: 'kefla', stage: 'tp', oHp: 1.69, vidPost: 'u5_fin',
+    { id: 'u5', pForms: ['ui'], events: [{ when: { oHp: 0.5 }, lines: [['kefla', '¡Ya está bien de esquivar! ¡Te voy a dar con todo lo que tenemos!', 'charge'], ['n', 'La energía de Kefla se dispara: ya no se guarda nada.'], ['goku', 'Mi cuerpo... se mueve solo.']], oKi: 1, oSpark: true, oHeal: 0.6, pKi: 1 }], oDmg: 1.3, title: 'LA FUSIÓN DEL UNIVERSO 6', p: 'goku', pForm: 'ui', o: 'kefla', stage: 'tp', oHp: 1.69, vidPost: 'u5_fin',
       pre: [['n', 'Torneo del Poder. Caulifla y Kale se han fusionado con los pendientes Potara.'], ['kefla', '¡Ja! ¿Me vas a durar algo, Goku?'], ['goku', 'Sois dos veces más fuertes... ¡qué emoción!']],
       post: [['kefla', '¡Imposible! ¡Nuestro poder era el doble!'], ['goku', 'Sois increíbles. Pero mi cuerpo se movía solo.'], ['n', 'Kefla cae del ring. El Universo 6 pierde a sus Saiyans.']] },
     { id: 'u6', pForms: ['ui'], events: [{ when: { pHp: 0.4 }, lines: [['jiren', 'Tu voluntad no basta. Ríndete.'], ['goku', 'Todavía... no he terminado...']], vid: 'u6_ui', pHeal: 0.7, pKi: 1, pSpark: true }], title: 'ULTRA INSTINTO', p: 'goku', pForm: 'ui', o: 'jiren', stage: 'tp', oHp: 2.02, oDmg: 1.37,
@@ -7629,7 +7649,7 @@ DB.VS_STORY = [
       events: [{ when: { oHp: 0.5 }, lines: [['freezer', '¡Basta! ¡Te enseñaré lo que es el poder al cien por cien!'], ['broly', '...Más fuerte. ¡¡MÁS!!']], oHeal: 0.75, oKi: 1, oSpark: true }],
       pre: [['n', 'La nave de Paragus se estrella en Namek en plena batalla. De ella sale un Saiyan fuera de control.'], ['freezer', '¿Otro mono? Este planeta está plagado.'], ['broly', '¡¡Kakarottooo!! ...No. Tú. Tú servirás.']],
       post: [['n', 'Namek tiembla. Freezer, por primera vez, siente miedo.'], ['freezer', '¡¿Q-qué clase de monstruo eres?!']] },
-    { id: 'w5', title: '¿Y SI TIEN HUBIERA PARADO A CELL?', p: 'tien', o: 'cell', stage: 'desert', oForms: ['semi'], oHp: 1.3, oDmg: 0.45, survive: 35, goal: 'AGUANTA A CELL 35 s',
+    { id: 'w5', title: '¿Y SI TIEN HUBIERA PARADO A CELL?', events: [{ when: { t: 15 }, lines: [['cell', 'Apártate. No eres más que un estorbo.'], ['tien', 'Aunque se me rompan los brazos... ¡SHIN KIKOHO!', 'charge'], ['n', 'Tenshinhan lanza un Kikoho tras otro sin descanso.']], pKi: 1, pCast: 'ultimate' }], p: 'tien', o: 'cell', stage: 'desert', oForms: ['semi'], oHp: 1.3, oDmg: 0.45, survive: 35, goal: 'AGUANTA A CELL 35 s',
       pre: [['n', 'Cell semiperfecto busca a la Androide 18. Solo Tenshinhan se interpone en su camino.'], ['tien', 'No tengo tu poder. Pero no pasarás de aquí.'], ['cell', 'Admirable. Y completamente inútil.']],
       post: [['n', 'Tenshinhan aguanta hasta el final. Para cuando Cell se recupera, la 18 ya está a salvo.'], ['tien', 'Chaozu... lo he conseguido.']] },
     { id: 'w6', title: '¿Y SI VEGITO NO SE HUBIERA SEPARADO?', p: 'vegito', o: 'kidbuu', stage: 'space', pForms: ['ssj', 'ssj2'], oHp: 2.34, oDmg: 1.51,
@@ -7696,6 +7716,7 @@ DB.Scenes = DB.Scenes || {};
       const forms = { [ch.p]: ch.pForm || (ch.pForms && ch.pForms[0]), [ch.o]: ch.oForm || (ch.oForms && ch.oForms[0]) }, sg = ch.saga || DB.VS_STORY.find(s => s.chapters.some(c => c.id === ch.id));
       const card = { saga: sg ? sg.name : '', color: sg ? sg.color : '#ffd23c', title: ch.title, n: sg ? sg.chapters.findIndex(c => c.id === ch.id) + 1 : 0 };
       const talk = () => { if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go, hero: ch.p, other: ch.o, forms, card }); else go(); };
+      DB.Cinema.preload([ch.vidPre, ch.vidPost, ...(ch.events || []).map(e => e.vid)]);   // se descargan ya: saldrán al instante
       DB.Cinema.seq([['vid', ch.vidPre], ['panel', ch.panel]], talk);   // escena del anime y viñeta del manga antes del capítulo
     },
     // ---------------- TORNEO
@@ -7897,23 +7918,38 @@ DB.MANGA_PANELS = {
 };
 </script><script>/* CINEMÁTICAS DEL ANIME (Historia Z): escenas reales del anime y las películas (assets/video/*.mp4) que se ven antes, durante o
    después de ciertos capítulos. Se ponen encima del canvas con un <video>; mientras suenan el juego se queda quieto.
-   Se saltan con Enter, Esc, Espacio, clic o toque. Si el vídeo no carga (sin archivo, sin red), se salta solo. */
+   Se saltan manteniendo Enter / Esc (1 s) o con el botón SALTAR. Si el vídeo no carga, se avisa y se sigue. */
 DB.Cinema = {
   active: false,
+  pre: {},   // vídeos ya pedidos (precarga al empezar un capítulo, para que la escena salga al instante)
+  src(name) { return 'assets/video/' + name + '.mp4'; },
+  /** Precarga: crea el <video> oculto y empieza a descargarlo; play() reutiliza ese mismo elemento. */
+  preload(names) { if (typeof document === 'undefined' || !document.createElement || DB.Settings.anime === false) return;
+    for (const n of names) { if (!n || this.pre[n]) continue; const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = this.src(n); try { v.load(); } catch (e) { /* sin red */ } this.pre[n] = v; } },
   play(name, next) {
-    const done = () => { if (!this.active) return; this.active = false; try { this.el.pause(); } catch (e) { /* ignorado */ } this.box.remove(); this.box = this.el = null; DB.Input.endFrame && DB.Input.endFrame(); if (next) next(); };
     if (typeof document === 'undefined' || !document.createElement || DB.Settings.anime === false || (typeof navigator !== 'undefined' && navigator.webdriver && !window.__cineTest)) { if (next) next(); return; }
-    this.active = true; this.done = done; try { DB.Progress.P.seen['v_' + name] = 1; DB.Settings.save(); } catch (e) { /* sin progreso */ }
-    const box = this.box = document.createElement('div'), v = this.el = document.createElement('video'), tip = document.createElement('div');
-    box.style.cssText = 'position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;cursor:pointer';
+    let ended = false, timer = null;
+    const done = () => { if (ended) return; ended = true; clearInterval(timer); try { v.pause(); } catch (e) { /* ignorado */ } box.style.opacity = '0';
+      setTimeout(() => { box.remove(); this.active = false; this.box = this.el = null; DB.Input.endFrame && DB.Input.endFrame(); if (next) next(); }, 280); };
+    this.active = true; this.done = done; this.hold = 0; this.t0 = 0; try { DB.Progress.P.seen['v_' + name] = 1; DB.Settings.save(); } catch (e) { /* sin progreso */ }
+    const box = this.box = document.createElement('div'), v = this.el = this.pre[name] || document.createElement('video'), tip = document.createElement('div'), load = document.createElement('div'), bar = this.bar = document.createElement('div');
+    delete this.pre[name];
+    box.style.cssText = 'position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .28s';
     v.style.cssText = 'max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000';
-    tip.style.cssText = 'position:absolute;right:18px;bottom:14px;font:bold 15px "Saira Condensed",Impact,sans-serif;color:#ffd23c;letter-spacing:1px;text-shadow:0 0 4px #000,0 0 8px #000;opacity:.85';
-    tip.textContent = 'SALTAR ▶  (ENTER · ESC · CLIC)';
-    v.src = 'assets/video/' + name + '.mp4'; v.playsInline = true; v.preload = 'auto'; v.volume = Math.max(0, Math.min(1, DB.Settings.muted ? 0 : (DB.Settings.volume ?? 0.5) * 1.4));
-    v.addEventListener('ended', done); v.addEventListener('error', done); box.addEventListener('click', done); box.addEventListener('touchend', e => { e.preventDefault(); done(); });
-    box.appendChild(v); box.appendChild(tip); document.body.appendChild(box);
-    const p = v.play(); if (p && p.catch) p.catch(() => { v.muted = true; v.play().catch(done); });
-    this.t0 = 0;
+    const F = '"Saira Condensed",Impact,sans-serif';
+    tip.style.cssText = `position:absolute;right:18px;bottom:14px;font:bold 15px ${F};color:#ffd23c;letter-spacing:1px;text-shadow:0 0 4px #000,0 0 8px #000;opacity:.85;cursor:pointer;padding:6px 10px;border:2px solid rgba(255,210,60,.6);border-radius:6px;background:rgba(0,0,0,.45);overflow:hidden`;
+    tip.innerHTML = 'MANTÉN ENTER o ESC · CLIC AQUÍ PARA SALTAR'; bar.style.cssText = 'position:absolute;left:0;bottom:0;height:3px;width:0;background:#ffd23c'; tip.appendChild(bar);
+    load.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:bold 22px ${F};color:#fff;letter-spacing:2px;text-shadow:0 0 8px #000`;
+    load.textContent = 'CARGANDO ESCENA…';
+    if (!v.src) v.src = this.src(name); v.playsInline = true; v.preload = 'auto'; v.muted = false; v.volume = Math.max(0, Math.min(1, DB.Settings.muted ? 0 : (DB.Settings.volume ?? 0.5) * 1.4));
+    // si no carga: un aviso breve y se sigue (nunca una pantalla negra que se corta sin decir nada)
+    const fail = () => { if (ended) return; load.textContent = 'NO SE HA PODIDO CARGAR LA ESCENA'; setTimeout(done, 1600); };
+    v.onended = done; v.onerror = fail; v.onplaying = () => { load.style.display = 'none'; }; v.onwaiting = () => { if (v.currentTime > 0.2) { load.textContent = 'CARGANDO…'; load.style.display = ''; } };
+    tip.addEventListener('click', e => { e.stopPropagation(); done(); });
+    box.appendChild(v); box.appendChild(load); box.appendChild(tip); document.body.appendChild(box); requestAnimationFrame(() => { box.style.opacity = '1'; });
+    if (v.error) { fail(); return; }
+    const go = () => { const p = v.play(); if (p && p.catch) p.catch(e => { if (ended) return; if (e && e.name === 'NotAllowedError') { v.muted = true; v.play().catch(fail); } }); };
+    go(); let waited = 0; timer = setInterval(() => { waited += 1; if (ended) return clearInterval(timer); if (v.currentTime > 0) { clearInterval(timer); return; } if (v.paused && v.readyState >= 2) go(); if (waited >= 20) fail(); }, 1000);   // 20 s sin empezar = no hay escena
   },
   /** Viñeta del manga a pantalla completa (unos segundos, con un leve zoom); también se salta. */
   panel(name, next) {
@@ -7931,7 +7967,12 @@ DB.Cinema = {
   /** Varias cosas seguidas: [['vid', nombre], ['panel', nombre]] → next. */
   seq(list, next) { const L = list.filter(x => x && x[1]); const step = i => { if (i >= L.length) { if (next) next(); return; } const [k, n] = L[i]; (k === 'vid' ? this.play : this.panel).call(this, n, () => step(i + 1)); }; step(0); },
   /** Llamado desde el bucle: teclas para saltar (con un pequeño margen para no saltarla con la misma pulsación que la abrió). */
-  update(dt) { this.t0 += dt; const I = DB.Input; if (this.t0 > 0.4 && (I.isKeyPressed('Enter') || I.isKeyPressed('Escape') || I.isKeyPressed('Space') || I.wasPressed('confirm') || I.wasPressed('back') || I.p2.wasPressed('attack'))) this.done(); }
+  /** Llamado desde el bucle. Para saltar hay que MANTENER Enter / Espacio / Esc / el botón A del mando (1 s) o pulsar el botón SALTAR:
+      así no se corta sin querer al seguir machacando el botón de ataque o al pasar los diálogos. Las viñetas sí se pasan con una pulsación. */
+  update(dt) { this.t0 += dt; const I = DB.Input;
+    if (!this.el) { if (this.t0 > 0.6 && (I.wasPressed('confirm') || I.wasPressed('back'))) this.done(); return; }
+    const held = this.t0 > 0.8 && (['Enter', 'Space', 'Escape', 'NumpadEnter'].some(c => I.isKeyDown(c)) || I.padDown('confirm') || I.padDown('back')); this.hold = held ? this.hold + dt : Math.max(0, this.hold - dt * 2);
+    if (this.bar) this.bar.style.width = Math.min(100, this.hold * 100) + '%'; if (this.hold >= 1) this.done(); }
 };
 </script><script>/* CORPORACIÓN CÁPSULA: tienda (títulos y cápsulas), cápsulas equipadas, títulos y perfil, logros, Bolas de Dragón y galería
    (escenas del anime y viñetas del manga ya vistas). Y la escena de SHENRON: invocación con las 7 esferas y un deseo a elegir. */

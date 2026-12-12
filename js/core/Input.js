@@ -41,7 +41,9 @@ DB.Input = (function () {
     isDown: a => keysP1(a).some(c => down.has(c)) || padsOf(1).some(i => pads[i].down.has(a)),
     wasPressed: a => keysP1(a).some(c => pressed.has(c)) || padsOf(1).some(i => pads[i].pressed.has(a)),
     p2: { isDown: a => (C2[a] || []).some(c => down.has(c)) || padsOf(2).some(i => pads[i].down.has(a)), wasPressed: a => (C2[a] || []).some(c => pressed.has(c)) || padsOf(2).some(i => pads[i].pressed.has(a)) },
-    isKeyPressed: code => pressed.has(code),   // tecla concreta (atajos del modo práctica)
+    isKeyPressed: code => pressed.has(code),
+    isKeyDown: code => down.has(code),
+    padDown: a => Object.keys(pads).some(i => pads[i] && pads[i].down && pads[i].down.has(a)),   // tecla concreta (atajos del modo práctica)
     endFrame: () => { pressed.clear(); mouse.moved = false; mouse.clicked = false; mouse.released = false; mouse.wheel = 0; },
     press, release                                   // expuestos para pruebas automáticas
   };

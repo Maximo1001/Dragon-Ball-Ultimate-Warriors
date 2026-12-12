@@ -25,6 +25,7 @@ DB.Scenes = DB.Scenes || {};
       const forms = { [ch.p]: ch.pForm || (ch.pForms && ch.pForms[0]), [ch.o]: ch.oForm || (ch.oForms && ch.oForms[0]) }, sg = ch.saga || DB.VS_STORY.find(s => s.chapters.some(c => c.id === ch.id));
       const card = { saga: sg ? sg.name : '', color: sg ? sg.color : '#ffd23c', title: ch.title, n: sg ? sg.chapters.findIndex(c => c.id === ch.id) + 1 : 0 };
       const talk = () => { if (ch.pre && ch.pre.length) DB.Dialogue.play(g, ch.pre, { mode: 'scene', stage: ch.stage, next: go, hero: ch.p, other: ch.o, forms, card }); else go(); };
+      DB.Cinema.preload([ch.vidPre, ch.vidPost, ...(ch.events || []).map(e => e.vid)]);   // se descargan ya: saldrán al instante
       DB.Cinema.seq([['vid', ch.vidPre], ['panel', ch.panel]], talk);   // escena del anime y viñeta del manga antes del capítulo
     },
     // ---------------- TORNEO

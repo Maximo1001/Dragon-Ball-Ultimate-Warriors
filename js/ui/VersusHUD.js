@@ -179,6 +179,10 @@
   const storyEv = (ctx, world) => {
     const v = world.v, E = v.ev; if (v.phase !== 'event' || !E) return; const L = E.e.lines || [], line = L[E.i]; const H = DB.Config.VIEW_H, k = Math.min(1, (E.i === 0 ? E.t : 1) * 4);
     ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); ctx.fillStyle = INK; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, 56 * k); ctx.fillRect(-DB.Config.OX, H - 56 * k, DB.Config.VIEW_W, 56 * k); ctx.restore();   // franjas de cine
+    if (line) { const sp = world.fighters.find(f => f.alive && f.character.id === line[0]), act = sp && sp.storyAct;   // líneas de velocidad de manga cuando alguien grita o eleva su poder
+      if (act === 'shout' || act === 'charge') { const a = Math.max(0, 1 - E.t * (act === 'shout' ? 0.9 : 0.4)) * 0.55, cx = W / 2, cy = H / 2, R = 900, t0 = Math.floor(performance.now() / 70);
+        if (a > 0.02) { ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = act === 'charge' ? `rgba(${sp.auraColor || '255,230,140'},0.9)` : '#ffffff'; for (let i = 0; i < 64; i++) { const r = ((i * 7919 + t0 * 13) % 97) / 97, ang = i / 64 * 6.283 + r * 0.05, r0 = 230 + r * 120, wd = 0.006 + r * 0.01;
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang - wd) * R, cy + Math.sin(ang - wd) * R); ctx.lineTo(cx + Math.cos(ang) * r0, cy + Math.sin(ang) * r0 * 0.6); ctx.lineTo(cx + Math.cos(ang + wd) * R, cy + Math.sin(ang + wd) * R); ctx.fill(); } ctx.restore(); } } }
     if (!line) return; const who = line[0], txt = line[1], n = Math.min(txt.length, Math.floor(E.t * 34)), isP = who === world.player.character.id, isO = !isP && who === world.opp.character.id;
     font(ctx, 18, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 520 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
     const bw = Math.max(260, Math.max(...lines.map(l => ctx.measureText(l).width)) + 48), bh = lines.length * 24 + 30, x0 = who === 'n' ? (W - bw) / 2 : isO ? W - 150 - bw : 150, y0 = 106;
