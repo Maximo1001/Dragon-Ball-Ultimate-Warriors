@@ -2,6 +2,10 @@
    loading -> title -> menu -> charselect -> playing <-> paused -> results · menu -> settings / controls / viewer */
 DB.Game = {
   state: 'loading', world: null, progress: 0, fps: 0, t: 0, fade: 0, mode: 'arcade', charId: 'goku', result: null, fatal: null, _acc: 0, _last: 0, _fpsN: 0, _fpsT: 0,
+  TIPS: ['En el 1 VS 1, pulsa K dos veces para volar.', 'SHIFT en mitad de un combo enemigo (con 30 de Ki) te saca de él.', 'Lanza tu rayo cuando el rival lance el suyo y machaca J: ¡choque de rayos!',
+    'Los definitivos se pueden cortar mientras cargan: ¡ataca al que está cargando!', 'Las esferas gigantes se esquivan moviéndote en profundidad (W / S).', 'Gana con rango S o A y puede que encuentres una Bola de Dragón.',
+    'En la Corporación Cápsula compras cápsulas que te dan pequeñas ventajas contra la CPU.', 'Con las 7 Bolas de Dragón, Shenron te concede un deseo.', 'Goku y Vegeta en el mismo equipo pueden fusionarse con la tecla F.',
+    'En el Torneo del Poder, un golpe fuerte contra el borde echa al rival de la plataforma.', 'L + J rompe la guardia del rival.', 'Con la cápsula SEMILLA SENZU te recuperas una vez al quedarte casi sin vida.'],
   /** Prepara el canvas (separado de init para poder probar sin bucle de animación). */
   setup(canvas) { this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.resize(); canvas.width = DB.Config.VIEW_W; canvas.height = DB.Config.VIEW_H; this.ctx.imageSmoothingEnabled = false; if (window.addEventListener) window.addEventListener('resize', () => this.resize()); },
   /** Vista adaptable: la altura lógica es fija (540) y el ANCHO crece con la pantalla (16:9 → 960, 19.5:9 → 1170, ultrapanorámica → 1280).
@@ -24,8 +28,8 @@ DB.Game = {
   /** Empieza una partida. En Arcade empieza por la etapa 1 (con su cartel); en los demás modos va directo al combate. */
   startGame(charId, loadout) {
     this.charId = charId; this.loadout = loadout || DB.Settings.loadouts[charId] || {}; this.stageIndex = 0;
-    this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' || this.mode === 'vstory' || this.mode === 'tour' ? 'versus' : this.mode === 'tdp' ? 'survival' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
-    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.mode === 'tdp' ? 'poder' : this.stageId, tdp: this.mode === 'tdp', oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' && !this.p2 ? this.teams : null, p2: this.mode === 'versus' && !!this.p2, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
+    this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' || this.mode === 'vstory' || this.mode === 'tour' || this.mode === 'royale' || this.mode === 'boss' ? 'versus' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
+    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, royale: this.mode === 'royale', boss: this.mode === 'boss' ? this.bossId : null, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' && !this.p2 ? this.teams : null, p2: this.mode === 'versus' && !!this.p2, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
     const begin = () => { if (this.story && this.story.intro) DB.Dialogue.play(this, this.story.intro, { mode: 'scene', stage: this.list[0].stage, next: () => this.go('stagecard') }); else this.go(wm === 'arcade' ? 'stagecard' : 'playing', wm !== 'arcade'); };
     if (chIntro && DB.Intro.has(charId)) DB.Intro.play(this, charId, begin); else begin();
   },
@@ -75,7 +79,10 @@ DB.Game = {
     if (this.state === 'loading') {
       ctx.fillStyle = '#0b0618'; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); DB.UI.text(ctx, 'CARGANDO...', 480, 270, 34, '#ffd23c', 'center');
       ctx.fillStyle = '#ffd23c'; ctx.fillRect(280, 300, 400 * this.progress, 10); ctx.strokeStyle = '#fff'; ctx.strokeRect(280, 300, 400, 10);
+      { const T = this.TIPS, tip = T[Math.floor(this.t / 4) % T.length]; DB.UI.plain(ctx, 'CONSEJO', 480, 350, 13, '#ffd27a', 'center', true); DB.UI.plain(ctx, tip, 480, 374, 15, '#ffffff', 'center', true);
+        try { const P = DB.Progress && DB.Progress.P; if (P) DB.UI.plain(ctx, `${P.zeni} ZENI  ·  ${P.balls.filter(Boolean).length} / 7 BOLAS DE DRAGÓN  ·  ${Object.keys(P.ach).length} LOGROS`, 480, 430, 12, '#9fd8ff', 'center', true); } catch (e) { /* sin progreso */ } }
     } else { const s = DB.Scenes[this.state]; if (s) s.draw(this, ctx); const m = ctx.getTransform(); if (Math.abs(m.e - C.OX * Q) > 0.5 || Math.abs(m.a - Q) > 0.01) { if (!this._tw) { this._tw = 1; console.error('[render] save/restore desequilibrado en la escena ' + this.state); } ctx.setTransform(Q, 0, 0, Q, C.OX * Q, 0); } DB.Touch.draw(ctx, this.world); }   // vigilancia: un restore() de más desplazaba todo el dibujo
+    if (DB.Replay) DB.Replay.capture(this, 1 / 60);   // repetición del K.O.
     if (this.state !== 'loading' && DB.Touch && DB.Touch.drawBack) DB.Touch.drawBack(ctx);   // botón VOLVER en el móvil
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, this.fade / 0.25)})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); }
     // Los errores NO se ocultan: se muestran en pantalla

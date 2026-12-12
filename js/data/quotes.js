@@ -62,3 +62,25 @@ DB.quoteFor = function (a, b) {
   const r = DB.RIVALRY[a + '>' + b]; if (r) return r;
   const L = DB.QUOTES[a]; if (!L || !L.length) return '¡Prepárate!'; return L[Math.floor(Math.random() * L.length)];
 };
+/** Frases de VICTORIA (bocadillo del ganador tras el K.O.). DB.WIN_RIVALRY['a>b'] = lo que dice a al ganar a b (tiene prioridad). */
+DB.WIN_QUOTES = {
+  goku: ['¡Uf, qué buena pelea! ¡Repetimos cuando quieras!', '¡Has mejorado mucho! Pero yo también.'], vegeta: ['Así es como pelea el príncipe de los Saiyans.', 'Patético. Vuelve cuando seas un rival de verdad.'],
+  gokublack: ['La belleza de un dios es inalcanzable.', 'Un mortal más purificado.'], gohan: ['Lo siento... pero no podía perder.', 'Esto es lo que pasa cuando dejo de contenerme.'],
+  gohan2: ['Se acabó. No volverás a hacer daño a nadie.', 'Mi padre confió en mí. No podía fallarle.'], gohanf: ['Por todos los que ya no están.', 'El futuro aún tiene esperanza.'],
+  piccolo: ['Tienes mucho que entrenar.', 'Hmph. Ni me he quitado la capa.'], krillin: ['¡¿He ganado?! ¡He ganado!', '¡Ja! ¡El terrícola más fuerte, señores!'],
+  bardock: ['El destino se cambia a puñetazos.', 'Esto por todos los Saiyans.'], broly: ['¡¡KAKAROTTOOO!!', 'Más... ¡quiero pelear más!'], brolys: ['...¿Ya está? Gracias por pelear.', 'Fuerte... eras fuerte.'],
+  vegito: ['Te dije que no hacía falta que me esforzara.', 'Ni me he despeinado.'], gogeta: ['Diez segundos me sobraban.', 'Ni Goku ni Vegeta: tu final.'], gogeta4: ['Este es el poder de dos Saiyans de leyenda.', 'Ni el dragón de las sombras podría conmigo.'],
+  kefla: ['¡Ja! ¡Te dije que éramos el doble de fuertes!', '¡Somos invencibles!'], hit: ['Encargo cumplido.', 'Tu tiempo se ha detenido.'], moro: ['Tu energía estaba deliciosa.', 'Un aperitivo antes de comerme el planeta.'],
+  superbuu: ['¡Al final no te he convertido en chocolate! Qué generoso.', 'Nadie es más fuerte que Buu.'], kidbuu: ['¡Jijiji! ¡Buuu!', '¡Romper! ¡Otra vez!'], bills: ['Ha estado bien. Ahora, ¿qué hay de comer?', 'No destruiré tu planeta... hoy.'],
+  cell: ['Perfecto. Como era de esperar.', 'Ni todas vuestras técnicas juntas bastan.'], a16: ['Objetivo neutralizado.', 'La naturaleza de este planeta está a salvo.'], a17: ['Me he entretenido. Algo.', 'Vuelvo a mi isla.'], a18: ['Rápido y sin despeinarme.', 'No vuelvas a subestimarme.'],
+  jiren: ['La fuerza lo es todo.', 'Tu voluntad no ha bastado.'], freezer: ['Ho, ho, ho... sabía que acabaría así.', 'Arrodíllate ante el emperador del universo.'], trunks: ['Mi espada no falla.', 'He vuelto del futuro para esto.'],
+  janemba: ['¡Ja-nem-ba! ¡Ja-nem-ba!', '...'], zamasu: ['La justicia divina es absoluta.', 'Un pecado menos en el universo.'], nappa: ['¡Ja! ¡Aplastado como un insecto!', '¿Lo has visto, Vegeta?'],
+  ginyu: ['¡Victoria de las Fuerzas Especiales! ¡Pose!', 'Tu cuerpo me quedaría estupendo, ¿sabes?'], tien: ['La técnica vence a la fuerza bruta.', 'Chaozu, ¿lo has visto?'], baby: ['La venganza de los Tsufur sigue.', 'Tu cuerpo también será mío.']
+};
+DB.WIN_RIVALRY = {
+  'goku>vegeta': '¡Otra vez yo, Vegeta! ¡Pero por poco!', 'vegeta>goku': '¡Por fin, Kakarotto! ¡Soy el número uno!', 'goku>freezer': 'Vete, Freezer. No vuelvas jamás.', 'freezer>goku': 'El mono Saiyan, por fin en su sitio.',
+  'gohan2>cell': 'Se acabó, Cell.', 'cell>gohan2': 'Qué decepción, chico.', 'goku>broly': '¡Menos mal! Qué susto me ha dado...', 'broly>goku': '¡Kakarotto... es mío!', 'vegeta>freezer': 'Esto por nuestro planeta, Freezer.',
+  'trunks>gokublack': 'Por todos los que perdí.', 'gokublack>trunks': 'Tu futuro sigue sin existir, mortal.', 'goku>jiren': '¡Lo siento, Jiren! ¡Eres increíble!', 'jiren>goku': 'Quizá la confianza sirva de algo... pero hoy no.',
+  'krillin>freezer': '¡¿He ganado a Freezer?! ¡Que alguien lo grabe!', 'freezer>krillin': 'Calvito, otra vez por los aires.', 'piccolo>goku': 'Hoy te he ganado, Goku. Recuérdalo.', 'goku>raditz': 'Lo siento, hermano.',
+};
+DB.winQuoteFor = function (a, b) { const r = DB.WIN_RIVALRY[a + '>' + b]; if (r) return r; const L = DB.WIN_QUOTES[a]; return L && L.length ? L[Math.floor(Math.random() * L.length)] : '¡Victoria!'; };

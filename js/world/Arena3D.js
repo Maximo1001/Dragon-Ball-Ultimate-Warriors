@@ -36,7 +36,7 @@ DB.Arena3D = class {
       rebota, pierde un poco de vida (3% + según la velocidad) y la barrera se ilumina en el punto del choque. */
   constrain(f) {
     if (f.ringOut) return; const k = this.edgeK(f.x, f.y); if (k <= 1) return;
-    if (this.G.ro && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && !(this.w.rules && this.w.rules.story) && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
+    if ((this.G.ro || this.w.royale) && !this.w.bossCfg && this.w.v && this.w.v.phase === 'fight' && !this.w.practice && !(this.w.rules && this.w.rules.story) && (f.state === 'hurt' || f.state === 'knockdown') && f.z < 40 && Math.abs(f.kbx || 0) > 380) { this.ringOut(f); return; }   // JUEGOS DE CELL: fuera del ring = RING OUT
     { const [wx, wy] = this.toW(f.x, f.y); [f.x, f.y] = this.toS(this.cx + (wx - this.cx) / k, this.cy + (wy - this.cy) / k); }
     const sp = Math.abs(f.kbx || 0), v = this.w.v;
     if (sp > 260 && (f.state === 'hurt' || f.state === 'knockdown') && !(f.wallCd > 0) && v && v.phase === 'fight') {
@@ -64,6 +64,7 @@ DB.Arena3D = class {
       y compone ese giro en la transformación del mundo, así que respecto al escenario nadie se mueve: lo que gira es la cámara. */
   orbit(dt) {
     const w = this.w, p = w.player, o = w.opp; if (this.th == null) this.resetFrame();
+    if (w.royale || w.bossCfg) return;   // TORNEO DEL PODER y JEFES: la cámara no gira (el escenario y las zonas de ataque quedan fijos)
     if (!p || !o || p.ringOut || o.ringOut || this.clash || w.beams.some(b => b.on) || p.grabbedBy || o.grabbedBy || p.state === 'grab' || o.state === 'grab') return;
     const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy); if (d < 70) return;
     let phi = Math.atan2(dy, dx); if (phi > Math.PI / 2) phi -= Math.PI; else if (phi < -Math.PI / 2) phi += Math.PI;   // alinear con el eje (sin dar la vuelta a nadie)
@@ -90,15 +91,15 @@ DB.Arena3D = class {
     this.roll = (this.roll || 0) * Math.pow(0.0015, dt);   // inclinación de cámara (golpes fuertes): vuelve sola a cero
     this.zoom += (zt - this.zoom) * kz; this.DIST += (Dt - this.DIST) * Math.min(1, dt * 2.5); this.CAMH = this.DIST * 0.34; this.camX += ((kof ? (mx + w.koFocus.x) / 2 : evF ? mx * 0.45 + evF.x * 0.55 : mx + lead) - this.camX) * (ev ? Math.min(1, dt * 1.6) : k); this.camY += (my + ady * 0.3 - this.camY) * k;   // si uno está muy cerca de la cámara, ésta retrocede para que se vean los dos
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
-    for (const f of [p, o]) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
+    for (const f of (w.royale ? w.fighters : [p, o])) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     this.updAmbient(dt);
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
-    for (const f of [p, o]) if (f.wallCd > 0) f.wallCd -= dt;
+    for (const f of (w.royale ? w.fighters : [p, o])) if (f.wallCd > 0) f.wallCd -= dt;
     for (let i = this.scorch.length - 1; i >= 0; i--) if ((this.scorch[i].t += dt) > 14) this.scorch.splice(i, 1);
-    for (const f of [p, o]) if ((f.state === 'charge' || f.state === 'transform' || f.state === 'powerup') && f.z < 10 && this.lifts.length < 40 && Math.random() < dt * 14)   // al cargar Ki se levantan piedrecitas
+    for (const f of (w.royale ? w.fighters : [p, o])) if ((f.state === 'charge' || f.state === 'transform' || f.state === 'powerup') && f.z < 10 && this.lifts.length < 40 && Math.random() < dt * 14)   // al cargar Ki se levantan piedrecitas
       this.lifts.push({ ...(([x, y]) => ({ x, y }))(this.toW(f.x + (Math.random() - 0.5) * 150, f.y + (Math.random() - 0.5) * 60)), z: 0, vz: 40 + Math.random() * 90, s: 3 + Math.random() * 6, r: Math.random() * 6, t: 0, life: 1.2 + Math.random() * 0.8 });
     for (let i = this.lifts.length - 1; i >= 0; i--) { const L = this.lifts[i]; L.t += dt; L.z += L.vz * dt; L.r += dt * 3; if (L.t > L.life) this.lifts.splice(i, 1); }
-    for (const f of [p, o]) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; const G = this.G;
+    for (const f of (w.royale ? w.fighters : [p, o])) if (f.ringOut) { f.rovz -= 1400 * dt; f.rofall -= f.rovz * dt; const G = this.G;
       if (G.below === 'water' && !f.splashed && f.rofall > (G.TH || 0) + 10) { f.splashed = true; const c = G.water[0].match(/\w\w/g).map(h => parseInt(h, 16)).join(','); w.effects.kiBoom(f.x, f.y - 20, 70, c); w.effects.shockwave(f.x, f.y - 10, 160, '255,255,255'); w.effects.ground('landDust', f.x, f.y, 1, 1.4); w.effects.ground('landDust', f.x, f.y, -1, 1.4); DB.Audio.play('bigBoom'); }   // ¡al agua!
       if (G.fall && f.rofall > G.fall) { f.rofall = G.fall; f.rovz = 0; } }   // cae al suelo (o se hunde en el agua)   // en los Juegos de Cell cae al suelo del páramo (el ring está algo elevado)
     if (w.msgRO && (w.msgRO.t -= dt) <= 0) w.msgRO = null;
@@ -148,6 +149,14 @@ DB.Arena3D = class {
   /** Cuánto se aplasta un círculo del suelo en (wx,wy) del mundo visto desde la cámara (altura / distancia). */
   flat(wx, wy) { return Math.min(0.8, this.CAMH / Math.max(160, this.camY - this.toS(wx, wy)[1] + this.DIST)); }
   drawDecals(ctx) {
+    for (const F of (this.w.bossFx || [])) { if (F.t < 0) continue; const q = Math.min(1, F.t / F.dur), hit = F.t >= F.dur, a = hit ? Math.max(0, 1 - (F.t - F.dur) / 0.4) : 1;   // ZONAS DE ATAQUE DEL JEFE (avisos rojos en el suelo)
+      ctx.save(); ctx.globalAlpha = a;
+      if (F.k === 'line') { const dx = Math.cos(F.a), dy = Math.sin(F.a), nx = -dy * F.w / 2, ny = dx * F.w / 2, P = [[F.x + nx, F.y + ny], [F.x + dx * F.len + nx, F.y + dy * F.len + ny], [F.x + dx * F.len - nx, F.y + dy * F.len - ny], [F.x - nx, F.y - ny]].map(([x, y]) => this.proj(x, y, 0));
+        ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = hit ? 'rgba(255,240,200,0.55)' : `rgba(255,40,30,${0.16 + 0.16 * q})`; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,60,40,0.9)'; ctx.stroke(); }
+      else { const [x, y, s] = this.proj(F.x, F.y, 0), rx = F.r * s, ry = rx * this.flat(...this.toW(F.x, F.y));
+        ctx.fillStyle = hit ? 'rgba(255,230,180,0.5)' : 'rgba(255,40,30,0.16)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); if (!hit) { ctx.fillStyle = 'rgba(255,60,40,0.32)'; ctx.beginPath(); ctx.ellipse(x, y, rx * q, ry * q, 0, 0, 6.283); ctx.fill(); }
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,70,50,0.95)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.stroke(); }
+      ctx.restore(); }
     for (const c of this.craters) { const [x, y, s] = this.projW(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = rx * this.flat(c.x, c.y);
       ctx.fillStyle = 'rgba(50,40,30,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(30,24,18,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(255,250,235,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
@@ -270,7 +279,7 @@ DB.Arena3D = class {
     c.bp.len = Math.max(10, Math.abs(c.x - c.bp.x0)); c.bo.len = Math.max(10, Math.abs(c.x - c.bo.x0));
     for (const b of [c.bp, c.bo]) if (b.orb && b.gb) { const bo = (b === c.bp ? c.bo : c.bp).owner; b.gb.x = c.x; b.gb.z += ((bo.z + bo.stats.hurtH * 0.5) - b.gb.z) * Math.min(1, dt * 8); }
     for (const b of [c.bp, c.bo]) if (b.orb && b.spr) { const bo = (b === c.bp ? c.bo : c.bp).owner; b.spr.x = c.x; b.spr.y += ((bo.y - bo.z - bo.stats.hurtH * 0.5) - b.spr.y) * Math.min(1, dt * 8); b.spr.life = Math.max(b.spr.life, b.spr.t + 0.5); }   // la esfera se queda en el punto de choque, a la altura del rayo
-    for (const f of [p, o]) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash > 0) c.flash -= dt;
+    for (const f of (w.royale ? w.fighters : [p, o])) { f.anim.update(dt); f.auraT = Math.max(f.auraT || 0, 0.6); } if (c.flash > 0) c.flash -= dt;
     if (Math.floor(c.t * 8) !== Math.floor((c.t - dt) * 8)) { w.effects.shockwave(c.x, (p.y + o.y) / 2, 36 + Math.random() * 30, '255,255,255'); w.cameraShake(1.2 + Math.abs(c.vel) * 2); }
     if ((Math.abs(c.power) >= 1 && Math.abs(c.shown) > 0.96) || c.t > (SL ? 10 : 9)) this.resolveClash(SL ? 0 : c.shown > 0.08 ? 0 : c.shown < -0.08 ? 1 : -1);
     return true;

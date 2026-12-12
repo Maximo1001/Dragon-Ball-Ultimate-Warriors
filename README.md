@@ -11,11 +11,12 @@ El menú JUGAR separa los dos bloques del juego:
 - **Campaña arcade**: 5 escenarios con oleadas, jefes por fases y una mejora a elegir entre etapas.
 - **Historia de personaje**: capítulos con diálogos y escenas para cada guerrero.
 - **Supervivencia** y **Entrenamiento**.
-- **Torneo del Poder**: ocho guerreros todos contra todos (los rivales también se pegan entre ellos); se cae por K.O. o fuera del ring.
 
 **LUCHA 1 VS 1 · 3D**
 - **Combate**: contra la CPU (cada guerrero con su estilo de lucha), 1 VS 1 o por equipos; con Goku y Vegeta en el mismo equipo, FUSIÓN (Gogeta o Vegito, tecla F).
-- **Historia Z**: 7 sagas y 36 combates, con la saga ¿Y SI...? de historias alternativas, escenas reales del anime y las películas (Goku Super Saiyan, Gohan SSJ2, Majin Vegeta, Broly, Gogeta contra Janemba, Kefla, Ultra Instinto) y viñetas del manga.
+- **Historia Z**: 7 sagas y 36 combates, con la saga ¿Y SI...? de historias alternativas, escenas reales del anime y las películas (Goku Super Saiyan, Gohan SSJ2, Majin Vegeta, Broly, Gogeta contra Janemba, Kefla, Ultra Instinto) que salen en su momento (antes del combate, al ganar o en mitad de un suceso, como el despertar Super Saiyan de Goku contra Freezer) y viñetas del manga.
+- **Torneo del Poder**: ocho guerreros todos contra todos en las arenas 3D (los rivales también se pegan entre ellos); se cae por K.O. o fuera del ring.
+- **Modo Jefe**: 8 jefes gigantes (Broly, Janemba, Kid Buu, Cell, Moro, Jiren, Baby, Black Freezer) con tres fases, resistencia que se puede romper y ataques de área avisados en el suelo.
 - **2 jugadores** en el mismo teclado (el segundo con flechas + teclado numérico) o con mandos.
 - **Torneo de Artes Marciales**, **Supervivencia Z** (rivales sin fin, récord por personaje), **Desafíos** (12 combates con condición) y **Práctica** (con la lista de combos).
 - Escenarios 3D reales en WebGL (three.js): plataforma, mar, gradas, templo, árboles, montañas; sombras, niebla y luz dinámica de rayos y auras.

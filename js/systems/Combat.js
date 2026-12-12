@@ -16,12 +16,12 @@ DB.Combat = class {
     return (att.team === 'enemy' && !att.human ? DB.Settings.enemyDamage() : 1) * (att.dmgMul || 1) * (P.dmgMul || 1) * low * (1 + (att.rageK || 0));
   }
   meleeHit(att, atk, hitSet) {
-    const w = this.world, C = DB.Config, x1 = att.x + att.facing * atk.hitbox.ox, x2 = x1 + att.facing * atk.hitbox.w;
+    const w = this.world, C = DB.Config, G = att.giant || 1, x1 = att.x + att.facing * atk.hitbox.ox * G, x2 = x1 + att.facing * atk.hitbox.w * G;
     const lo = Math.min(x1, x2), hi = Math.max(x1, x2); this.debug.push({ x1: lo, x2: hi, y: att.y, t: 0.12 });
     let hits = 0;
     for (const t of w.fighters) {
       if (t === att || t.team === att.team || !t.alive) continue;
-      if (Math.abs(t.y - att.y) > C.DEPTH_TOLERANCE || Math.abs(t.z - att.z) > 90) continue;   // profundidad y altura
+      if (Math.abs(t.y - att.y) > C.DEPTH_TOLERANCE * Math.max(G, t.giant || 1) || Math.abs(t.z - att.z) > 90 * Math.max(G, t.giant || 1)) continue;   // profundidad y altura
       if (hitSet && hitSet.has(t)) continue;
       const hb = t.hurtBox; if (hb.x2 < lo || hb.x1 > hi) continue;
       const cb = att.ctrBoost > 0 ? 1.5 : 1;   // CONTRAATAQUE tras guardia / esquiva perfecta: pega un 50 % más y aturde más
@@ -68,12 +68,12 @@ DB.Combat = class {
     }
   }
   /** Explosión en área (Genkidama): daña y derriba a todos los enemigos dentro del radio. */
-  aoe(att, cx, sk, small) {   // small: explosión pequeña (sin destello de pantalla)
-    const w = this.world; if (!small) { w.effects.flash(1, '200,230,255'); w.effects.shockwave(cx, att.y, sk.radius, '180,220,255'); } w.effects.shockwave(cx, att.y, sk.radius * 0.6, '255,255,255');
+  aoe(att, cx, sk, small, cy) {   // small: explosión pequeña (sin destello de pantalla) · cy: profundidad del centro (por defecto, la del lanzador)
+    const w = this.world; if (cy == null) cy = att.y; if (!small) { w.effects.flash(1, '200,230,255'); w.effects.shockwave(cx, cy, sk.radius, '180,220,255'); } w.effects.shockwave(cx, cy, sk.radius * 0.6, '255,255,255');
     w.cameraShake(sk.shake); w.hitStop = Math.max(w.hitStop, sk.hitstop); DB.Audio.play('bigBoom');
     for (const t of w.fighters) {
-      if (t.team === att.team || !t.alive || Math.abs(t.x - cx) > sk.radius || Math.abs(t.y - att.y) > sk.depth) continue;
-      const dir = t.x >= cx ? 1 : -1, r = t.takeHit({ damage: sk.damage * att.stats.strength * this.dm(att), dir, knockback: sk.knockback, stun: sk.stun, knockdown: true, unblockable: true, hard: true });
+      if (t.team === att.team || !t.alive || Math.abs(t.x - cx) > sk.radius || Math.abs(t.y - cy) > sk.depth) continue;
+      const dir = t.x >= cx ? 1 : -1, r = t.takeHit({ damage: sk.damage * att.stats.strength * this.dm(att), dir, knockback: sk.knockback, stun: sk.stun, knockdown: sk.knockdown !== false, launch: sk.launch || 0, unblockable: true, hard: sk.knockdown !== false });
       if (r) this.onHit(att, t, 0, 0, 3, sk.damage, r);
       if (r === true && w.arena && (sk.cost || 0) >= 60 && DB.ImpactFrame) DB.ImpactFrame.start(w, 'ult', t, DB.KiFx ? DB.KiFx.colorFor(sk, att) : null);   // una definitiva impacta: IMPACT FRAME
     }

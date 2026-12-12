@@ -507,9 +507,9 @@
     krillin: {
       id: 'krillin', name: 'KRILLIN', defaultForm: 'base', startKi: 55, color: '#ffa84a',
       desc: 'El guerrero más fuerte de la Tierra... en técnica. Rápido, con Kienzan y Kamehameha.',
-      stats: { maxHp: 175, maxKi: 120, speed: 285, strength: 0.95, defense: 0.9, kiRegen: 1.7, hurtW: 38, hurtH: 130 }, jump: 680, dash: DASH,
-      attacks: mk([[9, 85, 75, 0.2], [10, 85, 85, 0.22], [12, 90, 100, 0.24], [20, 110, 380, 0.5, true]]),
-      airAttack: { damage: 12, hitbox: { ox: 0, w: 85 }, knockback: 180, stun: 0.4, hitstop: 0.05, shake: 2, kiGain: 2 },
+      stats: { maxHp: 245, maxKi: 130, speed: 295, strength: 1.25, defense: 1.15, kiRegen: 1.9, hurtW: 38, hurtH: 130 }, jump: 680, dash: DASH,
+      attacks: mk([[11, 85, 75, 0.2], [12, 88, 85, 0.22], [14, 92, 100, 0.24], [24, 112, 390, 0.5, true]]),
+      airAttack: { damage: 13, hitbox: { ox: 0, w: 85 }, knockback: 180, stun: 0.4, hitstop: 0.05, shake: 2, kiGain: 2 },
       runAttack: { anim: 'runAttack', speed: 600, duration: 0.34, rehit: 9, damage: 14, hitbox: { ox: 0, w: 95 }, knockback: 290, stun: 0.5, knockdown: true, hitstop: 0.06, shake: 3, kiGain: 3 },
       skills: { skill: ['krillinBlast'], skillAlt: ['krillinBarrage'], special: ['kienzan'], special2: ['teleport'], special2Alt: ['taiyoken'], ultimate: ['scatterBullet'] },
       forms: { base: { name: 'KRILLIN', spriteSet: 'krillin', next: null, mods: {}, aura: { color: '230,255,235' }, anims: krillinAnims } }

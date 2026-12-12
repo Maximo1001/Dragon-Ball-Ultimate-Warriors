@@ -257,20 +257,45 @@
     const g = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, W * 0.58); g.addColorStop(0, 'rgba(255,20,40,0)'); g.addColorStop(0.6, `rgba(255,20,40,${Math.max(0, a * 0.35)})`); g.addColorStop(1, `rgba(255,20,40,${Math.min(0.75, Math.max(0, a * 1.6))})`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); };
   DB.HUD.plate = (ctx, f, dir, key, world) => { W = DB.Config.VIEW_W; if (f === world.player) danger(ctx, f, world); side(ctx, f, dir, key, world); };   // también la usan los modos de campaña
   DB.HUD.skillBar = (ctx, p) => { W = DB.Config.VIEW_W; skills(ctx, p); };
+  /** FRASE DE VICTORIA: bocadillo del ganador tras el K.O. (el último asalto). */
+  const winQuote = (ctx, world) => { const v = world.v; if (v.phase !== 'ko' || v.winner == null || v.winner < 0 || v.t < 1.5 || world.practice) return;
+    const wf = v.winner === 0 ? world.player : world.opp, lf = v.winner === 0 ? world.opp : world.player; if (!wf) return; if (!v._wq || v._wqW !== wf) { v._wq = DB.winQuoteFor(wf.character.id, lf.character.id); v._wqW = wf; }
+    const txt = v._wq, L = v.winner === 0, t = v.t - 1.5, k = Math.min(1, t * 6), n = Math.min(txt.length, Math.floor(t * 40));
+    font(ctx, 17, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 260 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 44, bh = lines.length * 22 + 26, x0 = L ? 80 : W - 80 - bw, y0 = 300, sc = 0.6 + 0.4 * k;
+    ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5); ctx.translate(x0 + bw / 2, y0 + bh / 2); ctx.scale(sc, sc); ctx.rotate(L ? -0.03 : 0.03); ctx.translate(-(x0 + bw / 2), -(y0 + bh / 2));
+    const tx = L ? x0 + 60 : x0 + bw - 60; ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 8, bh / 2 + 6, 0, 0, 6.283); ctx.moveTo(tx - 14, y0 + bh - 2); ctx.lineTo(tx + (L ? 20 : -20), y0 + bh + 34); ctx.lineTo(tx + 14, y0 + bh - 2);
+    ctx.fillStyle = PAPER; ctx.fill(); ink(ctx, 3.5); ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 4, bh / 2 + 2, 0, 0, 6.283); ctx.fillStyle = PAPER; ctx.fill();
+    ctx.fillStyle = INK; ctx.textAlign = 'center'; let left = n; lines.forEach((l, i) => { const s2 = l.slice(0, Math.max(0, left)); left -= l.length + 1; ctx.fillText(s2, x0 + bw / 2, y0 + 30 + i * 22); }); ctx.restore(); };
+  /** MODO JEFE: resistencia y fase bajo el marcador del jefe, y su grito al cambiar de fase. */
+  const bossHud = (ctx, world) => { const o = world.opp, B = world.bossCfg; if (!o || !o.poiseMax) return; const x0 = W - 372, y0 = 104, w = 250, st = world.bossStunT > 0;
+    slant(ctx, x0, y0, w + 16, 22, 6, 2); ctx.fillStyle = 'rgba(11,11,16,0.85)'; ctx.fill(); ink(ctx, 2, false);
+    const k = o.poise / o.poiseMax; ctx.fillStyle = st ? (Math.floor(world.time * 8) % 2 ? '#ffe27a' : '#ff9a3c') : '#9fd0ff'; ctx.fillRect(x0 + 10, y0 + 13, (w - 4) * (st ? world.bossStunT / 3.5 : k), 6);
+    font(ctx, 10, 800); ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(st ? '¡ATURDIDO!' : 'RESISTENCIA', x0 + 12, y0 + 10); ctx.textAlign = 'right'; ctx.fillStyle = '#ff8a6a'; ctx.fillText(`FASE ${world.bossPhase} / 3`, x0 + w + 4, y0 + 10);
+    const M = world.msgBoss; if (M) { const a = Math.min(1, M.t * 3); ctx.save(); ctx.globalAlpha = a; (DB.UI.sfx || DB.UI.text)(ctx, M.text, W / 2, 205, 34, ['#ffffff', '#ff5a3c'], 'center'); ctx.restore(); } };
+  /** TORNEO DEL PODER: quién sigue en pie (lista a la derecha) y la vida de cada rival sobre su cabeza. */
+  const royaleHud = (ctx, world) => { const A = world.arena, p = world.player, C = DB.Config, L = world.fighters.filter(f => f !== p);
+    for (const f of L) { if (!f.alive || f.ringOut || f === world.opp) continue; const [x, y] = A.proj(f.x, f.y, f.z + f.stats.hurtH + 34), sx = x - C.OX, sy = y + (A.lift || 0) * A.zoom * 0.9, k = f.hp / f.stats.maxHp;
+      ctx.fillStyle = 'rgba(11,11,16,0.8)'; ctx.fillRect(sx - 30, sy - 4, 60, 8); ctx.fillStyle = k > 0.5 ? '#7dff6a' : k > 0.25 ? '#ffd23c' : '#ff4d4d'; ctx.fillRect(sx - 29, sy - 3, 58 * k, 6);
+      font(ctx, 9, 700); ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeText(f.character.name, sx, sy - 7); ctx.fillStyle = '#fff'; ctx.fillText(f.character.name, sx, sy - 7); }
+    const n = L.filter(f => f.alive && !f.ringOut).length, x0 = W - 168, y0 = 130; slant(ctx, x0, y0, 156, 24 + L.length * 17, 8, 2); ctx.fillStyle = 'rgba(11,11,16,0.78)'; ctx.fill(); ink(ctx, 2);
+    font(ctx, 11, 800); ctx.textAlign = 'left'; ctx.fillStyle = GOLD; ctx.fillText(`EN PIE: ${n + (p.alive && !p.ringOut ? 1 : 0)} / ${L.length + 1}`, x0 + 12, y0 + 16);
+    L.forEach((f, i) => { const out = !f.alive || f.ringOut, y = y0 + 32 + i * 17; font(ctx, 10, 700); ctx.fillStyle = out ? '#6d6a66' : f === world.opp ? '#ff8a8a' : '#f2eee4'; ctx.fillText(f.character.name, x0 + 12, y);
+      if (out) { ctx.strokeStyle = '#e8261c'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x0 + 10, y - 4); ctx.lineTo(x0 + 110, y - 4); ctx.stroke(); } else { ctx.fillStyle = '#333'; ctx.fillRect(x0 + 112, y - 7, 34, 5); ctx.fillStyle = '#7dff6a'; ctx.fillRect(x0 + 112, y - 7, 34 * f.hp / f.stats.maxHp, 5); } }); };
   DB.HUD.drawIn = function (ctx, world) {
     if (world.mode !== 'versus') return old.call(this, ctx, world); W = DB.Config.VIEW_W;
     const v = world.v, p = world.player, o = world.opp;
     if (v.phase === 'event' && !world.practice) { storyEv(ctx, world); return; }   // SUCESO: pantalla de cine, sin marcadores
     danger(ctx, p, world); side(ctx, p, 1, '_hudHp', world); side(ctx, o, -1, '_hudHp2', world); clock(ctx, world); combo(ctx, world);
     if (world.practice) { practice(ctx, world); if (world.arena) world.arena.drawUI(ctx); skills(ctx, p); return; }
-    banner(ctx, world); quotes(ctx, world); storyEv(ctx, world);
+    banner(ctx, world); quotes(ctx, world); storyEv(ctx, world); winQuote(ctx, world);
     if (world.fuseFx) { const F = world.fuseFx, k = Math.min(1, F.t * 4), out = Math.min(1, (2.2 - F.t) * 3); ctx.save(); ctx.globalAlpha = out; ctx.translate(W / 2, 210); ctx.scale(0.6 + 0.4 * k, 0.6 + 0.4 * k);   // ¡FUSIÓN!
       (DB.UI.sfx || DB.UI.text)(ctx, F.how, 0, -30, 34, ['#ffffff', '#ffd23c'], 'center'); (DB.UI.sfx || DB.UI.text)(ctx, F.name, 0, 30, 64, ['#ffffff', F.col], 'center'); ctx.restore(); }
     { const q = world.player; if (q && q.alive && !world.practice && (q.comboTaken || 0) >= 3 && (q.state === 'hurt' || (q.state === 'knockdown' && !q.hardKD && q.z > 4)) && q.ki >= 30) {   // aviso: te están combeando → puedes escapar
         const k = 1 + Math.sin(performance.now() / 90) * 0.06, tch = DB.Touch && DB.Touch.visible(); ctx.save(); ctx.translate(W / 2, DB.Config.VIEW_H - 92); ctx.scale(k, k);
         (DB.UI.sfx || DB.UI.text)(ctx, tch ? '¡ESQUIVA = ESCAPE!  30 KI' : '¡SHIFT = ESCAPE!  30 KI', 0, 0, 24, ['#e8fbff', '#5fc8ff'], 'center'); ctx.restore(); } }
-    if (world.arena) world.arena.drawUI(ctx);
-    if (v.phase === 'intro' && v.round === 1 && v.t > 2.6) { const touch = DB.Touch && DB.Touch.visible(); slant(ctx, W / 2 - 340, 122, 680, 54, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
+    if (world.arena) world.arena.drawUI(ctx); if (world.royale) royaleHud(ctx, world); if (world.bossCfg) bossHud(ctx, world);
+    if (v.phase === 'intro' && v.round === 1 && v.t > 2.6 && !world.royale) { const touch = DB.Touch && DB.Touch.visible(); slant(ctx, W / 2 - 340, 122, 680, 54, 14, 3); ctx.fillStyle = 'rgba(11,11,16,0.88)'; ctx.fill(); ink(ctx, 3);
       font(ctx, 13, 700); ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.fillText(touch ? 'Joystick: moverte (en profundidad y en altura al volar)  ·  SALTO dos veces = ¡VOLAR!' : 'W / S: profundidad (volando: altura)  ·  K dos veces = ¡VOLAR!  ·  K otra vez = bajar', W / 2, 144);
       ctx.fillStyle = GOLD; ctx.fillText('H golpe fuerte  ·  W + H impulso  ·  S + H rebote  ·  J J + K lanzador  ·  G agarre', W / 2, 165); }
     if (!(world.arena && world.arena.clash) && world.v.phase !== 'event') skills(ctx, p);

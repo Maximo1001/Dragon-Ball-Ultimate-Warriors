@@ -16,7 +16,7 @@
     timeline: [{ t: 0, anim: 'flare' }, { t: 0.25, fire: true }, { t: 0.65, end: true }], aoe: { damage: 6, radius: 340, depth: 160, knockback: 40, stun: 1.6, hitstop: 0.05, shake: 2 } };
   K.scatterBullet = { type: 'scatter', name: 'BALA DISPERSA', cost: 70, requireAnim: 'scatterRaise', desc: 'Lanza una bola al cielo que estalla en una lluvia de energía sobre los rivales.',
     timeline: [{ t: 0, anim: 'charge', sfx: 'kameCharge' }, { t: 0.7, anim: 'scatterRaise', fire: true }, { t: 2.2, end: true }], invuln: 0.8,
-    scatter: { set: 'krillin', ball: [57, 58], drop: [63, 64, 65], boom: [78, 79, 80], count: 9, every: 0.09, spread: 170, aoe: { damage: 16, radius: 80, depth: 60, knockback: 180, stun: 0.4, hitstop: 0.03, shake: 3 } } };
+    scatter: { set: 'krillin', ball: [57, 58], drop: [63, 64, 65], boom: [78, 79, 80], count: 10, every: 0.11, spread: 60, aoe: { damage: 11, radius: 90, depth: 70, knockdown: false, knockback: 30, stun: 0.45, hitstop: 0.03, shake: 3 }, finish: { damage: 34, radius: 130, depth: 90, knockback: 420, stun: 0.7, knockdown: true, launch: 380, hitstop: 0.08, shake: 8 } } };
   K.moroBlast = orbOf('kiBlast', 'MAGIA OSCURA', { c: '150,90,255', core: '255,230,255', r: 16 }, { desc: 'Una esfera de magia oscura.' });
   K.moroWave = Object.assign({}, K.kamehameha, { name: 'ONDA ARCANA', damage: 12, scale: 2.2, desc: 'Una onda de magia pura.', sprite: { moro: { start: 961, tile: 902, head: 903 } } });
   K.moroAbsorb = { type: 'nova', name: 'ABSORCIÓN', cost: 30, requireAnim: 'absorb', flash: '190,140,255', drain: 35, desc: 'Absorbe la energía de los rivales cercanos y recupera vida.',

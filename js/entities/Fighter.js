@@ -27,11 +27,13 @@ DB.Fighter = class {
   recalc() {
     const bal = (DB.BALANCE && DB.BALANCE[this.character.id]) || 1, f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
     this.stats = { maxHp: Math.round(b.maxHp * bal * (m.maxHp || 1) * lv * (this.hpMul || 1) * (1 + 0.15 * (up.hp || 0)) * (1 + ((this.cap && this.cap.hp) || 0))), maxKi: b.maxKi + 15 * (up.ki || 0), speed: b.speed * (m.speed || 1) * (1 + ((this.cap && this.cap.speed) || 0)) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * bal * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1) * (1 + 0.12 * (up.str || 0)),
-      defense: b.defense * bal * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + ((this.cap && this.cap.regen) || 0)) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW, hurtH: b.hurtH };
+      defense: b.defense * bal * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + ((this.cap && this.cap.regen) || 0)) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW * (this.giant || 1), hurtH: b.hurtH * (this.giant || 1) };   // giant: JEFE gigante
     if (this.hp != null) this.hp = Math.max(1, Math.round(this.stats.maxHp * ratio));
   }
   applyBuff(b) { this.buff = { t: b.duration, mods: b.mods, color: b.color, hpDrain: b.hpDrain || 0 }; this.recalc(); }
   get name() { return this.form.name; }
+  /** Su rival: en el 1 VS 1, el otro; en el TORNEO DEL PODER, el blanco que ha elegido (el jugador lucha contra el más cercano). */
+  foeOf(world) { if (world.royale && this !== world.player && this.tgt && this.tgt.alive && !this.tgt.ringOut) return this.tgt; return world.player === this ? world.opp : world.player; }
   play(name, restart) {
     let def = this.form.anims[name];
     if (!def && /^attack\d+$/.test(name)) { let n = parseInt(name.slice(6)); while (n > 1 && !this.form.anims['attack' + n]) n--; def = this.form.anims['attack' + n]; }   // combo más largo que las animaciones de la forma: usa el golpe anterior (evita quedarse atascado)
@@ -74,8 +76,8 @@ DB.Fighter = class {
     if (this.sparkT > 0) { this.sparkT -= dt; this.auraT = Math.max(this.auraT, 0.3); this.auraColor = '255,215,80'; if (this.sparkT <= 0) { this.sparkT = 0; this.recalc(); } } if (this.burstCd > 0) this.burstCd -= dt;
     if (this.chaseWin > 0) this.chaseWin -= dt; if (this.rushHitT > 0) this.rushHitT -= dt;
     if (this.cap && this.cap.senzu && !this.senzuUsed && this.alive && this.hp > 0 && this.hp < this.stats.maxHp * 0.2) { this.senzuUsed = true; this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * this.cap.senzu); world.effects && world.effects.popup(this.x, this.y - 150, '¡SEMILLA SENZU!', '#8fff6a', 22); DB.Audio.play('levelUp'); }   // cápsula SEMILLA SENZU
-    { const foe = world.player === this ? world.opp : world.player; if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
-    const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
+    { const foe = this.foeOf(world); if (foe && !(foe.comboTaken > 0)) this.chaseN = 0; }   // el contador de persecuciones vuelve a 0 cuando acaba el combo
+    const PS = this.pas; if (PS.regen && this.alive && this.hp < this.stats.maxHp) this.hp = Math.min(this.stats.maxHp, this.hp + this.stats.maxHp * PS.regen * (this.isBoss ? 0.15 : 1) * dt);   // pasiva: regeneración if (this.chaseT > 0) this.chaseT -= dt;
     if (this.state === 'idle' || this.state === 'walk' || this.state === 'guard') { if (this.comboTaken && this.stateTime > 0.25) this.comboTaken = 0; this.bouncedCombo = false; this.bounceLand = false; }
     if (this.launchFollow > 0 && world.arena) { this.launchFollow -= dt; if (this.launchFollow <= 0 && this.alive && (this.state === 'attack' || this.state === 'idle')) { this.startFly(world); this.riseT = 0.7; } }   // tras el lanzador despegas detrás del rival
     this.stateTime += dt; if (this.invuln > 0) this.invuln -= dt; if (this.flash > 0) this.flash -= dt; if (this.auraT > 0) this.auraT -= dt; if (this.sfxT > 0) this.sfxT -= dt; if (this.dashCd > 0) this.dashCd -= dt; if (this.ctrT > 0) { this.ctrT -= dt; if (this.ctrT <= 0) this.ctrT = 0; } if (this.state !== 'dash') this._pdUsed = false; if (this.ctrBoost > 0) this.ctrBoost = Math.max(0, this.ctrBoost - dt);
@@ -147,7 +149,7 @@ DB.Fighter = class {
   /** VUELO (1 VS 1): respuesta rápida y sin «patinar», siempre de cara al rival, sube hasta mucho más alto (la cámara lo sigue),
       se acerca solo en profundidad al rival y usa la pose que toca: subir (salto), bajar (caída), avanzar deprisa (acometida) o flotar. */
   flyMove(dt, world) {
-    const it = this.intent, sp = this.stats.speed * 2.0, mx = it.mx, my = it.my, foe = world.player === this ? world.opp : world.player, k = Math.min(1, 13 * dt);
+    const it = this.intent, sp = this.stats.speed * 2.0, mx = it.mx, my = it.my, foe = this.foeOf(world), k = Math.min(1, 13 * dt);
     this.fvx = (this.fvx || 0) + (mx * sp - (this.fvx || 0)) * k; this.fvz = (this.fvz || 0) + (-my * sp * 0.95 - (this.fvz || 0)) * k;
     if (this.riseT > 0) { this.riseT -= dt; if (foe && !my) { this.fvz = Math.max(-900, Math.min(900, (foe.z - this.z) * 9)); if (!mx) this.fvx = Math.max(-500, Math.min(500, (foe.x - this.facing * 70 - this.x) * 6)); } }   // tras el lanzador: sube solo hasta el rival
     this.x += this.fvx * dt; this.z = Math.min(760, this.z + this.fvz * dt);
@@ -197,7 +199,7 @@ DB.Fighter = class {
   startDash() {
     const it = this.intent, d = this.character.dash; this.dashDir = it.mx ? Math.sign(it.mx) : this.facing; if (it.mx) this.facing = this.dashDir;
     this.dashMy = it.my; this.dashVz = 0;
-    if (this.flying && this.world0) { const foe = this.world0.player === this ? this.world0.opp : this.world0.player; if (foe) { if (!it.mx) { this.dashDir = foe.x >= this.x ? 1 : -1; this.facing = this.dashDir; } this.dashVz = Math.max(-700, Math.min(700, (foe.z - this.z) / d.duration)); this.dashMy = 0; } }   // en el aire la esquiva es una ACOMETIDA hacia el rival
+    if (this.flying && this.world0) { const foe = this.foeOf(this.world0); if (foe) { if (!it.mx) { this.dashDir = foe.x >= this.x ? 1 : -1; this.facing = this.dashDir; } this.dashVz = Math.max(-700, Math.min(700, (foe.z - this.z) / d.duration)); this.dashMy = 0; } }   // en el aire la esquiva es una ACOMETIDA hacia el rival
     this.setState('dash'); this.play(this.form.anims.dash ? 'dash' : 'walk', true); this.invuln = Math.max(this.invuln, d.invuln); this.dashCd = d.cooldown; this.ghostT = 0; DB.Audio.play('swing'); if (!this.flying && this.z <= 0 && this.world0) this.world0.effects.ground('dashDust', this.x - this.dashDir * 30, this.y, this.dashDir, 0.7);
   }
   updateDash(dt, world) {
@@ -226,7 +228,7 @@ DB.Fighter = class {
   /** PERSECUCIÓN (1 VS 1): te teletransportas junto al rival que acabas de mandar lejos y sigues golpeando (10 Ki). */
   /** ¿Se puede perseguir ahora? El rival ha salido despedido (derribo normal o golpeado en el aire) y está lejos. */
   canChase(world) {
-    const t = world.player === this ? world.opp : world.player; if (!t || !t.alive || t.ringOut || t.hardKD || t.invuln > 0) return false;
+    const t = this.foeOf(world); if (!t || !t.alive || t.ringOut || t.hardKD || t.invuln > 0) return false;
     const away = (t.state === 'knockdown' && (t.z > 4 || t.vz > 0)) || (t.state === 'hurt' && (t.z > 12 || Math.abs(t.kbx || 0) > 300));
     if (!away || Math.hypot(t.x - this.x, t.y - this.y, (t.z - this.z) * 0.8) < 150) return false; this.chaseTgt = t; return true;
   }
@@ -275,7 +277,7 @@ DB.Fighter = class {
     const it = this.intent; for (const slot of ['dash', 'skill', 'special', 'special2', 'ultimate']) { if (!it[slot]) continue; const sk = slot === 'dash' ? { cost: 20 } : this.skillFor(slot); if (!sk || (slot !== 'dash' && sk.type !== 'blink')) continue;   // ESCAPE: ESQUIVA (30 Ki, como en Ultimate Survivor) o su técnica de teletransporte
       if (slot === 'dash' && !(this.comboTaken >= 2)) continue;
       const cost = Math.round(sk.cost * 1.5 * (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1)); if (this.ki < cost) { if (slot !== 'dash') world.notify('KI INSUFICIENTE', this); return false; }
-      const foe = world.player === this ? world.opp : world.player; if (!foe) return false; this.ki -= cost; this.hitstun = 0; this.kbx = 0; this.blownT = 0; this.comboTaken = 0;
+      const foe = this.foeOf(world); if (!foe) return false; this.ki -= cost; this.hitstun = 0; this.kbx = 0; this.blownT = 0; this.comboTaken = 0;
       const side = foe.x >= this.x ? 1 : -1, ox = this.x, tc = this.auraColor || '220,235,255'; this.ghosts.push({ x: ox, y: this.y, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.25 }); world.effects.teleport(ox, this.y - this.z, tc);
       this.x = foe.x + side * 90; this.y = foe.y; this.facing = -side; world.arena.constrain(this); this.invuln = 0.35; this.toIdle(); world.effects.teleport(this.x, this.y - this.z, tc); DB.Audio.play('teleport');
       world.effects.popup(this.x, this.y - this.z - this.stats.hurtH - 14, '¡ESCAPE!', '#bff0ff', 24); return true; }
@@ -292,14 +294,14 @@ DB.Fighter = class {
   }
   startAttack(step, fromCounter) {
     const atk = this.character.attacks[step]; if (!atk) return;
-    if (!fromCounter && step === 0 && this.ctrT > 0 && this.world0 && this.world0.arena) { const foe = this.ctrFoe && this.ctrFoe.alive ? this.ctrFoe : (this.world0.player === this ? this.world0.opp : this.world0.player); return this.counterBehind(this.world0, foe, false) || this.startAttack(0, true); }
+    if (!fromCounter && step === 0 && this.ctrT > 0 && this.world0 && this.world0.arena) { const foe = this.ctrFoe && this.ctrFoe.alive ? this.ctrFoe : (this.foeOf(this.world0)); return this.counterBehind(this.world0, foe, false) || this.startAttack(0, true); }
     this.currentAttack = atk; this.comboStep = step; this.setState('attack'); this.play(atk.anim, true);
     this.attackHitDone = false; this.attackQueued = false; this.kbx = this.facing * (atk.lunge || 0); DB.Audio.play('swing');
   }
   /** RÁFAGA (1 VS 1): si el último golpe de la cadena conecta y vuelves a pulsar GOLPE, sueltas una lluvia de golpes rápidos pegado al
       rival (te mueves con él) y un remate que lo lanza; tras él puedes ir a por él con la PERSECUCIÓN y seguir. */
   startFlurry(world) {
-    const foe = world.player === this ? world.opp : world.player; if (!foe || !foe.alive || foe.ringOut || foe.invuln > 0 || foe.hardKD || foe.state === 'dying') return false;
+    const foe = this.foeOf(world); if (!foe || !foe.alive || foe.ringOut || foe.invuln > 0 || foe.hardKD || foe.state === 'dying') return false;
     if (Math.hypot(foe.x - this.x, foe.y - this.y) > 300 || Math.abs(foe.z - this.z) > 160) return false;
     if (foe.state === 'knockdown') { foe.setState('hurt'); foe.hitstun = 0.5; foe.vz = Math.max(foe.vz, foe.z > 4 ? 240 : 0); }   // lo «atrapa» antes de que caiga
     const a0 = this.character.attacks[0], aL = this.character.attacks[this.character.attacks.length - 1];
@@ -349,7 +351,7 @@ DB.Fighter = class {
     const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1);
     if (this.ki < Math.round(sk.cost * costK)) { world.notify('KI INSUFICIENTE', this); return false; }
     this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.currentSkill = sk; this.castIdx = -1; this.cine = null; if (world.arena && DB.CutIn) DB.CutIn.start(world, this, sk);
-    this.aim = null; if (world.arena) { const foe = world.player === this ? world.opp : world.player; if (foe && foe.alive && !foe.ringOut) { this.facing = foe.x >= this.x ? 1 : -1; this.aim = { x: foe.x, y: foe.y, z: foe.z + foe.stats.hurtH * 0.5 }; } }   /* 1 VS 1: la técnica apunta a donde está el rival AL PULSAR (se puede esquivar moviéndose) */ if (sk.invuln && sk.type !== 'cine') this.invuln = Math.max(this.invuln, world.arena && sk.type !== 'blink' ? Math.min(sk.invuln, 0.5) : sk.invuln);   /* 1 VS 1: ninguna técnica es imparable (como mucho medio segundo de armadura al arrancar; el teletransporte sí esquiva) */   /* (los definitivos 'q' solo son invulnerables cuando ya han salido: se pueden cortar mientras cargan) */
+    this.aim = null; if (world.arena) { const foe = this.foeOf(world); if (foe && foe.alive && !foe.ringOut) { this.facing = foe.x >= this.x ? 1 : -1; this.aim = { x: foe.x, y: foe.y, z: foe.z + foe.stats.hurtH * 0.5 }; } }   /* 1 VS 1: la técnica apunta a donde está el rival AL PULSAR (se puede esquivar moviéndose) */ if (sk.invuln && sk.type !== 'cine') this.invuln = Math.max(this.invuln, world.arena && sk.type !== 'blink' ? Math.min(sk.invuln, 0.5) : sk.invuln);   /* 1 VS 1: ninguna técnica es imparable (como mucho medio segundo de armadura al arrancar; el teletransporte sí esquiva) */   /* (los definitivos 'q' solo son invulnerables cuando ya han salido: se pueden cortar mientras cargan) */
     this.setState('cast'); this.updateCast(0, world); return true;
   }
   updateCast(dt, world) {
@@ -387,7 +389,7 @@ DB.Fighter = class {
   }
   /** AGARRE (1 VS 1): BLOQUEO + ATAQUE pegado al rival. No se puede bloquear; se escapa pulsando BLOQUEO + ATAQUE a tiempo. Lanza hacia delante (o hacia atrás si mantienes atrás). */
   tryGrab(world) {
-    if (!world.arena) return false; const foe = world.player === this ? world.opp : world.player;
+    if (!world.arena) return false; const foe = this.foeOf(world);
     if (!foe || !foe.alive || foe.ringOut || foe.invuln > 0 || foe.grabbedBy || ['knockdown', 'dying', 'transform', 'grab'].includes(foe.state) || Math.abs(foe.x - this.x) > 105 || Math.abs(foe.y - this.y) > 40 || Math.abs(foe.z - this.z) > 60) return false;
     this.facing = foe.x >= this.x ? 1 : -1; this.setState('grab'); this.grabT = 0; this.grabVictim = foe; this.invuln = Math.max(this.invuln, 0.55); const atks = this.character.attacks; this.play(atks[Math.min(1, atks.length - 1)].anim, true);
     foe.grabbedBy = this; foe.setState('hurt'); foe.hitstun = 9; foe.play('hurt', true); if (foe.ai) foe.ai.techT = world.practice && world.practice.dummy !== 'cpu' ? null : Math.random() < [0.12, 0.3, 0.5][world.diff == null ? 1 : world.diff] ? 0.1 + Math.random() * 0.15 : null;
@@ -554,6 +556,7 @@ DB.Fighter = class {
   }
   // ---------- Dibujo ----------
   draw(ctx, camX, effects) {
+    if (this.giant && !this._gd) { const gx = this.x - camX, gy = this.y, G = this.giant; ctx.save(); ctx.translate(gx, gy); ctx.scale(G, G); ctx.translate(-gx, -gy); this._gd = true; try { this.draw(ctx, camX, effects); } finally { this._gd = false; ctx.restore(); } return; }   // JEFE gigante: el mismo dibujo, más grande
     const sx = this.x - camX, sy = this.y, k = 1 / (1 + this.z / 160);
     { const f = DB.Assets.frame(this.anim.set, this.anim.frameNumber), S = (f && f.s) || DB.Config.SCALE, ox = f ? (f.w / 2 - f.ax) * S * this.facing : 0, hw = f ? Math.max(30, Math.min(110, f.w * S * 0.42)) : 38;   // sombra centrada en el cuerpo REAL del fotograma (tumbado = larga)
       ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx + ox * k, sy, hw * k, Math.max(8, hw * 0.24) * k, 0, 0, 6.283); ctx.fill(); }   // se encoge con la altura

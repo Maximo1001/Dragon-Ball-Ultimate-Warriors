@@ -48,7 +48,7 @@ DB.ArenaGL = {
     // lo que queda entre la cámara y los luchadores pasa a la capa de delante y se vuelve translúcido (sin saltos: la opacidad se suaviza)
     const live = w.fighters.filter(p => !p.ringOut), fy = live.length ? Math.max(...live.map(p => p.y)) : A.cy, dt = Math.min(0.05, A.dtLast || 0.016);
     for (const o of S.occ) { const sy = A.toS(o.x, o.z)[1], d = A.camY + A.DIST - sy, front = sy - o.r * 0.4 > fy + 30;
-      const want = front ? (d < 700 ? 0 : Math.min(0.22, (d - 700) / 2500)) : 1; o.a += (want - o.a) * Math.min(1, dt * 8); if (Math.abs(o.a - want) < 0.01) o.a = want;   // delante del combate: casi invisible (y del todo si está pegado a la cámara)
+      const want = front ? (d < 1500 ? 0 : Math.min(0.2, (d - 1500) / 3000)) : 1; o.a += (want - o.a) * Math.min(1, dt * 8); if (Math.abs(o.a - want) < 0.01) o.a = want;   // delante del combate: casi invisible (y del todo si está pegado a la cámara)
       const lay = front || o.a < 0.98 ? 2 : 0; if (lay !== o.lay) { o.lay = lay; o.g.traverse(m => m.layers.set(lay)); } o.g.visible = o.a > 0.01;
       for (const m of o.mats) { m.opacity = o.a; m.transparent = o.a < 0.995; m.depthWrite = o.a > 0.6; } }
   },
@@ -82,23 +82,23 @@ DB.ArenaGLBuild = {
   /** Parámetros de cada escenario: cielo, luz, niebla, suelo y decorado. */
   P: {
     tp: { sky: ['#07031a', '#3c1870', '#120830', '#d6b8ff'], sunDir: [0.25, 0.32, -1], stars: 1.6, neb: 1, clouds: 0, hemi: ['#c9b8ff', '#40305a', 0.85], sun: ['#fff0dc', 0.95], ldir: [-0.45, 0.85, 0.3], fog: ['#2a1450', 5000, 46000],
-      floor: 'rings', stone: '#d2c9b2', side: '#857b6b', TH: 170, below: 'void', under: '#5a5068', deco: ['pillars', 'stands', 'rocks', 'glow'] },
+      floor: 'rings', stone: '#d2c9b2', side: '#857b6b', TH: 170, below: 'void', under: '#5a5068', deco: ['pillars', 'stands', 'rocks', 'glow', 'crystals', 'rays'] },
     cell: { sky: ['#2f7fd6', '#cfe9ff', '#a8c8e0', '#fff4d8'], sunDir: [-0.5, 0.5, -0.7], stars: 0, clouds: 0.8, hemi: ['#dcecff', '#8a7050', 0.75], sun: ['#fff6e4', 1.0], ldir: [-0.5, 0.8, 0.35], fog: ['#cfe2f0', 6000, 40000],
-      floor: 'tiles', tile: 150, stone: '#f2eee2', side: '#bab3a2', TH: 60, below: 'ground', ground: '#c6a272', deco: ['posts', 'boulders', 'mesas'] },
+      floor: 'tiles', tile: 150, stone: '#f2eee2', side: '#bab3a2', TH: 60, below: 'ground', ground: '#c6a272', deco: ['posts', 'boulders', 'mesas', 'spires', 'rubble', 'craterField'] },
     namek: { sky: ['#3d9e7a', '#d6f2c8', '#8cc8a8', '#fffbe0'], sunDir: [0.4, 0.42, -0.8], suns: 3, stars: 0, clouds: 0.55, hemi: ['#d8ffe0', '#3a6a5a', 0.8], sun: ['#fffbe8', 0.95], ldir: [0.45, 0.8, -0.3], fog: ['#c9ecd0', 5000, 36000],
-      floor: 'grass', stone: '#5fae48', side: '#8a6a48', TH: 40, below: 'water', water: '#1d8a80', deco: ['ntrees', 'nmesas'] },
+      floor: 'grass', stone: '#5fae48', side: '#8a6a48', TH: 40, below: 'water', water: '#1d8a80', deco: ['ntrees', 'nmesas', 'nhouses', 'waterRocks', 'tufts'] },
     kame: { sky: ['#1f78e0', '#c8ecff', '#9fd4f0', '#fff8e0'], sunDir: [-0.3, 0.55, -0.8], stars: 0, clouds: 0.75, hemi: ['#e0f4ff', '#8a7a5a', 0.8], sun: ['#fff8e8', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#c8e8fa', 6000, 42000],
-      floor: 'sand', stone: '#f4d48a', side: '#d0b078', TH: 30, below: 'water', water: '#1f86d6', deco: ['palms', 'islands', 'house'] },
+      floor: 'sand', stone: '#f4d48a', side: '#d0b078', TH: 30, below: 'water', water: '#1f86d6', deco: ['palms', 'islands', 'house', 'waterRocks', 'gulls', 'boat'] },
     time: { sky: ['#f4f2ec', '#ffffff', '#ffffff', '#ffffff'], sunDir: [0, 1, 0], stars: 0, clouds: 0, hemi: ['#ffffff', '#c8ccd6', 0.95], sun: ['#ffffff', 0.55], ldir: [0.3, 0.9, 0.2], fog: ['#f8f8f6', 2500, 16000],
-      floor: 'tiles', tile: 170, stone: '#eceef2', side: '#d8dce4', TH: 0, below: 'plane', ground: '#e6e9ef', deco: ['building'] },
+      floor: 'tiles', tile: 170, stone: '#eceef2', side: '#d8dce4', TH: 0, below: 'plane', ground: '#e6e9ef', deco: ['building', 'tpillars', 'motes'] },
     space: { sky: ['#000004', '#0a0a24', '#000000', '#fff6e0'], sunDir: [0.7, 0.3, -0.6], stars: 2, neb: 0.35, clouds: 0, hemi: ['#a8b8e0', '#30282a', 0.6], sun: ['#fff4e0', 1.2], ldir: [0.7, 0.55, -0.3], fog: ['#05061a', 9000, 90000],
-      floor: 'rock', stone: '#a49888', side: '#6e6259', TH: 120, below: 'void', under: '#4e443c', deco: ['earth', 'rocks'] },
+      floor: 'rock', stone: '#a49888', side: '#6e6259', TH: 120, below: 'void', under: '#4e443c', deco: ['earth', 'rocks', 'belt', 'satellite'] },
     hell: { sky: ['#4a0808', '#ff7a32', '#f2eb98', '#ffe0a0'], sunDir: [-0.4, 0.2, -0.9], stars: 0, clouds: 0.9, cloudCol: '#ffd27a', hemi: ['#ffb48a', '#4a1a10', 0.75], sun: ['#ffd8a8', 0.85], ldir: [-0.5, 0.7, -0.4], fog: ['#e88a4a', 5000, 38000],
-      floor: 'rock', stone: '#b06a52', side: '#6e3328', TH: 100, below: 'void', under: '#4f2219', deco: ['spikes', 'cloudsea', 'rocks'] },
+      floor: 'rock', stone: '#b06a52', side: '#6e3328', TH: 100, below: 'void', under: '#4f2219', deco: ['spikes', 'cloudsea', 'rocks', 'lava', 'hgate'] },
     desert: { sky: ['#4a8ad0', '#ffe2b0', '#e8c090', '#fff0c8'], sunDir: [0.5, 0.35, -0.8], stars: 0, clouds: 0.35, hemi: ['#ffe8c8', '#8a5a30', 0.8], sun: ['#fff0d8', 1.05], ldir: [0.5, 0.75, -0.35], fog: ['#f0d0a0', 5000, 38000],
-      floor: 'tiles', tile: 170, stone: '#dfba84', side: '#a8804c', TH: 40, below: 'ground', ground: '#d4a466', deco: ['boulders', 'mesas'] },
+      floor: 'tiles', tile: 170, stone: '#dfba84', side: '#a8804c', TH: 40, below: 'ground', ground: '#d4a466', deco: ['boulders', 'mesas', 'spires', 'deadtrees', 'rubble', 'craterField'] },
     budokai: { sky: ['#2a80e0', '#d4eeff', '#a8d0ea', '#fffae8'], sunDir: [-0.35, 0.6, -0.7], stars: 0, clouds: 0.7, hemi: ['#e8f4ff', '#5a7a3a', 0.8], sun: ['#fffaf0', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#d0e8f8', 6000, 42000],
-      floor: 'tiles', tile: 160, stone: '#fbf9f2', side: '#c9c2b2', TH: 60, below: 'ground', ground: '#6aa84e', grass: 1, deco: ['grandstands', 'temple', 'palms'] },
+      floor: 'tiles', tile: 160, stone: '#fbf9f2', side: '#c9c2b2', TH: 60, below: 'ground', ground: '#6aa84e', grass: 1, deco: ['grandstands', 'temple', 'palms', 'flags', 'lanterns', 'tufts'] },
   },
 
   build(A) {
@@ -320,9 +320,9 @@ DB.ArenaGLBuild = {
     for (let k = 0; k < 3; k++) this.mesh(new THREE.SphereGeometry(10 * s, 8, 6), this.std('#6a4a26'), top.x + Math.cos(k * 2.1) * 12 * s, top.y - 12 * s, top.z + Math.sin(k * 2.1) * 12 * s, g);
     return g; },
   d_palms(P, R, cx, cz) { const kame = this.A.theme === 'kame';
-    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.3 + this.rnd() * 0.25, r = kame ? R * (1.02 + this.rnd() * 0.06) : R * (1.5 + this.rnd() * 0.7), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = kame ? -P.TH + 6 : -P.TH;
-      if (kame) this.mesh(new THREE.CylinderGeometry(70, 110, 40, 10), this.std('#e8cc90', { rough: 1 }), x, y + 4, z);
-      const g = this.palm(380 + this.rnd() * 200, 1, null, x, y, z); this.occ(g, x, z, 120); } },
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.3 + this.rnd() * 0.25, r = kame ? R * (1.28 + this.rnd() * 0.25) : R * (1.5 + this.rnd() * 0.7), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = kame ? -P.TH + 6 : -P.TH;
+      if (kame) this.mesh(this.rough(new THREE.CylinderGeometry(110, 170, 40, 10), 0.15, i), this.std('#e8cc90', { rough: 1 }), x, y + 4, z);   // islote de arena (las palmeras ya no tapan la plataforma)
+      const g = this.palm(kame ? 320 + this.rnd() * 160 : 380 + this.rnd() * 200, kame ? 0.85 : 1, null, x, y, z); this.occ(g, x, z, 120); } },
   /** Islotes lejanos con palmeras (Isla Kame). */
   d_islands(P, R, cx, cz) { const sand = this.std('#ecd39a', { rough: 1, flat: true }), green = this.std('#5aa84a', { rough: 1, flat: true });
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + this.rnd() * 0.4, r = 5000 + this.rnd() * 9000, w = 500 + this.rnd() * 900, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, m = this.mesh(this.rough(new THREE.SphereGeometry(w, 16, 8, 0, 6.2832, 0, Math.PI / 2), 0.15, i), i % 3 ? sand : green, x, -P.TH - 10, z, null, { cast: false, recv: false });
@@ -354,6 +354,91 @@ DB.ArenaGLBuild = {
     for (let i = 0; i < 40; i++) { const a = this.rnd() * 6.2832, r = 4000 + this.rnd() * 14000, h = 1800 + this.rnd() * 4000, w = 200 + this.rnd() * 500; this.mesh(this.rough(new THREE.ConeGeometry(w, h, 6, 4), 0.25, i), m, cx + Math.cos(a) * r, h / 2 - 2200, cz + Math.sin(a) * r, null, { cast: false, recv: false }); } },
   d_cloudsea(P, R, cx, cz) { const nz = this.noise(512, 6, 5, 9), c = this.canvasFrom(512, nz, v => { const k = 0.7 + v * 0.45; return [242 * k, 220 * k, 140 * k]; }), t = this.tex(c, 30, 30);
     const m = this.mesh(new THREE.PlaneGeometry(100000, 100000).rotateX(-Math.PI / 2), this.std('#ffffff', { map: t, rough: 1, em: '#806020', ei: 0.35 }), cx, -1800, cz, null, { cast: false, recv: false }); this.S.anim.push(tt => { t.offset.set(tt * 0.002, tt * 0.001); }); },
+
+  /* ---------- MÁS DETALLE (todo fuera de la zona de combate) ---------- */
+  /** Torneo del Poder: cristales de energía flotando alrededor del borde, girando y latiendo. */
+  d_crystals(P, R, cx, cz) { const L = [];
+    for (let i = 0; i < 18; i++) { const a = i / 18 * 6.2832 + 0.1, r = R * (1.12 + (i % 3) * 0.08), c = i % 2 ? '#b88cff' : '#7ac8ff', m = this.mesh(new THREE.OctahedronGeometry(26 + (i % 4) * 8, 0), this.std(c, { em: c, ei: 1.3, rough: 0.25, metal: 0.2 }), cx + Math.cos(a) * r, 40, cz + Math.sin(a) * r, null, { cast: false });
+      m.scale.y = 1.8; L.push([m, i]); }
+    this.S.anim.push(t => { for (const [m, i] of L) { m.position.y = 60 + Math.sin(t * 0.9 + i) * 26; m.rotation.y = t * 0.6 + i; m.material.emissiveIntensity = 1.0 + 0.5 * Math.sin(t * 2.2 + i); } }); },
+  /** Haces de luz verticales a lo lejos (aditivos, sin niebla). */
+  d_rays(P, R, cx, cz) { const c = document.createElement('canvas'); c.width = 32; c.height = 256; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 32, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(220,200,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 256);
+    const vg = g.createLinearGradient(0, 0, 0, 256); vg.addColorStop(0, 'rgba(0,0,0,1)'); vg.addColorStop(0.2, 'rgba(0,0,0,0)'); vg.addColorStop(0.8, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,1)'); g.globalCompositeOperation = 'destination-out'; g.fillStyle = vg; g.fillRect(0, 0, 32, 256);
+    const t = this.tex(c), L = []; for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + 0.4, r = R * (7 + this.rnd() * 6), m = new THREE.Mesh(new THREE.PlaneGeometry(260 + this.rnd() * 300, 9000), new THREE.MeshBasicMaterial({ map: t, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, opacity: 0.35, side: THREE.DoubleSide, color: i % 2 ? 0xc8a8ff : 0x9cd0ff }));
+      m.position.set(cx + Math.cos(a) * r, 1500, cz + Math.sin(a) * r); m.lookAt(cx, 1500, cz); this.S.scene.add(m); L.push([m, i]); }
+    this.S.anim.push(tt => { for (const [m, i] of L) m.material.opacity = 0.18 + 0.17 * Math.sin(tt * 0.5 + i * 1.7); }); },
+  /** Agujas de roca altísimas a media distancia (páramo de Dragon Ball). */
+  d_spires(P, R, cx, cz) { const m = this.std(this.css(P.ground, 0.85), { map: this.rockTex(2, 8), bump: this.rockTex(2, 8), bs: 7, flat: true }), top = this.std(this.css(P.ground, 1.05), { flat: true });
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + this.rnd() * 0.3, r = R * (3.2 + this.rnd() * 4), h = 1400 + this.rnd() * 2600, w = 120 + this.rnd() * 220, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      const geo = this.rough(new THREE.CylinderGeometry(w * 0.55, w, h, 8, 6), 0.22, i + 40); this.mesh(geo, m, x, h / 2 - P.TH, z, null, { recv: false }); this.mesh(this.rough(new THREE.CylinderGeometry(w * 0.9, w * 0.55, h * 0.06, 8), 0.3, i), top, x, h - P.TH, z, null, { recv: false }); } },
+  /** Cascotes y piedras sueltas por el suelo alrededor del ring. */
+  d_rubble(P, R, cx, cz) { const m = this.std(this.css(P.ground || P.side, 0.8), { map: this.rockTex(1, 1), flat: true }), m2 = this.std(this.css(P.stone, 0.75), { flat: true });
+    for (let i = 0; i < 90; i++) { const a = this.rnd() * 6.2832, r = R * (1.12 + this.rnd() * 1.6), s = 8 + this.rnd() * 26, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      const o = this.mesh(i % 3 ? this.rough(new THREE.IcosahedronGeometry(s, 0), 0.4, i) : new THREE.BoxGeometry(s * 2.2, s * 0.8, s * 1.4), i % 3 ? m : m2, x, -P.TH + s * 0.4, z); o.rotation.set(this.rnd(), this.rnd() * 6, this.rnd() * 0.5); } },
+  /** Cráteres de combates anteriores en el suelo de alrededor. */
+  d_craterField(P, R, cx, cz) { const m = this.std(this.css(P.ground, 0.62), { rough: 1, flat: true }), rim = this.std(this.css(P.ground, 1.1), { rough: 1, flat: true });
+    for (let i = 0; i < 14; i++) { const a = this.rnd() * 6.2832, r = R * (1.6 + this.rnd() * 3), w = 90 + this.rnd() * 220, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      this.mesh(new THREE.CircleGeometry(w, 20).rotateX(-Math.PI / 2), m, x, -P.TH + 1.5, z, null, { cast: false }); this.mesh(this.rough(new THREE.TorusGeometry(w, w * 0.16, 5, 20), 0.35, i).rotateX(Math.PI / 2), rim, x, -P.TH + 3, z, null, { cast: false }); } },
+  /** Árboles secos y retorcidos (páramo). */
+  d_deadtrees(P, R, cx, cz) { const m = this.std('#6a5040', { rough: 1, flat: true });
+    for (let i = 0; i < 12; i++) { const a = this.rnd() * 6.2832, r = R * (1.4 + this.rnd() * 2.5), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, h = 160 + this.rnd() * 160, g = new THREE.Group(); g.position.set(x, -P.TH, z); this.S.scene.add(g);
+      const cur = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0, 0), new THREE.Vector3((this.rnd() - 0.5) * 40, h * 0.5, (this.rnd() - 0.5) * 40), new THREE.Vector3((this.rnd() - 0.5) * 70, h, (this.rnd() - 0.5) * 70)]); this.mesh(new THREE.TubeGeometry(cur, 6, 9, 5), m, 0, 0, 0, g);
+      for (let k = 0; k < 4; k++) { const p0 = cur.getPoint(0.5 + k * 0.15), b = new THREE.CatmullRomCurve3([p0, p0.clone().add(new THREE.Vector3((this.rnd() - 0.5) * 120, 40 + this.rnd() * 50, (this.rnd() - 0.5) * 120))]); this.mesh(new THREE.TubeGeometry(b, 3, 4, 4), m, 0, 0, 0, g); }
+      this.occ(g, x, z, 60); } },
+  /** Namek: casas namekianas (cúpulas blancas con ventanas redondas) en islotes del lago. */
+  d_nhouses(P, R, cx, cz) { const w = this.std('#f2f4ea', { rough: 0.6 }), win = this.std('#2a3a44', { rough: 0.4 }), isl = this.std('#6a9a5a', { rough: 1, flat: true });
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + 0.5, r = R * (2.4 + this.rnd() * 2.2), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = new THREE.Group(); g.position.set(x, -P.TH - 6, z); g.lookAt(cx, -P.TH, cz); this.S.scene.add(g);
+      this.mesh(this.rough(new THREE.CylinderGeometry(260, 320, 50, 12), 0.15, i), isl, 0, 12, 0, g);
+      for (let k = 0; k < 1 + (i % 3); k++) { const s = 0.7 + this.rnd() * 0.5, ox = (k - 1) * 170, d = this.mesh(new THREE.SphereGeometry(110 * s, 18, 12, 0, 6.2832, 0, Math.PI / 1.8), w, ox, 30, 0, g); d.scale.y = 1.25;
+        for (let q = 0; q < 3; q++) this.mesh(new THREE.CircleGeometry(16 * s, 12), win, ox + Math.cos(q * 1.2 - 1.2) * 92 * s, 80 * s + 30, Math.sin(q * 1.2 - 1.2) * 0 + 98 * s, g, { cast: false }); } } },
+  /** Rocas que asoman del agua. */
+  d_waterRocks(P, R, cx, cz) { const m = this.std(this.A.theme === 'namek' ? '#5a8a80' : '#8a7a6a', { map: this.rockTex(1, 1), flat: true });
+    for (let i = 0; i < 26; i++) { const a = this.rnd() * 6.2832, r = R * (1.35 + this.rnd() * 3), s = 30 + this.rnd() * 90, o = this.mesh(this.rough(new THREE.IcosahedronGeometry(s, 1), 0.4, i + 9), m, cx + Math.cos(a) * r, -P.TH - s * 0.35, cz + Math.sin(a) * r); o.scale.y = 0.7; } },
+  /** Matas de hierba alrededor del borde. */
+  d_tufts(P, R, cx, cz) { const col = this.A.theme === 'namek' ? ['#7cd06a', '#5fb050'] : ['#6ab84e', '#8ad06a'], mats = col.map(c => this.std(c, { rough: 1, side: THREE.DoubleSide })), y0 = this.A.theme === 'budokai' ? -P.TH : -P.TH + (P.below === 'water' ? P.TH : 0);
+    for (let i = 0; i < 70; i++) { const a = this.rnd() * 6.2832, r = this.A.theme === 'budokai' ? R * (1.15 + this.rnd() * 1.4) : R * (0.96 + this.rnd() * 0.035), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = new THREE.Group(); g.position.set(x, y0, z); this.S.scene.add(g);
+      for (let k = 0; k < 5; k++) { const b = this.mesh(new THREE.ConeGeometry(5, 30 + this.rnd() * 30, 3), mats[k % 2], (this.rnd() - 0.5) * 24, 16, (this.rnd() - 0.5) * 24, g, { cast: false }); b.rotation.set((this.rnd() - 0.5) * 0.6, 0, (this.rnd() - 0.5) * 0.6); } } },
+  /** Gaviotas que cruzan el cielo (Isla Kame). */
+  d_gulls(P, R, cx, cz) { const m = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: true }), L = [];
+    for (let i = 0; i < 9; i++) { const g = new THREE.Group(); this.S.scene.add(g); const wl = this.mesh(new THREE.PlaneGeometry(60, 14), m, -30, 0, 0, g, { cast: false }), wr = this.mesh(new THREE.PlaneGeometry(60, 14), m, 30, 0, 0, g, { cast: false }); L.push([g, wl, wr, i, R * (2 + this.rnd() * 3), 900 + this.rnd() * 900]); }
+    this.S.anim.push(t => { for (const [g, wl, wr, i, r, h] of L) { const a = t * 0.05 + i * 0.7; g.position.set(cx + Math.cos(a) * r, h + Math.sin(t + i) * 40, cz + Math.sin(a) * r); g.rotation.y = -a; const f = Math.sin(t * 7 + i) * 0.5; wl.rotation.z = f; wr.rotation.z = -f; } }); },
+  /** Una barca de remos meciéndose cerca de la orilla. */
+  d_boat(P, R, cx, cz) { const g = new THREE.Group(), a = 0.9, r = R * 1.7; g.position.set(cx + Math.cos(a) * r, -P.TH + 4, cz + Math.sin(a) * r); this.S.scene.add(g); const wood = this.std('#9a6a3a', { rough: 0.9 });
+    this.mesh(new THREE.BoxGeometry(220, 34, 80), wood, 0, 0, 0, g); this.mesh(new THREE.BoxGeometry(200, 8, 64), this.std('#7a4a2a'), 0, 18, 0, g); this.mesh(new THREE.CylinderGeometry(4, 4, 200, 6).rotateZ(1.1), wood, 30, 30, 50, g);
+    this.S.anim.push(t => { g.rotation.z = Math.sin(t * 1.3) * 0.06; g.position.y = -P.TH + 4 + Math.sin(t * 1.1) * 4; }); },
+  /** Sala del Tiempo: columnas gigantes perdidas en la blancura y la escalera de la entrada. */
+  d_tpillars(P, R, cx, cz) { const m = this.std('#ffffff', { rough: 0.5 });
+    for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + 0.3, r = R * (3.5 + (i % 2) * 2.5); this.mesh(new THREE.CylinderGeometry(90, 110, 3000, 16), m, cx + Math.cos(a) * r, 1500, cz + Math.sin(a) * r, null, { recv: false }); }
+    for (let k = 0; k < 6; k++) this.mesh(new THREE.BoxGeometry(400 - k * 30, 20, 60), this.std('#eef0f4'), cx, 10 + k * 20, cz - R * 3.2 + 360 + 60 * (6 - k), null); },
+  /** Polvo luminoso suspendido en el aire. */
+  d_motes(P, R, cx, cz) { const N = 160, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const a = this.rnd() * 6.2832, r = this.rnd() * R * 3; pos[i * 3] = cx + Math.cos(a) * r; pos[i * 3 + 1] = 40 + this.rnd() * 900; pos[i * 3 + 2] = cz + Math.sin(a) * r; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xc8d8ff, size: 10, transparent: true, opacity: 0.7, depthWrite: false })); this.S.scene.add(pts);
+    this.S.anim.push(t => { pts.rotation.y = t * 0.01; pts.position.y = Math.sin(t * 0.3) * 30; }); },
+  /** Órbita: cinturón de asteroides girando lejos. */
+  d_belt(P, R, cx, cz) { const m = this.std('#7a6e64', { map: this.rockTex(1, 1), flat: true }), g = new THREE.Group(); g.position.set(cx, -600, cz); this.S.scene.add(g);
+    for (let i = 0; i < 70; i++) { const a = this.rnd() * 6.2832, r = R * (6 + this.rnd() * 3), s = 40 + this.rnd() * 160, o = this.mesh(this.rough(new THREE.IcosahedronGeometry(s, 0), 0.4, i), m, Math.cos(a) * r, (this.rnd() - 0.5) * 500, Math.sin(a) * r, g, { cast: false, recv: false }); o.rotation.set(this.rnd() * 3, this.rnd() * 3, 0); }
+    this.S.anim.push(t => { g.rotation.y = t * 0.01; }); },
+  /** Un satélite artificial con paneles solares cruzando despacio. */
+  d_satellite(P, R, cx, cz) { const g = new THREE.Group(); this.S.scene.add(g); const body = this.std('#d8d8e0', { metal: 0.6, rough: 0.35 }), pan = this.std('#2a4a9a', { metal: 0.4, rough: 0.3, em: '#101830', ei: 0.4 });
+    this.mesh(new THREE.CylinderGeometry(60, 60, 200, 12).rotateZ(Math.PI / 2), body, 0, 0, 0, g); for (const sx of [-260, 260]) this.mesh(new THREE.BoxGeometry(300, 4, 120), pan, sx, 0, 0, g);
+    this.S.anim.push(t => { const a = t * 0.02; g.position.set(cx + Math.cos(a) * R * 5, 1800, cz - R * 4 + Math.sin(a) * R * 2); g.rotation.y = t * 0.15; }); },
+  /** Infierno: ríos y charcas de lava brillante sobre el mar de nubes y grietas incandescentes en las rocas. */
+  d_lava(P, R, cx, cz) { const nz = this.noise(256, 6, 4, 55), c = this.canvasFrom(256, nz, v => { const k = Math.pow(v, 1.6); return [255, 90 + k * 160, 20 + k * 60]; }), t = this.tex(c, 3, 3), m = this.std('#ffffff', { map: t, em: '#ff5a10', ei: 1.4, rough: 0.6, emissiveMap: null }); m.emissiveMap = t;
+    for (let i = 0; i < 10; i++) { const a = this.rnd() * 6.2832, r = R * (2 + this.rnd() * 4), w = 300 + this.rnd() * 600, o = this.mesh(this.rough(new THREE.CircleGeometry(w, 18), 0.25, i).rotateX(-Math.PI / 2), m, cx + Math.cos(a) * r, -1790, cz + Math.sin(a) * r, null, { cast: false, recv: false }); o.scale.z = 0.5 + this.rnd(); }
+    this.S.anim.push(tt => { t.offset.set(tt * 0.01, tt * 0.006); m.emissiveIntensity = 1.2 + 0.35 * Math.sin(tt * 1.7); }); },
+  /** La gran puerta del Infierno, a lo lejos. */
+  d_hgate(P, R, cx, cz) { const g = new THREE.Group(), a = -Math.PI / 2 + 0.6, D = R * 6; g.position.set(cx + Math.cos(a) * D, -800, cz + Math.sin(a) * D); g.lookAt(cx, -800, cz); this.S.scene.add(g); const st = this.std('#5a1a14', { map: this.rockTex(2, 4), flat: true }), gl = this.std('#ffb040', { em: '#ff7a10', ei: 1.2 });
+    for (const sx of [-700, 700]) this.mesh(new THREE.BoxGeometry(260, 2600, 260), st, sx, 1300, 0, g); this.mesh(new THREE.BoxGeometry(1900, 260, 300), st, 0, 2700, 0, g); this.mesh(new THREE.BoxGeometry(1150, 2200, 40), this.std('#2a0806', { em: '#3a0a04', ei: 0.6 }), 0, 1100, 0, g);
+    this.mesh(new THREE.TorusGeometry(260, 30, 8, 24), gl, 0, 1500, 30, g, { cast: false }); },
+  /** Torneo de Artes Marciales: mástiles con banderas que ondean. */
+  d_flags(P, R, cx, cz) { const pole = this.std('#e8e2d0', { rough: 0.6 }), cols = ['#e8261c', '#2f6fd8', '#ffd23c', '#2fb85a'], L = [];
+    for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832 + 0.39, r = R * 1.5, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; this.mesh(new THREE.CylinderGeometry(6, 8, 520, 8), pole, x, -P.TH + 260, z);
+      const geo = new THREE.PlaneGeometry(180, 110, 12, 4), f = this.mesh(geo, this.std(cols[i % 4], { rough: 0.8, side: THREE.DoubleSide }), x + 90, -P.TH + 450, z, null, { cast: false }); f.rotation.y = this.rnd() * 6; L.push([geo, geo.attributes.position.array.slice(), i]); }
+    this.S.anim.push(t => { for (const [geo, base, i] of L) { const p = geo.attributes.position.array; for (let k = 0; k < p.length; k += 3) { const u = (base[k] + 90) / 180; p[k + 2] = Math.sin(t * 4 + base[k] * 0.05 + i) * 18 * u; } geo.attributes.position.needsUpdate = true; } }); },
+  /** Farolillos de papel colgando alrededor del ring (brillan un poco). */
+  d_lanterns(P, R, cx, cz) { const m = this.std('#ff6a3a', { em: '#ff7a3a', ei: 0.8, rough: 0.6 }), L = [];
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, r = R * 1.25, o = this.mesh(new THREE.SphereGeometry(26, 12, 8), m, cx + Math.cos(a) * r, -P.TH + 300, cz + Math.sin(a) * r, null, { cast: false }); o.scale.y = 1.3; L.push([o, i]); }
+    this.S.anim.push(t => { for (const [o, i] of L) o.position.y = -P.TH + 300 + Math.sin(t * 1.2 + i) * 6; }); },
   /** Torneo de Artes Marciales: gradas escalonadas con asientos a los cuatro lados (sin público) */
   d_grandstands(P, R, cx, cz) {
     const conc = this.std('#d8d2c4', { map: this.rockTex(8, 1), rough: 0.9 }), seatC = ['#d84a3a', '#3a7ad8', '#e8c040'], wall = this.std('#c8baa0', { map: this.rockTex(10, 2), rough: 0.9 }), roof = this.std('#b8382a', { rough: 0.6 });

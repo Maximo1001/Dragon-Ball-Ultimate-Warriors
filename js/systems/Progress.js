@@ -63,6 +63,8 @@
     A('chal3', 'ACEPTO EL RETO', 'Supera 3 desafíos.', 600, () => Object.keys(DB.Settings.chal || {}).length >= 3),
     A('chalAll', 'NINGÚN RETO ES IMPOSIBLE', 'Supera todos los desafíos.', 3000, () => DB.VS_CHALLENGES.every(d => (DB.Settings.chal || {})[d.id])),
     A('tdp1', 'ÚLTIMO EN PIE', 'Gana el Torneo del Poder.', 2500, c => c.P.st.tdp >= 1),
+    A('boss1', 'CAZADOR DE GIGANTES', 'Derrota a un jefe en el MODO JEFE.', 800, c => !!(c.w && c.w.bossCfg && c.win)),
+    A('bossAll', 'NINGÚN GIGANTE EN PIE', 'Derrota a todos los jefes del MODO JEFE.', 4000, c => DB.BOSSES.every(b => c.P.seen['bo_' + b.id])),
     A('p2', 'RIVALES DE VERDAD', 'Juega un combate a 2 JUGADORES.', 300, c => c.kind === 'p2'),
     A('arcade', 'CAMPAÑA ARCADE', 'Completa la campaña arcade del beat \'em up.', 1500, c => c.mode === 'arcade' && c.win && !c.w.storyMode),
     A('camp', 'HISTORIA DE UN GUERRERO', 'Completa la historia de un personaje en el beat \'em up.', 1500, c => c.mode === 'campaign' && c.win),
@@ -105,12 +107,13 @@
           if (kind === 'story' && win) { const id = S.ch.id, SS = DB.Settings.story = DB.Settings.story || {}, rk = rank || 'C'; if (!SS[id] || 'SABCD'.indexOf(rk) < 'SABCD'.indexOf(SS[id])) SS[id] = rk; if (!P.seen['st_' + id]) { P.seen['st_' + id] = 1; st.story++; add(400 * dm, 'CAPÍTULO SUPERADO'); ballChance = 1; } }
           if (kind === 'tour' && win) { add(250 * dm, 'RONDA DEL TORNEO'); if (S.round === 2) { st.tours++; add(1500 * dm, '¡CAMPEÓN DEL TORNEO!'); ballChance = 1; } }
           if (kind === 'surv' && win) { add((60 + S.n * 40) * dm, `SUPERVIVENCIA · COMBATE ${S.n + 1}`); if ((S.n + 1) % 5 === 0) ballChance = 1; }
+          if (w.bossCfg && win) { const id = w.bossCfg.id; if (!P.seen['bo_' + id]) { P.seen['bo_' + id] = 1; add(1500 * dm, `JEFE DERROTADO: ${w.bossCfg.name}`); ballChance = 1; } else add(400 * dm, 'JEFE DERROTADO'); }
+          if (w.royale && win) { st.tdp++; add(1800 * dm, '¡ÚLTIMO EN PIE EN EL TORNEO DEL PODER!'); ballChance = 1; }
           if (kind === 'chal' && win && S.c.ok(w)) { if (!P.seen['ch_' + S.c.id]) { P.seen['ch_' + S.c.id] = 1; add(600 * dm, 'DESAFÍO SUPERADO'); ballChance = 1; } }
         }
       } else {   // beat 'em up
         st.kills += w.kills || 0; add(Math.min(2500, (w.score || 0) / 40) * dm, 'PUNTOS');
         if (win && (g.mode === 'arcade' || g.mode === 'campaign')) { add(1200 * dm, g.mode === 'arcade' ? 'CAMPAÑA COMPLETADA' : 'HISTORIA COMPLETADA'); ballChance = 1; st.byChar[g.charId] = (st.byChar[g.charId] || 0) + 1; }
-        if (w.tdp && win) { st.tdp++; add(2000 * dm, '¡ÚLTIMO EN PIE!'); ballChance = 1; }
       }
       P.zeni += R.zeni; st.zeniAll += R.zeni;
       if (ballChance && Math.random() < ballChance) R.ball = this.ball();

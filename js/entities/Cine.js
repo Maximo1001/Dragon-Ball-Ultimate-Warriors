@@ -14,7 +14,7 @@
    sk.abs: el daño es absoluto (no se multiplica por la fuerza: los definitivos generados quedan igualados entre formas). */
 Object.assign(DB.Fighter.prototype, {
   cineStart(world) {
-    const sk = this.currentSkill, foe = world.player === this ? world.opp : world.player;
+    const sk = this.currentSkill, foe = this.foeOf(world);
     if (sk.q) { this.qStart(world, sk, foe); return; }
     this.cine = { i: -1, t: 0, dur: 0, foe, got: false, hit: 0, sk, fx: 0 }; this.cineNext(world);
     const S = sk.cine; if (S.kind === 'proj' && S.p && S.orb) { let pre = 0; for (const st of S.steps) { if (st.check) { pre += st.chk != null ? st.chk : this.cineDur(st); break; } pre += this.cineDur(st); }   // la esfera crece sobre su cabeza hasta que la lanza

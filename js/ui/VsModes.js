@@ -173,6 +173,28 @@ DB.Scenes = DB.Scenes || {};
       U.plain(ctx, 'ENTER: luchar · ESC: retirarse (guarda el récord)', W / 2, H - 14, 13, '#fff', 'center', true);
     }
   };
+  // ======================================================================== MODO JEFE: elegir jefe
+  DB.Scenes.bosssel = { sel: 0,
+    enter(g) { this.sel = this.sel || 0; },
+    rect(i) { return { x: 26, y: 100 + i * 48, w: 330, h: 42 }; },
+    pick(g) { DB.Audio.play('transformBoom'); g.bossId = DB.BOSSES[this.sel].id; g.mode = 'boss'; g.go('charselect'); },
+    update(g) { const L = DB.BOSSES, I = DB.Input, n = L.length, m = I.mouse;
+      if (I.wasPressed('up')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('down')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
+      if (m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { if (this.sel === i) { this.pick(g); return; } this.sel = i; DB.Audio.play('block'); }
+      if (m.clicked && inRect(m, { x: 560, y: 450, w: 300, h: 50 })) { this.pick(g); return; }
+      if (I.wasPressed('confirm')) { this.pick(g); return; } if (I.wasPressed('back')) g.go('vsmode'); },
+    draw(g, ctx) {
+      const t = g.t, L = DB.BOSSES, P = DB.Progress.P, B = L[this.sel]; U.background(ctx, t, 'namek_bg'); ctx.fillStyle = 'rgba(30,6,4,0.2)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
+      U.text(ctx, 'MODO JEFE', W / 2, 62, 44, ['#ffe0c0', '#ff5a3c'], 'center'); U.plain(ctx, `${L.filter(b => P.seen['bo_' + b.id]).length} / ${L.length} JEFES DERROTADOS`, W / 2, 86, 13, '#ffd27a', 'center', true);
+      L.forEach((b, i) => { const r = this.rect(i), on = i === this.sel, done = P.seen['bo_' + b.id]; U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.95 : 0.7); if (on) { ctx.strokeStyle = '#ff7a4a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); }
+        U.plain(ctx, b.name, r.x + 14, r.y + 20, 15, on ? '#fff' : '#d8dbe4', 'left', true); U.plain(ctx, b.title, r.x + 14, r.y + 36, 10, '#ffb08a', 'left', false); U.plain(ctx, done ? '★' : '·', r.x + r.w - 16, r.y + 28, 20, done ? '#ffd23c' : '#777', 'center', true); });
+      const sc = 1 + 0.03 * Math.sin(t * 2); ctx.save(); ctx.translate(690, 360); ctx.scale(sc, sc); ctx.translate(-690, -360); portrait(ctx, B.id, B.form, 690, 366, 205 * Math.min(1.2, B.giant / 1.5), -1); ctx.restore();
+      U.text(ctx, B.name, 690, 112, 36, ['#ffffff', '#ff6a3c'], 'center'); U.plain(ctx, B.title + '  ·  ' + ((DB.ARENAS[B.stage] || {}).name || ''), 690, 134, 12, '#ffd27a', 'center', true);
+      U.panel(ctx, 470, 376, 440, 66); DB.Scenes.menu.wrap(ctx, B.intro, 488, 402, 410, 14);
+      U.button(ctx, 560, 450, 300, 50, '¡A POR ÉL!', true, null, t);
+      U.plain(ctx, '↑↓ elegir jefe · ENTER elegir tu guerrero · ESC volver', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center', true);
+    }
+  };
   // ======================================================================== DESAFÍOS: lista
   DB.Scenes.chal = {
     enter(g) { this.sel = this.sel || 0; this.cs = this.cs || 0; },

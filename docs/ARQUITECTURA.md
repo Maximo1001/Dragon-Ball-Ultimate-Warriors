@@ -260,8 +260,17 @@ Broly es únicamente el SSJ Legendario de la película de Z (set ZL3 `broly_lssj
 ## 2 jugadores y mandos
 `DB.Input` lee también mandos (Gamepad API) y las teclas del jugador 2 (`DB.Config.CONTROLS2`: flechas + teclado numérico). En el modo 2 JUGADORES (1 VS 1), el rival es un `DB.Player2` (bando 'enemy', `human`), que lee `DB.Input.p2`. Con dos mandos hay uno por jugador; con uno, es del jugador 2. Los comportamientos «de jugador» (escapes, rodar al caer, elección de técnica) usan `f.human` en vez del bando.
 
-## Torneo del Poder (beat 'em up)
-Ocho guerreros todos contra todos en la arena del Torneo del Poder: cada rival es su propio bando (`tdp0`…`tdp6`), elige a quién atacar cada pocos segundos (`World.tdpTarget`; para la IA se cambia `world.player` por su blanco mientras piensa) y se elimina por K.O. o fuera del ring (`World.tdpRingOut`: un golpe que te lanza contra el borde).
+## Torneo del Poder (arena 3D)
+Ocho guerreros todos contra todos en cualquiera de las arenas 3D del 1 VS 1 (`World` en modo versus con `opts.royale`): cada rival es su propio bando (`tdp0`…`tdp6`), elige a quién atacar cada pocos segundos (`World.royaleTarget`; para la IA se cambia `world.player` por su blanco mientras piensa) y se elimina por K.O. o fuera del ring. La cámara no gira y `Arena3D` recorre `w.fighters` en vez de la pareja.
+
+## Modo Jefe
+`js/data/bosses.js` (`DB.BOSSES`): 8 jefes con escenario, tamaño (`giant`: escala el dibujo, la caja de daño y el alcance de sus golpes), vida, daño, ataques y frases de fase. `World.bossUpdate` lleva tres fases (66 % y 33 %: rugido, empujón, más daño y velocidad), la RESISTENCIA (los golpes la gastan; vacía = 3,5 s aturdido y +35 % de daño recibido) y los ataques de área avisados en el suelo (`w.bossFx`, dibujados en `Arena3D.drawDecals`): onda sísmica, lluvia de Ki y embestida; se esquivan saliendo de la zona o saltando. Sin reloj ni fuera del ring. Primera victoria contra cada jefe: zeni extra y una Bola de Dragón.
+
+## Arenas 3D: más detalle
+`js/world/ArenaGL.js` añade por escenario cristales y rayos (Torneo del Poder), agujas, escombros y cráteres (Cell, Páramo), casas namekianas y rocas en el agua (Namek), gaviotas, barca e islotes con palmeras (Isla Kame), pilares y motas (Sala del Tiempo), cinturón de asteroides y satélite (Órbita), lava y puerta (Infierno), banderas y farolillos (Torneo de Artes Marciales). Lo que tapa la cámara se oculta a menos de 1500 unidades.
+
+## Presentación
+Frase de victoria por personaje y por rivalidad (`DB.WIN_QUOTES`, `DB.WIN_RIVALRY` en `js/data/quotes.js`), repetición del K.O. a cámara lenta antes de los resultados (`js/ui/Replay.js`: graba los últimos 3 s a 20 fps) y consejos en la pantalla de carga.
 
 ## Equilibrio
-`js/data/balance.js` (`DB.BALANCE`) multiplica vida, fuerza y defensa de cada personaje. Se ajustó con rondas de todos contra todos CPU contra CPU (más de mil combates por ronda, `baliter.py` en el entorno de pruebas) hasta que ningún guerrero gana casi siempre ni casi nunca.
+`js/data/balance.js` (`DB.BALANCE`) multiplica vida, fuerza y defensa de cada personaje. Se ajustó con rondas de todos contra todos CPU contra CPU (más de mil combates por ronda, `baliter.py` en el entorno de pruebas) hasta que ningún guerrero gana casi siempre ni casi nunca. Krillin recibió más vida, fuerza y golpes, y su BALA DISPERSA ahora persigue al rival y acaba con un remate (antes casi no hacía daño porque el primer impacto lo derribaba).
