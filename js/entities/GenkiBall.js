@@ -6,9 +6,9 @@ DB.GenkiBall = class {
   get k() { return Math.min(this.sk.maxScale, 2 + Math.floor(this.t / this.sk.growStep)); }   // píxeles de pantalla por píxel de sprite: 2 -> 3 -> 4 (escala ENTERA creciente)
   update(dt, world) {
     const o = this.owner;
-    if (!this.thrown) {
+    if (!this.thrown) {   // cargando: sobre su cabeza (también si está volando)
       if (!o.alive || o.state !== 'cast') { this.on = false; return; }                // interrumpida: se pierde
-      this.t += dt; this.x = o.x + o.facing * (this.sk.ballX || 0); this.y = o.y; if (Math.random() < 0.6) world.effects.energy(o.x + (Math.random() - 0.5) * 400, o.y - 20, 40, 300, this.sk.particle || '#9fd0ff'); return;
+      this.t += dt; this.x = o.x + o.facing * (this.sk.ballX || 0); this.y = o.y; this.z = 275 + (o.z || 0); if (Math.random() < 0.6) world.effects.energy(o.x + (Math.random() - 0.5) * 400, o.y - 20, 40, 300, this.sk.particle || '#9fd0ff'); return;
     }
     const d = this.sk.speed * dt; this.x += this.dir * d; this.travel += d; this.z += (110 - this.z) * Math.min(1, 3 * dt);
     const hit = world.fighters.some(f => f.team !== o.team && f.alive && Math.abs(f.x - this.x) < 70 + this.k * 20 && Math.abs(f.y - this.y) < 60);

@@ -63,6 +63,7 @@ DB.Game = {
   toggleFullscreen() { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) { /* no permitido en este contexto */ } },
   update(dt) {
     DB.Input.poll && DB.Input.poll();   // mandos
+    if (DB.Music) DB.Music.update(this, dt);   // música de los menús
     if (DB.Cinema && DB.Cinema.active) { this.t += dt; DB.Cinema.update(dt); return; }   // cinemática del anime: el juego espera
     if (DB.Input.wasPressed('fullscreen')) this.toggleFullscreen();
     const I = DB.Input; this.t += dt; if (this.fade > 0) this.fade -= dt;
@@ -82,6 +83,7 @@ DB.Game = {
       { const T = this.TIPS, tip = T[Math.floor(this.t / 4) % T.length]; DB.UI.plain(ctx, 'CONSEJO', 480, 350, 13, '#ffd27a', 'center', true); DB.UI.plain(ctx, tip, 480, 374, 15, '#ffffff', 'center', true);
         try { const P = DB.Progress && DB.Progress.P; if (P) DB.UI.plain(ctx, `${P.zeni} ZENI  ·  ${P.balls.filter(Boolean).length} / 7 BOLAS DE DRAGÓN  ·  ${Object.keys(P.ach).length} LOGROS`, 480, 430, 12, '#9fd8ff', 'center', true); } catch (e) { /* sin progreso */ } }
     } else { const s = DB.Scenes[this.state]; if (s) s.draw(this, ctx); const m = ctx.getTransform(); if (Math.abs(m.e - C.OX * Q) > 0.5 || Math.abs(m.a - Q) > 0.01) { if (!this._tw) { this._tw = 1; console.error('[render] save/restore desequilibrado en la escena ' + this.state); } ctx.setTransform(Q, 0, 0, Q, C.OX * Q, 0); } DB.Touch.draw(ctx, this.world); }   // vigilancia: un restore() de más desplazaba todo el dibujo
+    if (DB.Music && this.state !== 'loading') DB.Music.draw(ctx, this);
     if (DB.Replay) DB.Replay.capture(this, 1 / 60);   // repetición del K.O.
     if (this.state !== 'loading' && DB.Touch && DB.Touch.drawBack) DB.Touch.drawBack(ctx);   // botón VOLVER en el móvil
     if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, this.fade / 0.25)})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); }

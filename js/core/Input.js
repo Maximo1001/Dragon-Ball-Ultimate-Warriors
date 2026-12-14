@@ -31,7 +31,7 @@ DB.Input = (function () {
   function bindMouse(canvas) {
     const pos = e => { const r = canvas.getBoundingClientRect(); mouse.x = (e.clientX - r.left) * DB.Config.VIEW_W / r.width - DB.Config.OX; mouse.y = (e.clientY - r.top) * DB.Config.VIEW_H / r.height; };
     canvas.addEventListener('mousemove', e => { pos(e); mouse.moved = true; });
-    canvas.addEventListener('mousedown', e => { pos(e); mouse.clicked = true; mouse.down = true; mouse.sy = mouse.y; mouse.dragDY = 0; mouse.dragged = false; mouse.touch = false; });
+    canvas.addEventListener('mousedown', e => { if (DB.Audio) DB.Audio.init(); pos(e); mouse.clicked = true; mouse.down = true; mouse.sy = mouse.y; mouse.dragDY = 0; mouse.dragged = false; mouse.touch = false; });
     canvas.addEventListener('mousemove', e => { if (mouse.down) { mouse.dragDY = mouse.y - mouse.sy; if (Math.abs(mouse.dragDY) > 10) mouse.dragged = true; } });
     window.addEventListener('mouseup', () => { if (mouse.down) { mouse.down = false; mouse.released = true; } });
     canvas.addEventListener('wheel', e => { mouse.wheel += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });

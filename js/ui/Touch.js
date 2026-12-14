@@ -32,7 +32,7 @@ DB.Touch = {
   init(canvas) {
     this.canvas = canvas;
     const opt = { passive: false };
-    canvas.addEventListener('touchstart', e => { e.preventDefault(); this.setActive(); for (const t of e.changedTouches) this.start(t.identifier, ...this.pos(t)); }, opt);
+    canvas.addEventListener('touchstart', e => { e.preventDefault(); if (DB.Audio) DB.Audio.init(); this.setActive(); for (const t of e.changedTouches) this.start(t.identifier, ...this.pos(t)); }, opt);
     canvas.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) this.move(t.identifier, ...this.pos(t)); }, opt);
     const end = e => { e.preventDefault(); for (const t of e.changedTouches) this.end(t.identifier); };
     canvas.addEventListener('touchend', end, opt); canvas.addEventListener('touchcancel', end, opt);

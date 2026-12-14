@@ -163,7 +163,9 @@
   };
   /** Rótulo central (ROUND / FIGHT / K.O.): viñeta inclinada con líneas cinéticas radiales y onomatopeya. */
   const banner = (ctx, world) => {
-    const v = world.v; if (!v.text) return; const H = DB.Config.VIEW_H, k = Math.min(1, v.t * 5), ko = v.text === 'K.O.', fight = /FIGHT|PERFECTO|TIEMPO/.test(v.text), y = 250, h = 110 * k, col = ko ? P2 : fight ? GOLD : P1;
+    const v = world.v; if (!v.text) return; const H = DB.Config.VIEW_H, ko0 = v.text === 'K.O.' && v.phase === 'ko';
+    if (ko0 && v.t < 0.18) return;   // K.O.: primero la viñeta de impacto (ImpactFrame 'ko'), luego cae el rótulo
+    const tt = ko0 ? v.t - 0.18 : v.t, k = Math.min(1, tt * 5), ko = v.text === 'K.O.', fight = /FIGHT|PERFECTO|TIEMPO/.test(v.text), y = 250, h = 110 * k, col = ko ? P2 : fight ? GOLD : P1;
     ctx.save();
     if (ko || fight) { ctx.save(); ctx.globalAlpha = 0.55 * k; ctx.translate(W / 2, y); ctx.fillStyle = INK; for (let i = 0; i < 60; i++) { const a = i / 60 * 6.283 + v.t * 0.4, w2 = 0.012 + 0.012 * ((i * 7) % 3); ctx.beginPath(); ctx.moveTo(Math.cos(a - w2) * 900, Math.sin(a - w2) * 900); ctx.lineTo(Math.cos(a) * 200, Math.sin(a) * 120); ctx.lineTo(Math.cos(a + w2) * 900, Math.sin(a + w2) * 900); ctx.fill(); } ctx.restore(); }   // líneas de concentración
     const band = () => { ctx.beginPath(); ctx.moveTo(-20, y - h / 2 + 16); ctx.lineTo(W + 20, y - h / 2 - 16); ctx.lineTo(W + 20, y + h / 2 - 16); ctx.lineTo(-20, y + h / 2 + 16); ctx.closePath(); };
@@ -171,7 +173,9 @@
     ctx.fillStyle = 'rgba(11,11,16,0.85)'; for (let i = 0; i < 18; i++) { const r = Math.sin(i * 91.7) * 43758.5, q = r - Math.floor(r), ly = y - h / 2 + q * h, L2 = 120 + q * 300, lx = ((q * 4000 + v.t * 1800) % (W + L2)) - L2; ctx.fillRect(lx, ly, L2, 1.5 + q * 2); }   // líneas cinéticas horizontales
     ctx.restore(); band(); ink(ctx, 5);
     if (ko || fight) { ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-0.05); ctx.scale(k, k); burst(ctx, 0, 0, 260, 86, 22, 0.32, 2); ctx.fillStyle = col; ctx.fill(); ink(ctx, 5); burst(ctx, 0, 0, 200, 64, 22, 0.25, 4); ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.restore(); }
-    const sc = 1 + (1 - k) * 0.6; ctx.translate(W / 2, y + 26); ctx.rotate(-0.05); ctx.scale(sc, sc); ctx.globalAlpha = k;
+    if (ko && tt < 0.6) { ctx.save(); ctx.translate(W / 2, y); ctx.strokeStyle = `rgba(255,255,255,${1 - tt / 0.6})`; ctx.lineWidth = 3; for (let i = 0; i < 12; i++) { let a = i / 12 * 6.283 + 0.2, r = 120, x = Math.cos(a) * r, yy = Math.sin(a) * r * 0.5; ctx.beginPath(); ctx.moveTo(x, yy);   // GRIETAS: el rótulo cae como un mazazo y raja la pantalla
+        for (let s = 0; s < 5; s++) { a += Math.sin(i * 7.1 + s * 3.3) * 0.25; r += 60 + 40 * Math.abs(Math.sin(i + s)); x = Math.cos(a) * r; yy = Math.sin(a) * r * 0.55; ctx.lineTo(x, yy); } ctx.stroke(); } ctx.restore(); }
+    const sc = ko ? (tt < 0.12 ? 2.6 - tt / 0.12 * 1.75 : 0.85 + 0.15 * Math.min(1, (tt - 0.12) / 0.15) + Math.sin(Math.min(1, (tt - 0.12) / 0.3) * Math.PI) * 0.08) : 1 + (1 - k) * 0.6; ctx.translate(W / 2, y + 26); ctx.rotate(-0.05); ctx.scale(sc, sc); ctx.globalAlpha = k;
     sfx(ctx, v.text, 0, 0, v.text.length > 8 ? 64 : 86, ko ? ['#ffffff', '#ff8a8a'] : fight ? ['#fffbd8', '#ffb21a'] : ['#ffffff', '#bfe0ff'], 'center', col);
     ctx.restore();
   };
@@ -266,16 +270,27 @@
     const wf = v.winner === 0 ? world.player : world.opp, lf = v.winner === 0 ? world.opp : world.player; if (!wf) return; if (!v._wq || v._wqW !== wf) { v._wq = DB.winQuoteFor(wf.character.id, lf.character.id); v._wqW = wf; }
     const txt = v._wq, L = v.winner === 0, t = v.t - 1.5, k = Math.min(1, t * 6), n = Math.min(txt.length, Math.floor(t * 40));
     font(ctx, 17, 800, false); const words = txt.split(' '), lines = []; let cur = ''; for (const wd of words) { const tt = cur ? cur + ' ' + wd : wd; if (ctx.measureText(tt).width > 260 && cur) { lines.push(cur); cur = wd; } else cur = tt; } lines.push(cur);
-    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 44, bh = lines.length * 22 + 26, x0 = L ? 80 : W - 80 - bw, y0 = 300, sc = 0.6 + 0.4 * k;
+    const bw = Math.max(...lines.map(l => ctx.measureText(l).width)) + 44, bh = lines.length * 22 + 26, x0 = L ? 80 : W - 80 - bw, y0 = 336, sc = 0.6 + 0.4 * k;
     ctx.save(); ctx.globalAlpha = Math.min(1, k * 1.5); ctx.translate(x0 + bw / 2, y0 + bh / 2); ctx.scale(sc, sc); ctx.rotate(L ? -0.03 : 0.03); ctx.translate(-(x0 + bw / 2), -(y0 + bh / 2));
     const tx = L ? x0 + 60 : x0 + bw - 60; ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 8, bh / 2 + 6, 0, 0, 6.283); ctx.moveTo(tx - 14, y0 + bh - 2); ctx.lineTo(tx + (L ? 20 : -20), y0 + bh + 34); ctx.lineTo(tx + 14, y0 + bh - 2);
     ctx.fillStyle = PAPER; ctx.fill(); ink(ctx, 3.5); ctx.beginPath(); ctx.ellipse(x0 + bw / 2, y0 + bh / 2, bw / 2 + 4, bh / 2 + 2, 0, 0, 6.283); ctx.fillStyle = PAPER; ctx.fill();
     ctx.fillStyle = INK; ctx.textAlign = 'center'; let left = n; lines.forEach((l, i) => { const s2 = l.slice(0, Math.max(0, left)); left -= l.length + 1; ctx.fillText(s2, x0 + bw / 2, y0 + 30 + i * 22); }); ctx.restore(); };
   /** MODO JEFE: resistencia y fase bajo el marcador del jefe, y su grito al cambiar de fase. */
-  const bossHud = (ctx, world) => { const o = world.opp, B = world.bossCfg; if (!o || !o.poiseMax) return; const x0 = W - 372, y0 = 104, w = 250, st = world.bossStunT > 0;
-    slant(ctx, x0, y0, w + 16, 22, 6, 2); ctx.fillStyle = 'rgba(11,11,16,0.85)'; ctx.fill(); ink(ctx, 2, false);
-    const k = o.poise / o.poiseMax; ctx.fillStyle = st ? (Math.floor(world.time * 8) % 2 ? '#ffe27a' : '#ff9a3c') : '#9fd0ff'; ctx.fillRect(x0 + 10, y0 + 13, (w - 4) * (st ? world.bossStunT / 3.5 : k), 6);
-    font(ctx, 10, 800); ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(st ? '¡ATURDIDO!' : 'RESISTENCIA', x0 + 12, y0 + 10); ctx.textAlign = 'right'; ctx.fillStyle = '#ff8a6a'; ctx.fillText(`FASE ${world.bossPhase} / 3`, x0 + w + 4, y0 + 10);
+  const bossHud = (ctx, world) => { const o = world.opp, B = world.bossCfg, v = world.v; if (!o || !o.poiseMax) return; const st = world.bossStunT > 0, H = DB.Config.VIEW_H;
+    // PRESENTACIÓN DEL JEFE (durante la cuenta atrás): franja roja con su nombre, su título y una línea de historia
+    if (v.phase === 'intro') { const t = v.t, k = Math.min(1, t * 3), out = Math.max(0, Math.min(1, (t - 2.3) * 4)), y = 150, x = W * (1 - k) * 0.6 - out * W;
+      ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(x, 0); ctx.beginPath(); ctx.moveTo(-40, y - 46); ctx.lineTo(W + 40, y - 62); ctx.lineTo(W + 40, y + 44); ctx.lineTo(-40, y + 60); ctx.closePath(); ctx.fillStyle = 'rgba(70,6,6,0.88)'; ctx.fill(); ink(ctx, 4);
+      ctx.fillStyle = '#ff5a3c'; ctx.fillRect(-40, y + 30, W + 80, 3); sfx(ctx, B.name, W / 2, y + 6, 54, ['#ffffff', '#ff7a5a'], 'center', '#ff3a2a');
+      font(ctx, 13, 800); ctx.textAlign = 'center'; ctx.fillStyle = '#ffd27a'; ctx.fillText(B.title, W / 2, y + 26); font(ctx, 12, 700, false); ctx.fillStyle = '#ffffff'; ctx.fillText(B.intro, W / 2, y + 50); ctx.restore(); return; }
+    // BARRA DEL JEFE: grande, en el centro, con las marcas de las fases (66 % y 33 %) y la resistencia debajo
+    const bw = 440, x0 = W / 2 - bw / 2, y0 = 100, k = Math.max(0, o.hp / o.stats.maxHp), dk = world._bossDk = Math.max(k, (world._bossDk ?? k) - 0.0025);
+    slant(ctx, x0 - 10, y0 - 4, bw + 20, 36, 8, 2); ctx.fillStyle = 'rgba(11,11,16,0.86)'; ctx.fill(); ink(ctx, 2, false);
+    ctx.fillStyle = '#3a0c0c'; ctx.fillRect(x0, y0 + 10, bw, 12); ctx.fillStyle = '#ffffff'; ctx.fillRect(x0, y0 + 10, bw * dk, 12);
+    const gr = ctx.createLinearGradient(0, y0 + 10, 0, y0 + 22); gr.addColorStop(0, world.bossPhase === 3 ? '#ff6a3a' : '#ff9a3c'); gr.addColorStop(1, world.bossPhase === 3 ? '#b01a10' : '#d0401a'); ctx.fillStyle = gr; ctx.fillRect(x0, y0 + 10, bw * k, 12);
+    ctx.fillStyle = INK; for (const m of [0.66, 0.33]) ctx.fillRect(x0 + bw * m - 1.5, y0 + 7, 3, 18);
+    font(ctx, 10, 800); ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.fillText(B.name, x0 + 2, y0 + 6); ctx.textAlign = 'right'; ctx.fillStyle = '#ff8a6a'; ctx.fillText(`FASE ${world.bossPhase} / 3`, x0 + bw - 2, y0 + 6);
+    const pk = st ? world.bossStunT / 3.5 : o.poise / o.poiseMax; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(x0, y0 + 25, bw, 4); ctx.fillStyle = st ? (Math.floor(world.time * 8) % 2 ? '#ffe27a' : '#ff9a3c') : world.bossTired > 0 ? '#9fe0ff' : '#cfd8ff'; ctx.fillRect(x0, y0 + 25, bw * pk, 4);
+    font(ctx, 9, 800); ctx.textAlign = 'center'; ctx.fillStyle = st ? '#ffe27a' : '#cfd8ff'; ctx.fillText(st ? '¡ATURDIDO! ¡AHORA!' : world.bossTired > 0 ? '¡AGOTADO!' : 'RESISTENCIA', W / 2, y0 + 41);
     const M = world.msgBoss; if (M) { const a = Math.min(1, M.t * 3); ctx.save(); ctx.globalAlpha = a; (DB.UI.sfx || DB.UI.text)(ctx, M.text, W / 2, 205, 34, ['#ffffff', '#ff5a3c'], 'center'); ctx.restore(); } };
   /** TORNEO DEL PODER: quién sigue en pie (lista a la derecha) y la vida de cada rival sobre su cabeza. */
   const royaleHud = (ctx, world) => { const A = world.arena, p = world.player, C = DB.Config, L = world.fighters.filter(f => f !== p);

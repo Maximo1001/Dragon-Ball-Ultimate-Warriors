@@ -277,3 +277,18 @@ Frase de victoria por personaje y por rivalidad (`DB.WIN_QUOTES`, `DB.WIN_RIVALR
 
 ## Equilibrio
 `js/data/balance.js` (`DB.BALANCE`) multiplica vida, fuerza y defensa de cada personaje. Se ajustó con rondas de todos contra todos CPU contra CPU (más de mil combates por ronda, `baliter.py` en el entorno de pruebas) hasta que ningún guerrero gana casi siempre ni casi nunca. Krillin recibió más vida, fuerza y golpes, y su BALA DISPERSA ahora persigue al rival y acaba con un remate (antes casi no hacía daño porque el primer impacto lo derribaba).
+
+## Música de los menús
+`js/systems/Music.js` + `js/data/music.js` (`DB.MUSIC`: [archivo, título, artista]). Un `<audio>` reproduce las canciones de `assets/music/` enteras y en orden aleatorio (sin repetir hasta agotar la lista); suena en todos los menús y se pausa en combate, diálogos, escenas del anime y Shenron, retomando por donde iba. **N** o tocar el botón ♪ (esquina inferior izquierda) cambia a otra al azar. Volumen propio en CONFIGURACIÓN. Las canciones no están en el repositorio público (tienen derechos de autor): se copian a mano en `assets/music/`; si faltan, la música simplemente no suena.
+
+## Escenarios 3D nuevos
+Planeta Vegeta (ciudad de cúpulas saiyan, agujas de roca y una luna roja), Planeta de Bills (rocas flotantes con cascadas, árboles violetas en islotes, la pirámide del palacio y setas que brillan), Planeta helado (mar con icebergs, cristales de hielo, aurora boreal y nieve) y Atalaya de Kamisama (terraza blanca, palacio de cúpulas doradas, palmeras y el mar de nubes debajo). Todos en `ArenaGL.P` / `d_*` y en `DB.ARENAS`.
+
+## Sprites, sombras y K.O.
+Los pies llevan contorno (silueta en tinta un píxel por debajo, solo en la parte baja del sprite: `DB.Assets.ink`) y la sombra es un halo suave con un núcleo oscuro de contacto que se aclara al subir. Un sprite puede guardarse a más resolución que su tamaño lógico (Super Buu con Zamasu está a 3x desde sus originales): se dibuja reducido con suavizado y el atlas guarda su tamaño real. El K.O. lanza la viñeta de impacto (`ImpactFrame` 'ko'), un estallido sobre el que cae y el rótulo cae como un mazazo rajando la pantalla.
+
+## Definitivos
+En el beat 'em up apuntan al enemigo más cercano, no se pueden cortar (estás rodeado), la esfera persigue a su blanco, los golpes cuerpo a cuerpo aparecen junto al enemigo y el remate alcanza a los de alrededor. En el 1 VS 1 pegan un 40 % más (son arriesgados: se pueden cortar mientras se cargan). La Genkidama que se carga volando sale sobre la cabeza.
+
+## Modo Jefe (ampliado)
+Presentación con nombre, título e historia; barra de vida grande con las marcas de fase y la resistencia; tras la embestida queda AGOTADO (momento de castigar); en la fase 2 añade el METEORO (una diana que te persigue y luego cae) y en la 3 el BARRIDO (un rayo gigante que gira) y un aura roja permanente.

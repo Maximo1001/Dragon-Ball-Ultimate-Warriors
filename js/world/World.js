@@ -133,7 +133,7 @@ DB.World = class {
   bossSpawn() {
     const B = this.bossCfg, o = this.opp, d = this.diff; if (B.form && o.character.forms[B.form]) o.setForm(B.form); this.restrictForms(o, [o.formId]);
     o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.6, 0.8, 1.05][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.6, 0.72, 0.95][d]; const p = this.player; p.hpMul = 2.6; p.recalc(); p.hp = p.stats.maxHp; o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;
-    this.bossPhase = 1; this.bossT = 5; this.bossFx = []; this.bossHp0 = o.hp; this.bossStunT = 0; this.v.timer = Infinity;
+    this.bossPhase = 1; this.bossT = 5; this.bossFx = []; this.bossHp0 = o.hp; this.bossStunT = 0; this.bossTired = 0; this.rules = Object.assign({}, this.rules || {}, { noQuotes: true }); this.v.timer = Infinity;   // sin frases previas: lo presenta su propia cartela
   }
   /** Daño de un ataque de área del jefe al jugador (si está dentro y no lo esquiva saltando alto). */
   bossHurt(p, o, dmg, dir, launch) { if (!p.alive || p.ringOut || p.invuln > 0 || p.z > 60) return; p.takeHit({ damage: dmg * o.stats.strength * (o.dmgMul || 1), dir, knockback: 520, stun: 0.6, knockdown: true, launch: launch || 0, heavy: true }); this.effects.impact(p.x, p.y - 70, 4); this.cameraShake(9); }
@@ -143,8 +143,14 @@ DB.World = class {
         if (F.k === 'ring') { if (Math.hypot(p.x - F.x, (p.y - F.y) * 1.3) < F.r) this.bossHurt(p, o, 26, p.x >= F.x ? 1 : -1, 500); fx.shockwave(F.x, F.y, F.r * 1.3, '255,120,80'); fx.kiBoom(F.x, F.y - 30, 120, '255,140,60'); this.cameraShake(10); DB.Audio.play('bigBoom'); A.addScorch(F.x, F.y, F.r * 0.6); }
         if (F.k === 'dot') { if (Math.hypot(p.x - F.x, (p.y - F.y) * 1.3) < F.r) this.bossHurt(p, o, 18, p.x >= F.x ? 1 : -1, 400); fx.kiBoom(F.x, F.y - 40, 80, B.col || '255,200,90'); A.addScorch(F.x, F.y, F.r * 0.5); DB.Audio.play('explosion'); }
         if (F.k === 'line') { const dx = Math.cos(F.a), dy = Math.sin(F.a), rx = p.x - F.x, ry = p.y - F.y, along = rx * dx + ry * dy, side = Math.abs(-rx * dy + ry * dx); if (along > -40 && along < F.len && side < F.w / 2) this.bossHurt(p, o, 24, dx >= 0 ? 1 : -1, 300);
-          o.x = F.x + dx * F.len * 0.92; o.y = F.y + dy * F.len * 0.92; A.constrain(o); o.facing = dx >= 0 ? 1 : -1; fx.dust(o.x, o.y); fx.shockwave(o.x, o.y - 60, 160, '255,230,180'); this.cameraShake(7); DB.Audio.play('heavy'); o.invuln = 0; } }
-      if (F.t > F.dur + 0.4) this.bossFx.splice(i, 1); }
+          o.x = F.x + dx * F.len * 0.92; o.y = F.y + dy * F.len * 0.92; A.constrain(o); o.facing = dx >= 0 ? 1 : -1; fx.dust(o.x, o.y); fx.shockwave(o.x, o.y - 60, 160, '255,230,180'); this.cameraShake(7); DB.Audio.play('heavy'); o.invuln = 0; if (this.bossStunT <= 0) { this.bossTired = 1.4; fx.popup(o.x, o.y - o.stats.hurtH - 30, '¡AGOTADO!', '#9fe0ff', 24); } }   // tras la embestida queda resoplando: momento para castigarle
+        if (F.k === 'meteor') { if (Math.hypot(p.x - F.x, (p.y - F.y) * 1.3) < F.r) this.bossHurt(p, o, 34, p.x >= F.x ? 1 : -1, 650); fx.shockwave(F.x, F.y, F.r * 1.6, '255,160,80'); fx.kiBoom(F.x, F.y - 60, 150, B.col || '255,170,80', true); fx.flash(0.35, '255,220,180'); this.cameraShake(16); DB.Audio.play('bigBoom'); A.addScorch(F.x, F.y, F.r * 0.8); }
+        if (F.k === 'sweep') F.live = true; }
+      if (F.k === 'meteor' && !F.done && F.t < F.lock) { F.x += (p.x - F.x) * Math.min(1, dt * 3); F.y += (p.y - F.y) * Math.min(1, dt * 3); }   // METEORO: la diana te persigue y luego se fija
+      if (F.k === 'sweep') { const sp = F.t - F.dur; if (sp >= 0 && sp <= F.spin) { F.a = F.a0 + F.dir * F.arc * (sp / F.spin); const dx = Math.cos(F.a), dy = Math.sin(F.a), rx = p.x - o.x, ry = p.y - o.y, along = rx * dx + ry * dy, side = Math.abs(-rx * dy + ry * dx); F.x = o.x; F.y = o.y;   // BARRIDO: un rayo gigante que gira desde el jefe
+          if (!F.hitP && along > 0 && along < F.len && side < F.w / 2) { F.hitP = true; this.bossHurt(p, o, 28, dx >= 0 ? 1 : -1, 300); }
+          if (Math.random() < 0.5) fx.kiBoom(o.x + dx * along, o.y + dy * along - 30, 30, B.col || '255,200,120'); } else if (sp < 0) { F.x = o.x; F.y = o.y; } }
+      if (F.t > F.dur + (F.spin || 0) + 0.4) this.bossFx.splice(i, 1); }
     if (!dt || !o.alive) return;
     // FASES: al 66 % y al 33 % de vida ruge, aparta al jugador y se vuelve más rápido y agresivo
     const k = o.hp / o.stats.maxHp, ph = k <= 0.33 ? 3 : k <= 0.66 ? 2 : 1;
@@ -152,6 +158,8 @@ DB.World = class {
       fx.shockwave(o.x, o.y - 80, 520, '255,90,60'); fx.flash(0.4, '255,200,160'); this.cameraShake(14); DB.Audio.play('transformBoom'); const dir = p.x >= o.x ? 1 : -1; if (p.alive && !p.ringOut) { p.kbx = dir * 700; if (p.state !== 'knockdown') p.setState('hurt'); p.hitstun = Math.max(p.hitstun || 0, 0.5); }
       fx.popup(o.x, o.y - o.stats.hurtH - 40, `FASE ${ph}`, '#ff6a4a', 34); this.msgBoss = { t: 2.4, text: (B.ph || [])[ph - 2] || '¡GRAAAH!' }; this.bossT = 2.5; }
     if (this.msgBoss && (this.msgBoss.t -= dt) <= 0) this.msgBoss = null;
+    if (this.bossPhase === 3) { o.auraT = Math.max(o.auraT || 0, 0.4); if (Math.random() < dt * 6) fx.energy(o.x + (Math.random() - 0.5) * 160, o.y - 20, 40, 260, '#ff5a3c'); }   // FASE 3: enfurecido, aura roja permanente
+    if (this.bossTired > 0) { this.bossTired -= dt; o.clearIntent(); o.hitstun = Math.max(o.hitstun || 0, 0.15); if (o.state !== 'hurt' && o.state !== 'knockdown' && o.state !== 'dying') { o.setState('hurt'); o.play('hurt', true); } }
     // RESISTENCIA: cada golpe la gasta; vacía = aturdido 3,5 s (recibe un 35 % más de daño)
     const lost = Math.max(0, this.bossHp0 - o.hp); this.bossHp0 = o.hp;
     if (this.bossStunT > 0) { this.bossStunT -= dt; o.hitstun = Math.max(o.hitstun || 0, 0.2); if (o.state !== 'hurt' && o.state !== 'knockdown' && o.state !== 'dying') { o.setState('hurt'); o.play('hurt', true); }
@@ -159,11 +167,13 @@ DB.World = class {
     else { o.poise = Math.min(o.poiseMax, o.poise + dt * 3 - lost * 600 / o.stats.maxHp);
       if (o.poise <= 0) { o.poise = 0; this.bossStunT = 3.5; o.cap = Object.assign({}, o.cap, { def: -0.35 }); o.clearIntent(); fx.popup(o.x, o.y - o.stats.hurtH - 30, '¡ATURDIDO!', '#ffe27a', 30); fx.flash(0.2, '255,250,200'); DB.Audio.play('heavy'); this.bossFx = this.bossFx.filter(F => F.done); } }
     // ATAQUES DE ÁREA (avisados en el suelo): cada vez más seguidos según la fase
-    if (this.bossStunT > 0 || o.cine || o.state === 'cast' || !p.alive) return;
+    if (this.bossStunT > 0 || this.bossTired > 0 || o.cine || o.state === 'cast' || !p.alive) return;
     this.bossT -= dt; if (this.bossT > 0) return; this.bossT = [7, 5.5, 4.2][ph - 1] + Math.random() * 1.5;
-    const L = B.attacks, kind = L[Math.floor(Math.random() * Math.min(L.length, ph + 1))], G = o.giant || 1;
+    const L = [...B.attacks.slice(0, ph + 1), ...(ph >= 2 ? ['meteor'] : []), ...(ph >= 3 ? ['sweep'] : [])], kind = L[Math.floor(Math.random() * L.length)], G = o.giant || 1;   // fase 2: + meteoro · fase 3: + barrido
     if (kind === 'quake') { this.bossFx.push({ k: 'ring', x: o.x, y: o.y, r: 220 * G, t: 0, dur: 1.2 - ph * 0.1 }); o.clearIntent(); if (o.form.anims.charge) { o.setState('charge'); o.play('charge', true); } fx.popup(o.x, o.y - o.stats.hurtH - 20, '¡ONDA SÍSMICA!', '#ff8a5a', 22); }
     if (kind === 'rain') { const n = 3 + ph * 2; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = i === 0 ? 0 : 60 + Math.random() * 260; this.bossFx.push({ k: 'dot', x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r * 0.7, r: 95, t: -i * 0.18, dur: 1.3 }); } fx.popup(o.x, o.y - o.stats.hurtH - 20, '¡LLUVIA DE KI!', '#ffd25a', 22); }
+    if (kind === 'meteor') { this.bossFx.push({ k: 'meteor', x: p.x, y: p.y, r: 170, t: 0, lock: 1.5, dur: 2.2 }); o.clearIntent(); if (o.form.anims.charge) { o.setState('charge'); o.play('charge', true); } fx.popup(o.x, o.y - o.stats.hurtH - 20, '¡METEORO!', '#ffb05a', 22); }
+    if (kind === 'sweep') { const a0 = Math.atan2(p.y - o.y, p.x - o.x) - 1.0; this.bossFx.push({ k: 'sweep', x: o.x, y: o.y, a: a0, a0, dir: 1, arc: 2.0, len: 1100, w: 110 * G, t: 0, dur: 1.1, spin: 1.5 }); o.clearIntent(); o.invuln = 2.8; if (o.form.anims.beamCharge) { o.setState('charge'); o.play('beamCharge', true); } fx.popup(o.x, o.y - o.stats.hurtH - 20, '¡BARRIDO!', '#ff6a6a', 22); }
     if (kind === 'charge') { const a = Math.atan2(p.y - o.y, p.x - o.x), len = Math.min(900, Math.hypot(p.x - o.x, p.y - o.y) + 220); this.bossFx.push({ k: 'line', x: o.x, y: o.y, a, len, w: 130 * G, t: 0, dur: 0.95 - ph * 0.08 }); o.clearIntent(); o.invuln = 1.2; fx.popup(o.x, o.y - o.stats.hurtH - 20, '¡EMBESTIDA!', '#ff6a6a', 22); }
   }
   /** Al empezar un suceso: si están pegados, cada uno da un salto atrás (en la pantalla de cine se ven los dos de frente). */
@@ -268,7 +278,7 @@ DB.World = class {
     if (this.bossCfg && (v.phase === 'fight' || v.phase === 'ko')) this.bossUpdate(v.phase === 'fight' ? dtReal : 0);
     if (v.phase === 'intro' && v.round === 1 && !this.practice && !this.royale) {   // PRESENTACIÓN: voz y bocadillo de cada uno
       if (!v._q && !(this.rules && this.rules.noQuotes)) { const RQ = this.rules || {}; v._q = { p: RQ.qP || DB.quoteFor(this.player.character.id, this.opp.character.id), o: RQ.qO || DB.quoteFor(this.opp.character.id, this.player.character.id) }; } }
-    if (v.phase === 'intro') { const QL = v.round === 1 && !this.practice && !this.royale && !(this.rules && this.rules.noQuotes) ? 2.6 : 0; v.text = v.t < QL ? '' : v.t < QL + 1.4 ? (this.royale ? '¡TORNEO DEL PODER!' : this.bossCfg ? '¡JEFE: ' + this.bossCfg.name + '!' : this.teams ? `COMBATE ${v.round}` : `ROUND ${v.round}`) : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2 + QL) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
+    if (v.phase === 'intro') { const QL = v.round === 1 && !this.practice && !this.royale && (!(this.rules && this.rules.noQuotes) || this.bossCfg) ? 2.6 : 0; v.text = v.t < QL ? '' : v.t < QL + 1.4 ? (this.royale ? '¡TORNEO DEL PODER!' : this.bossCfg ? '¡JEFE: ' + this.bossCfg.name + '!' : this.teams ? `COMBATE ${v.round}` : `ROUND ${v.round}`) : '¡FIGHT!'; for (const f of this.fighters) { f.anim.update(dt); } if (v.t > 2.2 + QL) { v.phase = 'fight'; v.t = 0; v.text = ''; } }
     else if (v.phase === 'fight' && this.practice) {   // MODO PRÁCTICA: sin tiempo ni rondas; el muñeco se cura solo
       const P = this.practice; step(); v.timer = 99; v.text = '';
       if (P.infKi) p.ki = p.stats.maxKi;
@@ -294,7 +304,8 @@ DB.World = class {
         v.winner = w; v.perfect = w >= 0 && (w === 0 ? p : o).hp >= (w === 0 ? p : o).stats.maxHp - 0.5; if (w >= 0) v.wins[w]++; v.text = p.ringOut || o.ringOut ? '¡RING OUT!' : v.timer <= 0 && p.alive && o.alive ? '¡TIEMPO!' : 'K.O.'; if (w < 0) v.text = 'EMPATE'; v.phase = 'ko'; v.t = 0; if (v.text !== 'K.O.') this.effects.flash(0.5); DB.Audio.play('bigBoom'); this.cameraShake(6); this.inputLock = true;
         for (const b of this.beams) b.on = false; for (const q of this.projectiles) q.on = false;   // se cortan las técnicas en curso
         if (v.text === '¡TIEMPO!' && w >= 0) { const loser = w === 0 ? o : p; loser.setState('hurt'); loser.play('hurt', true); loser.hitstun = 9; loser.kbx = 0; }   // por tiempo: el perdedor se queda tocado
-        if (v.text === 'K.O.') { this.slowT = Math.max(this.slowT || 0, 1.4); this.koFocus = !p.alive ? p : o; }   // K.O.: cámara lenta y zoom sobre el que cae (sin fogonazo)
+        if (v.text === 'K.O.') { this.slowT = Math.max(this.slowT || 0, 1.4); this.koFocus = !p.alive ? p : o; const L = this.koFocus, fx = this.effects, hy = L.y - L.z - L.stats.hurtH * 0.5;   // K.O.: estallido sobre el que cae
+          fx.shockwave(L.x, hy, 420, '255,255,255'); fx.shockwave(L.x, L.y, 300, '255,200,120'); fx.kiBoom(L.x, hy, 55, L.auraColor || '255,220,150'); fx.impact(L.x, hy, 5); if (DB.ImpactFrame) DB.ImpactFrame.start(this, 'ko', L, L.auraColor); for (let i = 0; i < 3; i++) fx.dust(L.x + (i - 1) * 60, L.y); this.cameraShake(16); this.after(0.3, () => { this.cameraShake(12); DB.Audio.play('bigBoom'); }); }   // K.O.: cámara lenta y zoom sobre el que cae (sin fogonazo)
       }
     } else if (v.phase === 'ko') {
       step(); if (v.t > 1.2 && v.winner >= 0) { const wf = v.winner === 0 ? p : o; if (wf.alive && (wf.state === 'idle' || wf.state === 'walk') && wf.form.anims.taunt && wf.animName !== 'taunt') { wf.setState('idle'); wf.play('taunt', true); } } if (v.t > 1.1 && v.winner >= 0) v.text = v.perfect ? '¡PERFECTO!' : (v.winner === 0 ? '¡GANAS LA RONDA!' : 'RONDA PARA EL RIVAL');

@@ -33,7 +33,11 @@ DB.Fighter = class {
   applyBuff(b) { this.buff = { t: b.duration, mods: b.mods, color: b.color, hpDrain: b.hpDrain || 0 }; this.recalc(); }
   get name() { return this.form.name; }
   /** Su rival: en el 1 VS 1, el otro; en el TORNEO DEL PODER, el blanco que ha elegido (el jugador lucha contra el más cercano). */
-  foeOf(world) { if (world.royale && this !== world.player && this.tgt && this.tgt.alive && !this.tgt.ringOut) return this.tgt; return world.player === this ? world.opp : world.player; }
+  foeOf(world) { if (world.royale && this !== world.player && this.tgt && this.tgt.alive && !this.tgt.ringOut) return this.tgt;
+    if (world.opp && (world.player === this || world.opp === this)) return world.player === this ? world.opp : world.player;
+    // BEAT 'EM UP: el enemigo vivo más cercano, mejor si está delante (así los definitivos cinemáticos tienen a quién dar)
+    let best = null, bd = Infinity; for (const f of world.fighters) if (f !== this && f.team !== this.team && f.alive && !f.removed) { const dx = f.x - this.x, d = Math.abs(dx) + Math.abs(f.y - this.y) * 2 + (dx * this.facing < 0 ? 400 : 0); if (d < bd) { bd = d; best = f; } }
+    return best || (world.player === this ? world.opp : world.player); }
   play(name, restart) {
     let def = this.form.anims[name];
     if (!def && /^attack\d+$/.test(name)) { let n = parseInt(name.slice(6)); while (n > 1 && !this.form.anims['attack' + n]) n--; def = this.form.anims['attack' + n]; }   // combo más largo que las animaciones de la forma: usa el golpe anterior (evita quedarse atascado)
@@ -351,7 +355,8 @@ DB.Fighter = class {
     if (!this.skillAvailable(sk)) { world.notify('NO DISPONIBLE EN ESTA FORMA', this); return false; }
     const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1);
     if (this.ki < Math.round(sk.cost * costK)) { world.notify('KI INSUFICIENTE', this); return false; }
-    this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.currentSkill = sk; this.castIdx = -1; this.cine = null; if (world.arena && DB.CutIn) DB.CutIn.start(world, this, sk);
+    this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.ultK0 = slot === 'ultimate' && world.arena ? world.time : -99; this.ultCast = slot === 'ultimate' || !!sk.ult;   // 1 VS 1: el definitivo (arriesgado: se puede cortar) pega más fuerte
+    this.currentSkill = sk; this.castIdx = -1; this.cine = null; if (world.arena && DB.CutIn) DB.CutIn.start(world, this, sk);
     this.aim = null; if (world.arena) { const foe = this.foeOf(world); if (foe && foe.alive && !foe.ringOut) { this.facing = foe.x >= this.x ? 1 : -1; this.aim = { x: foe.x, y: foe.y, z: foe.z + foe.stats.hurtH * 0.5 }; } }   /* 1 VS 1: la técnica apunta a donde está el rival AL PULSAR (se puede esquivar moviéndose) */ if (sk.invuln && sk.type !== 'cine') this.invuln = Math.max(this.invuln, world.arena && sk.type !== 'blink' ? Math.min(sk.invuln, 0.5) : sk.invuln);   /* 1 VS 1: ninguna técnica es imparable (como mucho medio segundo de armadura al arrancar; el teletransporte sí esquiva) */   /* (los definitivos 'q' solo son invulnerables cuando ya han salido: se pueden cortar mientras cargan) */
     this.setState('cast'); this.updateCast(0, world); return true;
   }
@@ -489,6 +494,7 @@ DB.Fighter = class {
     }
     const AR = this.world0 && this.world0.arena;   // 1 VS 1: un derribo NORMAL en el aire se puede seguir (malabar); solo los remates (técnicas, meteoro, agarre…) lo dejan intocable
     if (!this.alive || this.invuln > 0 || this.state === 'dying' || (this.state === 'knockdown' && !(AR && !this.hardKD && (this.z > 4 || this.vz > 0)))) return false;
+    if (this.ultCast && (this.cine || this.state === 'cast') && !h.cine && this.world0 && !this.world0.opp && this.team === 'player') return false;   // BEAT 'EM UP: rodeado de enemigos, tu definitivo no se corta
     if (this.cineArmor && this.cine && this.state === 'cast' && !h.cine) { this.hp = Math.max(1, this.hp - Math.max(1, Math.round(h.damage * 0.5 / this.stats.defense))); this.flash = 0.08; return true; }   // técnica de un suceso: aguanta sin cortarse
     if (this.vanishWin > 0 && h.src && this.ki >= 25 && (this.state === 'guard' || this.state === 'idle' || this.state === 'walk')) {   // BLOQUEO + ESQUIVA justo antes del golpe = ESQUIVA Z: aparece detrás del atacante
       const a = h.src, ox = this.x; this.ki -= 25; this.vanishWin = 0; this.x = a.x - h.dir * 74; this.y = a.y; this.facing = h.dir; this.invuln = 0.35; this.toIdle();
@@ -561,7 +567,10 @@ DB.Fighter = class {
     if (this.giant && !this._gd) { const gx = this.x - camX, gy = this.y, G = this.giant; ctx.save(); ctx.translate(gx, gy); ctx.scale(G, G); ctx.translate(-gx, -gy); this._gd = true; try { this.draw(ctx, camX, effects); } finally { this._gd = false; ctx.restore(); } return; }   // JEFE gigante: el mismo dibujo, más grande
     const sx = this.x - camX, sy = this.y, k = 1 / (1 + this.z / 160);
     { const f = DB.Assets.frame(this.anim.set, this.anim.frameNumber), S = (f && f.s) || DB.Config.SCALE, ox = f ? (f.w / 2 - f.ax) * S * this.facing : 0, hw = f ? Math.max(30, Math.min(110, f.w * S * 0.42)) : 38;   // sombra centrada en el cuerpo REAL del fotograma (tumbado = larga)
-      ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.beginPath(); ctx.ellipse(sx + ox * k, sy, hw * k, Math.max(8, hw * 0.24) * k, 0, 0, 6.283); ctx.fill(); }   // se encoge con la altura
+      const a = 0.34 * Math.max(0.25, k * k), cx = sx + ox * 0.5 * k, rx = hw * k, ry = Math.max(7, hw * 0.24) * k;   // SOMBRA: halo suave + núcleo oscuro justo bajo los pies (contacto); se aclara y encoge al subir
+      const gr = ctx.createRadialGradient(cx, sy, 0, cx, sy, rx); gr.addColorStop(0, `rgba(0,0,0,${a * 1.25})`); gr.addColorStop(0.6, `rgba(0,0,0,${a * 0.75})`); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save(); ctx.translate(cx, sy); ctx.scale(1, ry / rx); ctx.translate(-cx, -sy); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, sy, rx, 0, 6.283); ctx.fill(); ctx.restore();
+      if (this.z < 30 && this.state !== 'knockdown' && this.state !== 'dying') { ctx.fillStyle = `rgba(0,0,0,${0.32 * (1 - this.z / 30)})`; ctx.beginPath(); ctx.ellipse(sx, sy + 1, rx * 0.55, ry * 0.55, 0, 0, 6.283); ctx.fill(); } }
     const auraI = this.auraT > 0 && this.auraColor ? Math.min(1, this.auraT) * (this.state === 'transform' ? (this.auraK || 1) : 0.8) : 0, auraH = this.stats.hurtH + 40;
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, true, this.auraBolts);
     { const P = DB.PFX && DB.PFX.electro, bolts = this.auraBolts;   // rayos de pixelfx sobre el cuerpo: cargando Ki en las formas con relámpagos (SSJ2, Gohan Definitivo...)
@@ -572,7 +581,7 @@ DB.Fighter = class {
     const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : this.state === 'idle' ? Math.sin(this.stateTime * 3.2 + this.x * 0.01) * 1.6 : this.state === 'walk' ? -Math.abs(Math.sin(this.stateTime * 9)) * 2.5 : this.flying ? Math.sin(this.stateTime * 2.4) * 4 : 0;   // respiración, paso y flotación    // rebote suave: un solo sprite fijo por estado
     const CL = this.world0 && this.world0.arena && this.world0.arena.clash, clip = CL && this.cine && this.cine.q;   // CHOQUE: su rayo (parte del sprite) se corta en el punto de choque
     if (clip) { const X = CL.x - camX; ctx.save(); ctx.beginPath(); if (this.facing > 0) ctx.rect(X - 1e5, -1e5, 1e5, 2e5); else ctx.rect(X, -1e5, 1e5, 2e5); ctx.clip(); }
-    this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha });
+    this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha, feet: true });
     if (clip) ctx.restore();
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, false, this.auraBolts);
     if (this.world0 && (this.world0.arena || DB.isZL3(this)) && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos

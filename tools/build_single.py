@@ -4,6 +4,7 @@
 import re, os, sys, base64, json, io, hashlib
 from PIL import Image
 ROOT = os.path.join(os.path.dirname(__file__), '..'); out = sys.argv[1] if len(sys.argv) > 1 else 'juego.html'
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import patch_manifest as _pm; MAN = _pm.load()   # tamaños lógicos de cada fotograma
 SRC = 'dev.html' if os.path.exists(os.path.join(ROOT, 'dev.html')) else 'index.html'   # en el repositorio la versión de desarrollo es dev.html (index.html es el juego ya construido)
 html = open(os.path.join(ROOT, SRC), encoding='utf8').read()
 css = open(os.path.join(ROOT, 'css', 'style.css'), encoding='utf8').read()
@@ -44,7 +45,7 @@ def pack(set_name, files):
     out = []
     for i, pg in enumerate(pages):
         sheet = Image.new('RGBA', (pg['W'], pg['H']), (0, 0, 0, 0)); f = {}
-        for num, im, x, y in pg['items']: sheet.paste(im, (x, y)); f[num] = [x, y]
+        for num, im, x, y in pg['items']: sheet.paste(im, (x, y)); f[num] = [x, y, im.width, im.height] if (MAN.get(set_name, {}).get(num, {}).get('w'), MAN.get(set_name, {}).get(num, {}).get('h')) != im.size else [x, y]   # guardado a más resolución que su tamaño lógico
         tmp = io.BytesIO(); sheet.save(tmp, 'PNG', optimize=True); data = tmp.getvalue()
         try:   # hoja con paleta de 256 colores (con transparencia): ~3 veces más ligera; los sprites pixel art apenas cambian
             q = io.BytesIO(); sheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(q, 'PNG', optimize=True)

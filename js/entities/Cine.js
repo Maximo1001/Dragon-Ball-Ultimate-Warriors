@@ -70,7 +70,7 @@ Object.assign(DB.Fighter.prototype, {
     c.got = true; f.cineBy = this; c.ax = f.x; c.ay = f.y; world.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 20, '¡ATRAPADO!', '#ffe27a', 24); this.cineHit(world, 0.04, false); world.hitStop = Math.max(world.hitStop, 0.12);
   },
   updateCine(dt, world) {
-    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; if (c.tried || c.res === 1 || (world.storyLock && world.storyLock.f === this)) this.invuln = Math.max(this.invuln, 0.15);   // (vulnerable mientras prepara)
+    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; if (c.tried || c.res === 1 || (world.storyLock && world.storyLock.f === this) || (!world.opp && c.sk.ult)) this.invuln = Math.max(this.invuln, 0.15);   // beat 'em up: rodeado de enemigos, el definitivo no se puede cortar   // (vulnerable mientras prepara)
     if (!f || f.ringOut) { this.cineEnd(world); return; }
     const K = S.kind || 'rush', chkT = st.chk != null ? Math.min(st.chk, c.dur) : c.dur;
     if (!c.got && !c.miss) {   // ENTRADA
@@ -151,6 +151,10 @@ Object.assign(DB.Fighter.prototype, {
     if (last) { if (f.cineBy === this) f.cineBy = null; world.effects.flash(sk.ult ? 0.45 : 0.25, col); world.cameraShake(sk.ult ? 12 : 7); world.hitStop = Math.max(world.hitStop, 0.14); if (world.arena) { world.arena.punch = sk.ult ? 0.2 : 0.1; world.arena.roll = dir * 0.04; } if (q.boom !== false) world.effects.kiBoom(f.x, hy, sk.ult ? 60 : 36, col, !!sk.ult); }
     else { if (q.beamHits) world.effects.kiBoom(f.x + (Math.random() - 0.5) * 30, hy + (Math.random() - 0.5) * 40, 20, col); else world.effects.hitSpark(f.x - dir * 10, hy + (Math.random() - 0.5) * 40, 44, col, dir); world.cameraShake(4); world.hitStop = Math.max(world.hitStop, 0.03); }
   },
+  /** BEAT 'EM UP: el remate de un definitivo alcanza también a los demás enemigos cercanos (en 1 VS 1 no hay más). */
+  qSplash(world, x, y, r, frac) { const sk = this.cine ? this.cine.sk : this.currentSkill; if (!sk) return;
+    for (const e of world.fighters) if (e !== this && e.team !== this.team && e.alive && (!this.cine || e !== this.cine.foe || !this.cine.done) && Math.hypot(e.x - x, (e.y - y) * 1.3) < r && e.invuln <= 0) {
+      const dir = e.x >= x ? 1 : -1, dmg = sk.damage * frac * world.combat.dm(this); e.takeHit({ damage: dmg, dir, knockback: 520, stun: 0.8, knockdown: true, launch: 480, unblockable: true, hard: true, nododge: true, src: this }); world.effects.kiBoom(e.x, e.y - e.z - e.stats.hurtH * 0.5, 40, sk.flash || this.auraColor); } },
   qFx(world, e) { const c = this.cine, f = c.foe, foe = e[3] === 'foe', bx = foe ? f.x : this.x, by = foe ? f.y : this.y, bz = foe ? f.z : this.z; this.cineFx(world, e[1], e[2], bx + this.facing * (e[4] || 0), by - bz - (e[5] || 0), e[6] || 1, this.facing, 0, e[8] || 0); },
   qUpdate(dt, world) {
     const c = this.cine, q = c.sk.q, f = c.foe, A = world.arena;
@@ -177,6 +181,9 @@ Object.assign(DB.Fighter.prototype, {
       }
       if (!c.res && T >= o.t && o.type !== 'beam') {
         const dx = f.x - this.x, ady = Math.abs(f.y - this.y), dz = f.z + f.stats.hurtH * 0.5 - (this.z + (o.z || 80)), front = Math.sign(dx || this.facing) === this.facing;
+        if (o.type === 'melee' && !world.opp && !(this.qCan(f) && Math.abs(dx) <= o.reach && ady < 75)) {   // BEAT 'EM UP: el golpe busca al enemigo más cercano y aparece pegado a él (los enemigos no se quedan quietos)
+          let best = null, bd = 520; for (const e of world.fighters) if (e !== this && e.team !== this.team && this.qCan(e)) { const d = Math.hypot(e.x - this.x, (e.y - this.y) * 1.4); if (d < bd) { bd = d; best = e; } }
+          if (best) { const ox = this.x; c.foe = best; this.facing = best.x >= this.x ? 1 : -1; this.x = best.x - this.facing * Math.min(o.reach * 0.6, 90); this.y = best.y; world.effects.teleport(ox, this.y, this.auraColor); this.qGot(world); return; } }
         if (o.type === 'proj') { c.res = 3; }
         else if (!this.qCan(f)) this.qMiss(world);
         else if (o.type === 'melee' ? Math.abs(dx) <= o.reach && ady < 75 && Math.abs(dz) < (o.h || 130) && front
@@ -201,8 +208,10 @@ Object.assign(DB.Fighter.prototype, {
     if (c.pj && c.pj.drop && !c.pj.sp && c.pj.t + dt >= 0) { c.pj.sp = true; const j = c.pj; this.cineFx(world, B.set || 'zfxa', B.key, j.tx, j.ty - j.tz - B.drop, B.sc, this.facing, 0, j.T, B.drop / j.T); }
     if (B && !c.pj && !c.thrown && T >= B.t1) { c.thrown = true; const sx = this.x + this.facing * (B.ox || 0), sz = this.z + B.oy, tx = f.x, ty = f.y, tz = f.z + f.stats.hurtH * 0.5, Tt = Math.max(0.3, Math.hypot(tx - sx, (ty - this.y) * 1.2, tz - sz) / B.speed);
       c.pj = { t: 0, T: Tt, tx, ty, tz, sx, sy: this.y, sz }; this.cineFx(world, B.set || 'zfxa', B.key, sx, this.y - sz, B.sc, this.facing, (tx - sx) / Tt, Tt, ((ty - tz) - (this.y - sz)) / Tt); c.pjS = world.effects.sprites[world.effects.sprites.length - 1]; }
+    if (c.pj && !world.opp && f.alive && !c.pj.drop && c.pj.sx != null) { const j = c.pj; j.tx += (f.x - j.tx) * Math.min(1, dt * 4); j.ty += (f.y - j.ty) * Math.min(1, dt * 4); if (c.pjS) { const k = Math.min(1, (j.t + dt) / j.T), rem = Math.max(0.05, j.T - j.t); c.pjS.vx = (j.tx - c.pjS.x) / rem; } }   // BEAT 'EM UP: la esfera persigue a su blanco (los enemigos no paran quietos)
     if (c.pj && (c.pj.t += dt) >= c.pj.T) { const j = c.pj; c.pj = null; c.landed = true; if (!(B.x && this.cineFx(world, B.xset || B.set || 'zfxa', B.x, j.tx, j.ty - j.tz + (B.xoy || 60), B.xs || 1, this.facing))) world.effects.kiBoom(j.tx, j.ty - j.tz, 90, c.sk.flash, true); world.cameraShake(10);
-      if (this.qCan(f) && Math.hypot(f.x - j.tx, (f.y - j.ty) * 1.3, (f.z + f.stats.hurtH * 0.5) - j.tz) < (B.r || 170)) { c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; this.qDamage(world, 1, true); c.done = true; } else c.res = 2; }
+      if (this.qCan(f) && Math.hypot(f.x - j.tx, (f.y - j.ty) * 1.3, (f.z + f.stats.hurtH * 0.5) - j.tz) < (B.r || 170)) { c.res = 1; c.g = f.state === 'guard' ? 0.35 : 1; this.qDamage(world, 1, true); c.done = true; } else c.res = 2;
+      if (!world.opp) this.qSplash(world, j.tx, j.ty, (B.r || 170) * 1.3, 0.8); }
     // APRESADO: nada de zarandeos; el rival se queda en su sitio (o sube/se aparta donde lo dice la técnica) y el atacante se coloca suave
     if (c.res === 1 && !c.done && f.cineBy === this) {
       f.kbx = 0; f.vz = 0; f.blownT = 0; if (f.alive) { if (f.state !== 'hurt') f.setState('hurt'); f.hitstun = f.stateTime + 0.5; const ah = f.z > 12 && f.form.anims.airHurt ? 'airHurt' : 'hurt'; if (f.form.anims[ah] && f.animName !== ah) f.play(ah, true); }
@@ -210,7 +219,7 @@ Object.assign(DB.Fighter.prototype, {
       if (q.push) { const pk = this.qKey(q.push, T, 0), tx = c.fx0 + this.facing * pk; f.x += (tx - f.x) * Math.min(1, dt * 8); }
       if (q.at && T <= q.at[q.at.length - 1][0] + 0.3) { const tx = f.x - this.facing * this.qKey(q.at, T, 80); this.x += (tx - this.x) * Math.min(1, dt * 9); this.y += (f.y - this.y) * Math.min(1, dt * 9); }
       while (c.hit < (q.hits || []).length && T >= q.hits[c.hit]) { c.hit++; this.qDamage(world, 0.35 / q.hits.length, false); }
-      if (q.fin != null && T >= q.fin) { c.done = true; this.qDamage(world, q.hits && q.hits.length ? 0.65 : 1, true); }
+      if (q.fin != null && T >= q.fin) { c.done = true; this.qDamage(world, q.hits && q.hits.length ? 0.65 : 1, true); if (!world.opp) this.qSplash(world, f.x, f.y, 240, 0.6); }
     }
     if (q.az && (c.res !== 2 || q.miss === 'play') && T <= q.az[q.az.length - 1][0] + 0.4 && !(!c.res && o.dash && T >= o.dash[0] && T <= o.dash[1])) { this.z += (this.qKey(q.az, T, 0) - this.z) * Math.min(1, dt * 8); this.flying = this.z > 10; this.vz = 0; } else if (!c.res || c.res === 1) { if (!(o.dash && T <= o.dash[1])) { this.z = Math.max(0, this.z - 500 * dt); if (this.z <= 0) this.flying = false; } }
     while (c.fx < (q.fx || []).length && T >= q.fx[c.fx][0]) { const e = q.fx[c.fx++]; if (!e[7] || c.res === 1) this.qFx(world, e); }

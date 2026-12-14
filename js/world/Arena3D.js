@@ -16,6 +16,10 @@ DB.ARENAS = {
   hell: { name: 'INFIERNO', img: 'px_hell', R: 1150, TH: 100, below: 'void', ro: true },
   desert: { name: 'PÁRAMO', img: 'px_desert', R: 1150, N: 1, TH: 40, below: 'ground', ro: true, fall: 40 },
   budokai: { name: 'TORNEO DE ARTES MARCIALES', R: 1000, N: 1, TH: 60, below: 'ground', ro: true, fall: 60 },
+  vegeta: { name: 'PLANETA VEGETA', R: 1150, TH: 40, below: 'ground', ro: true, fall: 40 },
+  bills: { name: 'PLANETA DE BILLS', R: 1150, TH: 120, below: 'void', ro: true },
+  ice: { name: 'PLANETA HELADO', R: 1150, TH: 40, below: 'water', ro: true, fall: 140, water: ['#4a8ab0'] },
+  lookout: { name: 'ATALAYA DE KAMISAMA', R: 1150, TH: 200, below: 'void', ro: true },
   rnd: { name: 'ALEATORIO', random: true },
 };
 DB.Arena3D = class {
@@ -149,8 +153,13 @@ DB.Arena3D = class {
   /** Cuánto se aplasta un círculo del suelo en (wx,wy) del mundo visto desde la cámara (altura / distancia). */
   flat(wx, wy) { return Math.min(0.8, this.CAMH / Math.max(160, this.camY - this.toS(wx, wy)[1] + this.DIST)); }
   drawDecals(ctx) {
-    for (const F of (this.w.bossFx || [])) { if (F.t < 0) continue; const q = Math.min(1, F.t / F.dur), hit = F.t >= F.dur, a = hit ? Math.max(0, 1 - (F.t - F.dur) / 0.4) : 1;   // ZONAS DE ATAQUE DEL JEFE (avisos rojos en el suelo)
+    for (const F of (this.w.bossFx || [])) { if (F.t < 0) continue; const q = Math.min(1, F.t / F.dur), hit = F.t >= F.dur, a = hit ? Math.max(0, 1 - (F.t - F.dur - (F.spin || 0)) / 0.4) : 1;   // ZONAS DE ATAQUE DEL JEFE (avisos rojos en el suelo)
       ctx.save(); ctx.globalAlpha = a;
+      if (F.k === 'sweep') { const [ox, oy] = this.proj(F.x, F.y, 0), sp = F.t - F.dur, live = sp >= 0, aa = live ? 1 : Math.min(1, F.t / F.dur);   // BARRIDO: aviso en abanico y luego el rayo girando
+        if (!live) { ctx.beginPath(); ctx.moveTo(ox, oy); for (let i = 0; i <= 24; i++) { const an = F.a0 + F.dir * F.arc * i / 24, [px, py] = this.proj(F.x + Math.cos(an) * F.len, F.y + Math.sin(an) * F.len, 0); ctx.lineTo(px, py); } ctx.closePath(); ctx.fillStyle = `rgba(255,40,30,${0.1 + 0.15 * aa})`; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,70,50,0.8)'; ctx.stroke(); }
+        else if (sp <= F.spin) { const dx = Math.cos(F.a), dy = Math.sin(F.a), nx = -dy * F.w / 2, ny = dx * F.w / 2, P = [[F.x + nx, F.y + ny], [F.x + dx * F.len + nx, F.y + dy * F.len + ny], [F.x + dx * F.len - nx, F.y + dy * F.len - ny], [F.x - nx, F.y - ny]].map(([x, y]) => this.proj(x, y, 40));
+          ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = 'rgba(255,190,120,0.55)'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(255,255,230,0.9)'; ctx.stroke(); }
+        ctx.restore(); continue; }
       if (F.k === 'line') { const dx = Math.cos(F.a), dy = Math.sin(F.a), nx = -dy * F.w / 2, ny = dx * F.w / 2, P = [[F.x + nx, F.y + ny], [F.x + dx * F.len + nx, F.y + dy * F.len + ny], [F.x + dx * F.len - nx, F.y + dy * F.len - ny], [F.x - nx, F.y - ny]].map(([x, y]) => this.proj(x, y, 0));
         ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fillStyle = hit ? 'rgba(255,240,200,0.55)' : `rgba(255,40,30,${0.16 + 0.16 * q})`; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,60,40,0.9)'; ctx.stroke(); }
       else { const [x, y, s] = this.proj(F.x, F.y, 0), rx = F.r * s, ry = rx * this.flat(...this.toW(F.x, F.y));
@@ -196,7 +205,7 @@ DB.Arena3D = class {
       esporas en Namek, brasas en el Infierno, arena en el Páramo, polvo de estrellas en la órbita, chispas de Ki en el Torneo del Poder… */
   updAmbient(dt) {
     if (!this.amb) { const A = { namek: ['200,255,210', 56, 18, 10, 5, 'up'], kame: ['255,255,255', 34, 10, 26, 4, 'up'], hell: ['255,190,90', 70, 80, 8, 4.5, 'ember'], space: ['215,228,255', 60, 4, 6, 3.5, 'up'], time: ['255,255,255', 54, -12, 14, 5.5, 'down'],
-        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
+        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
       this.ambC = A; this.amb = []; const n = 2.2 * A[1]; for (let i = 0; i < n; i++) this.amb.push({ x: this.cx + (Math.random() - 0.5) * this.rx * 2.4, y: this.cy + (Math.random() - 0.5) * this.ry * 2.4, z: Math.random() * 460, p: Math.random() * 6.283, k: 0.6 + Math.random() * 0.8 }); }
     const [, n, vz, wx] = this.ambC, X = this.rx * 1.2;
     for (const a of this.amb) { a.z += vz * a.k * dt; a.x += (wx * a.k + Math.sin(this.t * 0.8 + a.p) * 10) * dt; a.y += Math.cos(this.t * 0.6 + a.p) * 6 * dt;

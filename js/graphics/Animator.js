@@ -32,6 +32,8 @@ DB.drawFrame = function (ctx, set, num, x, y, facing, opts) {
   const S = (opts && opts.scale) ? opts.scale * (f.s ? f.s / DB.Config.SCALE : 1) : (f.s || DB.Config.SCALE); ctx.save(); ctx.translate(Math.round(x), Math.round(y));
   if (facing < 0) ctx.scale(-1, 1);
   if (opts && opts.alpha != null) ctx.globalAlpha = opts.alpha;
+  if (opts && opts.feet) { const s = DB.Assets.ink(set, num); if (s) { const x0 = -Math.round(f.ax * S), y0 = -Math.round(f.ay * S), d = Math.max(1.5, S * 0.75), top = y0 + f.h * S * 0.8;   // CONTORNO DE LOS PIES: la silueta en tinta, un píxel por debajo, solo en la parte baja del sprite
+    ctx.save(); ctx.beginPath(); ctx.rect(x0 - 4, top, f.w * S + 8, f.h * S * 0.2 + d + 2); ctx.clip(); ctx.drawImage(s, x0, y0 + d, f.w * S, f.h * S); ctx.drawImage(s, x0 - d * 0.6, y0 + d * 0.5, f.w * S, f.h * S); ctx.drawImage(s, x0 + d * 0.6, y0 + d * 0.5, f.w * S, f.h * S); ctx.restore(); } }
   DB.Assets.draw(ctx, f, -Math.round(f.ax * S), -Math.round(f.ay * S), f.w * S, f.h * S);
   if (opts && opts.flash > 0) {
     const s = DB.Assets.silhouette(set, num);

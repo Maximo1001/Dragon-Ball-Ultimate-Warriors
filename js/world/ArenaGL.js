@@ -99,6 +99,14 @@ DB.ArenaGLBuild = {
       floor: 'tiles', tile: 170, stone: '#dfba84', side: '#a8804c', TH: 40, below: 'ground', ground: '#d4a466', deco: ['boulders', 'mesas', 'spires', 'deadtrees', 'rubble', 'craterField'] },
     budokai: { sky: ['#2a80e0', '#d4eeff', '#a8d0ea', '#fffae8'], sunDir: [-0.35, 0.6, -0.7], stars: 0, clouds: 0.7, hemi: ['#e8f4ff', '#5a7a3a', 0.8], sun: ['#fffaf0', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#d0e8f8', 6000, 42000],
       floor: 'tiles', tile: 160, stone: '#fbf9f2', side: '#c9c2b2', TH: 60, below: 'ground', ground: '#6aa84e', grass: 1, deco: ['grandstands', 'temple', 'palms', 'flags', 'lanterns', 'tufts'] },
+    vegeta: { sky: ['#2a0608', '#ff7a3a', '#8a2a18', '#ffd0a0'], sunDir: [-0.45, 0.28, -0.85], stars: 0, clouds: 0.55, cloudCol: '#ffb080', hemi: ['#ffc0a0', '#5a2018', 0.8], sun: ['#ffd8b0', 1.05], ldir: [-0.5, 0.75, -0.35], fog: ['#c8583a', 5000, 38000],
+      floor: 'rock', stone: '#b4745a', side: '#6a3a2a', TH: 40, below: 'ground', ground: '#8a3a28', deco: ['bigmoon', 'domes', 'spires', 'boulders', 'rubble', 'craterField'] },
+    bills: { sky: ['#140830', '#c89aff', '#5a3a8a', '#fff0ff'], sunDir: [0.4, 0.4, -0.8], stars: 0.7, neb: 0.5, clouds: 0.45, cloudCol: '#e8c8ff', hemi: ['#e8d0ff', '#3a2a5a', 0.85], sun: ['#fff0ff', 0.95], ldir: [0.45, 0.8, -0.3], fog: ['#8a62c4', 5000, 40000],
+      floor: 'tiles', tile: 160, stone: '#ece2cc', side: '#8a7a9a', TH: 120, below: 'void', under: '#5a4a6a', deco: ['floaters', 'bigtrees', 'bpyramid', 'glowshrooms', 'bigmoon'] },
+    ice: { sky: ['#020a24', '#5aa8d8', '#2a5a8a', '#e8f6ff'], sunDir: [0.3, 0.25, -0.9], stars: 1.3, clouds: 0, hemi: ['#d8f0ff', '#3a5a7a', 0.9], sun: ['#e8f4ff', 0.95], ldir: [0.35, 0.8, -0.4], fog: ['#9cc8e8', 5000, 36000],
+      floor: 'sand', stone: '#e6f0f8', side: '#9ab8d0', TH: 40, below: 'water', water: '#2a5a7a', deco: ['aurora', 'icebergs', 'icespikes', 'iceshards'] },
+    lookout: { sky: ['#2a7ae0', '#d8f0ff', '#ffffff', '#fffbe8'], sunDir: [-0.3, 0.6, -0.75], stars: 0, clouds: 0.5, hemi: ['#f0f8ff', '#a0a8b0', 0.85], sun: ['#fffaf0', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#e8f4ff', 6000, 46000],
+      floor: 'tiles', tile: 150, stone: '#f4f0e6', side: '#d8d0c0', TH: 200, below: 'void', under: '#c8c0b0', deco: ['palms', 'kami', 'whiteclouds', 'pots'] },
   },
 
   build(A) {
@@ -319,10 +327,80 @@ DB.ArenaGLBuild = {
       const lf = this.mesh(geo, lm, top.x, top.y, top.z, g); lf.rotation.y = k / 8 * 6.2832 + this.rnd() * 0.3; lf.rotation.z = 0.15 + this.rnd() * 0.25; }
     for (let k = 0; k < 3; k++) this.mesh(new THREE.SphereGeometry(10 * s, 8, 6), this.std('#6a4a26'), top.x + Math.cos(k * 2.1) * 12 * s, top.y - 12 * s, top.z + Math.sin(k * 2.1) * 12 * s, g);
     return g; },
+  /* ---------- ESCENARIOS NUEVOS: Planeta Vegeta, Planeta de Bills, Planeta helado y Atalaya de Kamisama ---------- */
+  /** Luna o planeta enorme en el cielo (rojo en el Planeta Vegeta, lila en el de Bills). */
+  d_bigmoon(P, R, cx, cz) { const red = this.A.theme === 'vegeta', S = 512, nz = this.noise(S, 8, 6, red ? 51 : 61), c = this.canvasFrom(S, nz, v => red ? [200 + v * 55, 70 + v * 60, 40 + v * 30] : [190 + v * 50, 160 + v * 60, 230 + v * 25]);
+    const m = this.mesh(new THREE.SphereGeometry(red ? 7000 : 5200, 48, 32), this.std('#ffffff', { map: this.tex(c, 1, 1), rough: 1, nofog: true, em: red ? '#802010' : '#6a4a9a', ei: 0.45 }), cx - 16000, red ? 9000 : 11000, cz - 42000, null, { cast: false, recv: false });
+    this.S.anim.push(t => { m.rotation.y = t * 0.01; }); },
+  /** Planeta Vegeta: ciudad saiyan de cúpulas sobre rocas, con ventanas iluminadas. */
+  d_domes(P, R, cx, cz) { const wall = this.std('#e8dcc8', { rough: 0.6 }), dark = this.std('#5a3a2a', { map: this.rockTex(2, 2), flat: true }), win = this.std('#ffd27a', { em: '#ffb040', ei: 1.2 });
+    for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (i / 13 - 0.5) * 3.4 + this.rnd() * 0.12, r = R * (2.6 + this.rnd() * 2.4), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, h = 120 + this.rnd() * 420, w = 260 + this.rnd() * 360, g = new THREE.Group(); g.position.set(x, -P.TH, z); this.S.scene.add(g);
+      this.mesh(this.rough(new THREE.CylinderGeometry(w * 0.7, w * 0.95, h, 10, 3), 0.18, i), dark, 0, h / 2, 0, g);
+      this.mesh(new THREE.SphereGeometry(w * 0.6, 24, 12, 0, 6.2832, 0, Math.PI / 2), wall, 0, h, 0, g); this.mesh(new THREE.CylinderGeometry(w * 0.61, w * 0.61, 40, 24), this.std('#b0805a', { rough: 0.7 }), 0, h + 10, 0, g);
+      for (let k = 0; k < 6; k++) { const b = k / 6 * 6.2832; this.mesh(new THREE.BoxGeometry(26, 16, 6), win, Math.cos(b) * w * 0.6, h + 34, Math.sin(b) * w * 0.6, g, { cast: false }).lookAt(x, h + 34 - P.TH, z); }
+      if (i % 3 === 0) { const tw = this.mesh(new THREE.CylinderGeometry(22, 34, 420, 8), wall, 0, h + 210, 0, g); this.mesh(new THREE.SphereGeometry(70, 16, 10), wall, 0, h + 420, 0, g); this.mesh(new THREE.TorusGeometry(90, 10, 6, 24).rotateX(Math.PI / 2), win, 0, h + 420, 0, g, { cast: false }); } } },
+  /** Planeta de Bills: rocas flotantes con hierba violeta y cascadas, que suben y bajan despacio. */
+  d_floaters(P, R, cx, cz) { const rock = this.std('#7a6a8a', { map: this.rockTex(2, 2), bump: this.rockTex(2, 2), bs: 5, flat: true }), top = this.std('#9a6ad0', { rough: 1 }), fall = new THREE.MeshBasicMaterial({ color: 0xd8f0ff, transparent: true, opacity: 0.55, depthWrite: false }), L = [];
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + this.rnd() * 0.3, r = R * (2.2 + this.rnd() * 3.2), s = 160 + this.rnd() * 380, g = new THREE.Group(), y = 300 + this.rnd() * 1800; g.position.set(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r); this.S.scene.add(g);
+      this.mesh(this.rough(new THREE.ConeGeometry(s, s * 1.6, 9, 4), 0.25, i).rotateX(Math.PI), rock, 0, -s * 0.8, 0, g); this.mesh(this.rough(new THREE.CylinderGeometry(s, s * 0.98, 40, 9), 0.1, i + 3), top, 0, 0, 0, g);
+      if (i % 3 === 0) this.mesh(new THREE.PlaneGeometry(s * 0.25, 1600), fall, s * 0.6, -800, 0, g, { cast: false, recv: false }).lookAt(cx, -800 + y, cz);
+      L.push([g, y, i]); }
+    this.S.anim.push(t => { for (const [g, y, i] of L) g.position.y = y + Math.sin(t * 0.35 + i) * 40; }); },
+  /** Árboles gigantes de copa violeta (como los del jardín de Bills). */
+  d_bigtrees(P, R, cx, cz) { const bark = this.std('#6a4a3a', { map: this.rockTex(1, 4), flat: true }), leaf = [this.std('#b46ae0', { flat: true }), this.std('#d890f0', { flat: true }), this.std('#8a4ac0', { flat: true })];
+    for (let i = 0; i < 7; i++) { const a = i / 7 * 6.2832 + 0.5, r = R * (1.45 + this.rnd() * 0.5), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, h = 520 + this.rnd() * 380, g = new THREE.Group(); g.position.set(x, -P.TH * 0 - 0, z); this.S.scene.add(g);
+      this.mesh(this.rough(new THREE.ConeGeometry(240, 520, 9, 4), 0.25, i + 9).rotateX(Math.PI), this.std(P.under, { map: this.rockTex(2, 2), flat: true }), 0, -270, 0, g); this.mesh(this.rough(new THREE.CylinderGeometry(240, 236, 30, 9), 0.1, i), this.std('#9a6ad0', { rough: 1 }), 0, -12, 0, g); this.mesh(this.rough(new THREE.CylinderGeometry(30, 55, h, 8, 4), 0.2, i), bark, 0, h / 2, 0, g);
+      for (let k = 0; k < 7; k++) { const b = k / 7 * 6.2832, rr = 90 + this.rnd() * 120; this.mesh(this.rough(new THREE.IcosahedronGeometry(110 + this.rnd() * 90, 1), 0.2, k + i), leaf[k % 3], Math.cos(b) * rr, h + (this.rnd() - 0.3) * 120, Math.sin(b) * rr, g); }
+      this.mesh(this.rough(new THREE.IcosahedronGeometry(170, 1), 0.2, i), leaf[0], 0, h + 90, 0, g); this.occ(g, x, z, 200); } },
+  /** Palacio de Bills: pirámide escalonada lejana con su templo en lo alto. */
+  d_bpyramid(P, R, cx, cz) { const g = new THREE.Group(), a = -Math.PI / 2 + 0.25, D = R * 6; g.position.set(cx + Math.cos(a) * D, 200, cz + Math.sin(a) * D); this.S.scene.add(g);
+    const st = this.std('#e0d2b8', { map: this.rockTex(4, 2), rough: 0.8 }), gold = this.std('#f0c050', { metal: 0.6, rough: 0.3 }), rock = this.std('#6a5a7a', { map: this.rockTex(3, 3), flat: true });
+    this.mesh(this.rough(new THREE.ConeGeometry(1800, 2400, 10, 5), 0.2, 7).rotateX(Math.PI), rock, 0, -1200, 0, g);
+    for (let k = 0; k < 6; k++) { const w = 2400 - k * 360; this.mesh(new THREE.BoxGeometry(w, 200, w), st, 0, 100 + k * 200, 0, g); }
+    this.mesh(new THREE.CylinderGeometry(220, 260, 380, 16), st, 0, 1390, 0, g); this.mesh(new THREE.SphereGeometry(240, 20, 12, 0, 6.2832, 0, Math.PI / 2), gold, 0, 1580, 0, g); },
+  /** Setas y flores que brillan junto al borde. */
+  d_glowshrooms(P, R, cx, cz) { const cols = ['#7af0ff', '#ff8af0', '#b0ff7a'], L = [];
+    for (let i = 0; i < 26; i++) { const a = this.rnd() * 6.2832, r = R * (0.965 + this.rnd() * 0.025), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, c = cols[i % 3], s = 0.6 + this.rnd() * 0.8;
+      this.mesh(new THREE.CylinderGeometry(5 * s, 7 * s, 40 * s, 6), this.std('#e8e0f0'), x, 20 * s, z, null, { cast: false }); const cap = this.mesh(new THREE.SphereGeometry(22 * s, 12, 8, 0, 6.2832, 0, Math.PI / 2), this.std(c, { em: c, ei: 1.2 }), x, 40 * s, z, null, { cast: false }); L.push([cap, i]); }
+    this.S.anim.push(t => { for (const [m, i] of L) m.material.emissiveIntensity = 0.8 + 0.6 * Math.sin(t * 1.6 + i); }); },
+  /** Planeta helado: aurora boreal ondeando en el cielo. */
+  d_aurora(P, R, cx, cz) { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+    for (let x = 0; x < 256; x++) { const gr = g.createLinearGradient(0, 0, 0, 128), k = 0.5 + 0.5 * Math.sin(x * 0.07) * Math.sin(x * 0.023 + 1); gr.addColorStop(0, 'rgba(120,255,200,0)'); gr.addColorStop(0.55, `rgba(90,255,170,${0.55 * k})`); gr.addColorStop(0.8, `rgba(150,120,255,${0.4 * k})`); gr.addColorStop(1, 'rgba(150,120,255,0)'); g.fillStyle = gr; g.fillRect(x, 0, 1, 128); }
+    const t0 = this.tex(c, 1, 1), L = [];
+    for (let i = 0; i < 3; i++) { const geo = new THREE.PlaneGeometry(60000, 9000, 60, 1), m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, opacity: 0.8 - i * 0.2 }));
+      m.position.set(cx + (i - 1) * 6000, 9000 + i * 2500, cz - 30000 - i * 6000); this.S.scene.add(m); const p0 = geo.attributes.position.array.slice(); L.push([geo, p0, i]); }
+    this.S.anim.push(t => { for (const [geo, p0, i] of L) { const p = geo.attributes.position.array; for (let k = 0; k < p.length; k += 3) p[k + 2] = p0[k + 2] + Math.sin(p0[k] * 0.00015 + t * 0.25 + i) * 2600; geo.attributes.position.needsUpdate = true; } }); },
+  /** Icebergs y montañas de hielo en el mar helado. */
+  d_icebergs(P, R, cx, cz) { const ice = this.std('#e8f6ff', { rough: 0.35, flat: true, em: '#6aa0c8', ei: 0.12 }), deep = this.std('#a8d0ec', { rough: 0.3, flat: true });
+    for (let i = 0; i < 22; i++) { const a = i / 22 * 6.2832 + this.rnd() * 0.25, r = R * (1.6 + this.rnd() * 4.5), s = 160 + this.rnd() * (r > R * 3 ? 900 : 300), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+      const m = this.mesh(this.rough(new THREE.ConeGeometry(s, s * (1.2 + this.rnd() * 1.4), 7, 4), 0.3, i), i % 3 ? ice : deep, x, -P.TH + s * 0.3, z, null, { recv: false }); m.rotation.y = this.rnd() * 6; } },
+  /** Cristales de hielo alrededor del borde, translúcidos. */
+  d_icespikes(P, R, cx, cz) { const m = this.std('#bfe6ff', { rough: 0.1, metal: 0.2, em: '#4a90c0', ei: 0.35 }); m.transparent = true; m.opacity = 0.85;
+    for (let i = 0; i < 30; i++) { const a = this.rnd() * 6.2832, r = R * (1.04 + this.rnd() * 0.12), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, h = 60 + this.rnd() * 170;
+      const k = this.mesh(new THREE.ConeGeometry(14 + this.rnd() * 22, h, 5), m, x, h / 2 - P.TH, z, null, { cast: false }); k.rotation.set((this.rnd() - 0.5) * 0.5, this.rnd() * 6, (this.rnd() - 0.5) * 0.5); } },
+  /** Placas de hielo flotando en el agua y una cúpula de cristal lejana. */
+  d_iceshards(P, R, cx, cz) { const m = this.std('#f2faff', { rough: 0.4, flat: true });
+    for (let i = 0; i < 40; i++) { const a = this.rnd() * 6.2832, r = R * (1.25 + this.rnd() * 1.6), s = 30 + this.rnd() * 90; const k = this.mesh(new THREE.CylinderGeometry(s, s * 1.05, 14, 6), m, cx + Math.cos(a) * r, -P.TH + 3, cz + Math.sin(a) * r, null, { cast: false }); k.rotation.y = this.rnd() * 6; }
+    const dome = this.std('#cfeaff', { rough: 0.05, metal: 0.3, em: '#6ab0e0', ei: 0.25 }); dome.transparent = true; dome.opacity = 0.75; this.mesh(new THREE.SphereGeometry(900, 32, 16, 0, 6.2832, 0, Math.PI / 2), dome, cx + R * 4, -P.TH, cz - R * 5, null, { cast: false }); },
+  /** Atalaya de Kamisama: terraza blanca alrededor, palacio con cúpulas y la torre que baja hasta la nube. */
+  d_kami(P, R, cx, cz) { const wht = this.std('#f6f2e8', { map: this.rockTex(8, 1), rough: 0.6 }), gold = this.std('#f0c860', { metal: 0.5, rough: 0.35 }), green = this.std('#4a9a6a', { rough: 0.6 });
+    this.mesh(new THREE.RingGeometry(R * 1.08, R * 2.5, 96, 1).rotateX(-Math.PI / 2), this.std('#ece6d6', { map: this.rockTex(30, 2), rough: 0.8 }), cx, -40, cz, null, { cast: false });   // terraza exterior
+    this.mesh(new THREE.CylinderGeometry(R * 2.5, R * 0.6, 900, 64, 1, true), this.std('#d8d0c0', { map: this.rockTex(20, 3), rough: 0.9 }), cx, -40 - 450, cz);   // la base de la atalaya
+    const g = new THREE.Group(), a = -Math.PI / 2, D = R * 1.9; g.position.set(cx + Math.cos(a) * D, -40, cz + Math.sin(a) * D); g.lookAt(cx, -40, cz); this.S.scene.add(g);
+    this.mesh(new THREE.BoxGeometry(1500, 90, 700), wht, 0, 45, 0, g); this.mesh(new THREE.BoxGeometry(1100, 320, 460), wht, 0, 250, 0, g);
+    for (const [x, s] of [[0, 1.4], [-420, 0.8], [420, 0.8]]) { this.mesh(new THREE.CylinderGeometry(150 * s, 170 * s, 160 * s, 20), wht, x, 410 + 80 * s, 0, g); this.mesh(new THREE.SphereGeometry(170 * s, 24, 12, 0, 6.2832, 0, Math.PI / 2), gold, x, 410 + 160 * s, 0, g); this.mesh(new THREE.ConeGeometry(14 * s, 120 * s, 8), gold, x, 410 + 160 * s + 220 * s, 0, g); }
+    for (let i = 0; i < 9; i++) this.mesh(new THREE.CylinderGeometry(18, 18, 300, 10), wht, -480 + i * 120, 240, 240, g);
+    for (let i = 0; i < 6; i++) { const b = 0.4 + i / 5 * 2.3, rr = R * 2.2, x = cx + Math.cos(b) * rr, z = cz + Math.sin(b) * rr; this.mesh(this.rough(new THREE.IcosahedronGeometry(90, 1), 0.2, i), green, x, 30, z); } },
+  /** Mar de nubes blancas muy por debajo (la atalaya flota sobre la Tierra). */
+  d_whiteclouds(P, R, cx, cz) { const nz = this.noise(512, 6, 5, 19), c = this.canvasFrom(512, nz, v => { const k = 0.82 + v * 0.25; return [255 * k, 255 * k, 255 * Math.min(1, k * 1.04)]; }), t = this.tex(c, 26, 26);
+    this.mesh(new THREE.PlaneGeometry(100000, 100000).rotateX(-Math.PI / 2), this.std('#ffffff', { map: t, rough: 1, em: '#a0b0c8', ei: 0.4 }), cx, -2600, cz, null, { cast: false, recv: false }); this.S.anim.push(tt => { t.offset.set(tt * 0.003, tt * 0.001); }); },
+  /** Macetas y arbustos en la terraza. */
+  d_pots(P, R, cx, cz) { const pot = this.std('#c8784a', { rough: 0.8 }), bush = this.std('#5aaa5a', { flat: true });
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832 + 0.2, r = R * 1.16, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; this.mesh(new THREE.CylinderGeometry(34, 24, 50, 10), pot, x, -15, z); this.mesh(this.rough(new THREE.IcosahedronGeometry(44, 1), 0.25, i), bush, x, 34, z); } },
   d_palms(P, R, cx, cz) { const kame = this.A.theme === 'kame';
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.3 + this.rnd() * 0.25, r = kame ? R * (1.28 + this.rnd() * 0.25) : R * (1.5 + this.rnd() * 0.7), x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, y = kame ? -P.TH + 6 : -P.TH;
       if (kame) this.mesh(this.rough(new THREE.CylinderGeometry(110, 170, 40, 10), 0.15, i), this.std('#e8cc90', { rough: 1 }), x, y + 4, z);   // islote de arena (las palmeras ya no tapan la plataforma)
-      const g = this.palm(kame ? 320 + this.rnd() * 160 : 380 + this.rnd() * 200, kame ? 0.85 : 1, null, x, y, z); this.occ(g, x, z, 120); } },
+      const g = this.palm(kame ? 320 + this.rnd() * 160 : 380 + this.rnd() * 200, kame ? 0.85 : 1, null, x, this.A.theme === 'lookout' ? -40 : y, z); this.occ(g, x, z, 120); } },
   /** Islotes lejanos con palmeras (Isla Kame). */
   d_islands(P, R, cx, cz) { const sand = this.std('#ecd39a', { rough: 1, flat: true }), green = this.std('#5aa84a', { rough: 1, flat: true });
     for (let i = 0; i < 9; i++) { const a = i / 9 * 6.2832 + this.rnd() * 0.4, r = 5000 + this.rnd() * 9000, w = 500 + this.rnd() * 900, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, m = this.mesh(this.rough(new THREE.SphereGeometry(w, 16, 8, 0, 6.2832, 0, Math.PI / 2), 0.15, i), i % 3 ? sand : green, x, -P.TH - 10, z, null, { cast: false, recv: false });
