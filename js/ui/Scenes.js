@@ -158,6 +158,7 @@ DB.Scenes = DB.Scenes || {};
       this.menu = new DB.Menu([
         { label: 'VOLUMEN', value: () => '◄ ' + Math.round(S.volume * 100) + '% ►', change: d => { S.volume = Math.max(0, Math.min(1, Math.round((S.volume + d * 0.1) * 10) / 10)); save(); DB.Audio.play('hit'); } },
         { label: 'MÚSICA DE LOS MENÚS', value: () => '◄ ' + (S.music ? Math.round(S.music * 100) + '%' : 'NO') + ' ►', change: d => { S.music = Math.max(0, Math.min(1, Math.round(((S.music ?? 0.5) + d * 0.1) * 10) / 10)); save(); } },
+        { label: 'CARGAR CANCIONES (TU EQUIPO)', value: () => DB.Music.user.length ? DB.Music.user.length + ' ♪ (◄ BORRAR)' : 'ELEGIR…', action: () => DB.Music.pickFiles(), change: d => { if (d < 0) DB.Music.clearUser(); else DB.Music.pickFiles(); } },
         { label: 'SONIDO', value: () => yn(!S.muted), change: () => { S.muted = !S.muted; save(); } },
         { label: 'SACUDIDA DE CÁMARA', value: () => yn(S.shake), change: () => { S.shake = !S.shake; save(); } },
         { label: 'DIFICULTAD', value: () => '◄ ' + S.difficultyName() + ' ►', change: d => { S.difficulty = (S.difficulty + d + 3) % 3; save(); } },
@@ -170,7 +171,7 @@ DB.Scenes = DB.Scenes || {};
     update(g) { this.menu.update(); if (DB.Input.wasPressed('back')) g.go(g.settingsReturn || 'menu'); },
     draw(g, ctx) {
       if (g.settingsReturn === 'paused' && g.world) { g.world.draw(ctx); ctx.fillStyle = 'rgba(0,0,10,0.7)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); } else U.background(ctx, g.t);
-      U.text(ctx, 'CONFIGURACIÓN', W / 2, 78, 46, ['#fff7b0', '#ffc46a'], 'center'); this.menu.draw(ctx, 200, 96, 560, 35, 4, g.t);
+      U.text(ctx, 'CONFIGURACIÓN', W / 2, 78, 46, ['#fff7b0', '#ffc46a'], 'center'); this.menu.draw(ctx, 200, 94, 560, 33, 3, g.t);
       U.plain(ctx, '↑↓ elegir · ← → cambiar · ENTER aceptar · ESC volver · los cambios se guardan solos', W / 2, H - 14, 13, 'rgba(255,255,255,0.85)', 'center');
     }
   };

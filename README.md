@@ -18,7 +18,7 @@ El menú JUGAR separa los dos bloques del juego:
 - **Torneo del Poder**: ocho guerreros todos contra todos en las arenas 3D (los rivales también se pegan entre ellos); se cae por K.O. o fuera del ring.
 - **Modo Jefe**: 8 jefes gigantes (Broly, Janemba, Kid Buu, Cell, Moro, Jiren, Baby, Black Freezer) con presentación, tres fases, resistencia que se puede romper, momentos de agotamiento y ataques avisados en el suelo (onda sísmica, lluvia de Ki, embestida, meteoro y barrido).
 - **13 escenarios 3D**, entre ellos el Planeta Vegeta, el Planeta de Bills, un planeta helado y la Atalaya de Kamisama.
-- **Música en los menús**: canciones aleatorias que suenan enteras; N o el botón ♪ cambian de canción. Las canciones no se incluyen en este repositorio (tienen derechos de autor): para escucharlas hay que copiar los .mp3 que lista `js/data/music.js` en `assets/music/`.
+- **Música en los menús**: canciones aleatorias que suenan enteras; N o el botón ♪ cambian de canción. Las canciones no se incluyen en este repositorio (tienen derechos de autor): en la versión publicada se cargan desde CONFIGURACIÓN › CARGAR CANCIONES (se quedan guardadas en tu navegador), y en una copia local también vale copiar los .mp3 que lista `js/data/music.js` en `assets/music/`.
 - **2 jugadores** en el mismo teclado (el segundo con flechas + teclado numérico) o con mandos.
 - **Torneo de Artes Marciales**, **Supervivencia Z** (rivales sin fin, récord por personaje), **Desafíos** (12 combates con condición) y **Práctica** (con la lista de combos).
 - Escenarios 3D reales en WebGL (three.js): plataforma, mar, gradas, templo, árboles, montañas; sombras, niebla y luz dinámica de rayos y auras.
