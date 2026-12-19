@@ -97,6 +97,7 @@ DB.Fighter = class {
     if (this.buff) { this.buff.t -= dt; this.auraT = 0.3; this.auraColor = this.buff.color; this.auraK = 1; if (this.buff.hpDrain) this.hp = Math.max(1, this.hp - this.buff.hpDrain * dt); if (this.buff.t <= 0) { this.buff = null; this.recalc(); } }
     if (this.flying && (!this.alive || this.state === 'knockdown' || this.state === 'dying')) { this.flying = false; this.vz = Math.min(this.vz, -200); this.fallFrom = this.z; }   // un derribo en el aire te estrella contra el suelo
     if (this.flying) { this.auraT = Math.max(this.auraT, 0.25); if (!this.auraColor) this.auraColor = (this.form.aura && this.form.aura.color) || '200,230,255'; }
+    if (this.form.maxPower) { this.auraT = Math.max(this.auraT, 0.2); if (!this.auraSkin) this.auraColor = '255,80,60'; }   // MÁXIMO PODER: aura roja siempre encendida
     if (this.auraSkin && !(this.sparkT > 0) && !this.buff) this.auraColor = this.auraSkin;   // aura comprada en la tienda
     if (!this.flying && (this.z > 0 || this.vz !== 0)) {                       // gravedad (salto o golpe que levanta)
       this.vz -= 1700 * dt; this.z += this.vz * dt;
@@ -583,7 +584,9 @@ DB.Fighter = class {
     const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : this.state === 'idle' ? Math.sin(this.stateTime * 3.2 + this.x * 0.01) * 1.6 : this.state === 'walk' ? -Math.abs(Math.sin(this.stateTime * 9)) * 2.5 : this.flying ? Math.sin(this.stateTime * 2.4) * 4 : 0;   // respiración, paso y flotación    // rebote suave: un solo sprite fijo por estado
     const CL = this.world0 && this.world0.arena && this.world0.arena.clash, clip = CL && this.cine && this.cine.q;   // CHOQUE: su rayo (parte del sprite) se corta en el punto de choque
     if (clip) { const X = CL.x - camX; ctx.save(); ctx.beginPath(); if (this.facing > 0) ctx.rect(X - 1e5, -1e5, 1e5, 2e5); else ctx.rect(X, -1e5, 1e5, 2e5); ctx.clip(); }
+    if (this.skinFilter) { ctx.save(); ctx.filter = this.skinFilter; }   // TRAJE comprado en la tienda (paleta de color)
     this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha, feet: true });
+    if (this.skinFilter) ctx.restore();
     if (clip) ctx.restore();
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, false, this.auraBolts);
     if (this.world0 && (this.world0.arena || DB.isZL3(this)) && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos

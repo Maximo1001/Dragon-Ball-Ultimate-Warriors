@@ -18,7 +18,9 @@ El menú JUGAR separa los dos bloques del juego:
 - **Torneo del Poder**: ocho guerreros todos contra todos en las arenas 3D (los rivales también se pegan entre ellos); se cae por K.O. o fuera del ring.
 - **Modo Jefe**: 8 jefes gigantes (Broly, Janemba, Kid Buu, Cell, Moro, Jiren, Baby, Black Freezer) con presentación, tres fases, resistencia que se puede romper, momentos de agotamiento y ataques avisados en el suelo (onda sísmica, lluvia de Ki, embestida, meteoro y barrido).
 - **Corporación Cápsula**: tienda con Radar del Dragón, esferas por encargo, huecos extra y cápsulas (Zenkai, Absorción, Técnica secreta…); las Bolas de Dragón también caen en el beat 'em up, y Shenron concede Velocidad divina, Segunda vida o el doble de zeni.
-- **Equilibrio por niveles** con miles de combates CPU contra CPU: Goku Ultra Instinto es el más fuerte, cada transformación supera a la anterior y nadie queda inútil.
+- **Equilibrio**: en base todos igualados (los que ya vienen transformados, como Gohan Bestia o los Broly, algo más fuertes); cada transformación sube un poco y Goku Ultra Instinto es el más roto. Los que no se transformaban tienen MÁXIMO PODER.
+- **Ciudad del Oeste**: el escenario más detallado, con el ring en la plaza central de la ciudad.
+- **Tienda** con trajes de colores, auras, títulos, Radar del Dragón y esferas (las cápsulas solo valen contra la CPU en beat 'em up, Supervivencia, Jefes y Torneo del Poder).
 - **Jefes seguidos**, **Desafío del día** y **auras** de colores en la tienda.
 - **13 escenarios 3D**, entre ellos el Planeta Vegeta, el Planeta de Bills, un planeta helado y la Atalaya de Kamisama.
 - **Música en los menús**: canciones aleatorias que suenan enteras; N o el botón ♪ cambian de canción. Las canciones no se incluyen en este repositorio (tienen derechos de autor): en la versión publicada se cargan desde CONFIGURACIÓN › CARGAR CANCIONES (se quedan guardadas en tu navegador), y en una copia local también vale copiar los .mp3 que lista `js/data/music.js` en `assets/music/`.

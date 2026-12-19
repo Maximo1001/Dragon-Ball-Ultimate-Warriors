@@ -16,6 +16,7 @@ DB.ARENAS = {
   hell: { name: 'INFIERNO', img: 'px_hell', R: 1150, TH: 100, below: 'void', ro: true },
   desert: { name: 'PÁRAMO', img: 'px_desert', R: 1150, N: 1, TH: 40, below: 'ground', ro: true, fall: 40 },
   budokai: { name: 'TORNEO DE ARTES MARCIALES', R: 1000, N: 1, TH: 60, below: 'ground', ro: true, fall: 60 },
+  city: { name: 'CIUDAD DEL OESTE', R: 1150, TH: 14, below: 'city', ro: true, fall: 0 },
   vegeta: { name: 'PLANETA VEGETA', R: 1150, TH: 40, below: 'ground', ro: true, fall: 40 },
   bills: { name: 'PLANETA DE BILLS', R: 1150, TH: 120, below: 'void', ro: true },
   ice: { name: 'PLANETA HELADO', R: 1150, TH: 40, below: 'water', ro: true, fall: 140, water: ['#4a8ab0'] },
@@ -205,7 +206,7 @@ DB.Arena3D = class {
       esporas en Namek, brasas en el Infierno, arena en el Páramo, polvo de estrellas en la órbita, chispas de Ki en el Torneo del Poder… */
   updAmbient(dt) {
     if (!this.amb) { const A = { namek: ['200,255,210', 56, 18, 10, 5, 'up'], kame: ['255,255,255', 34, 10, 26, 4, 'up'], hell: ['255,190,90', 70, 80, 8, 4.5, 'ember'], space: ['215,228,255', 60, 4, 6, 3.5, 'up'], time: ['255,255,255', 54, -12, 14, 5.5, 'down'],
-        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
+        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], city: ['255,250,240', 22, 10, 30, 4, 'up'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
       this.ambC = A; this.amb = []; const n = 2.2 * A[1]; for (let i = 0; i < n; i++) this.amb.push({ x: this.cx + (Math.random() - 0.5) * this.rx * 2.4, y: this.cy + (Math.random() - 0.5) * this.ry * 2.4, z: Math.random() * 460, p: Math.random() * 6.283, k: 0.6 + Math.random() * 0.8 }); }
     const [, n, vz, wx] = this.ambC, X = this.rx * 1.2;
     for (const a of this.amb) { a.z += vz * a.k * dt; a.x += (wx * a.k + Math.sin(this.t * 0.8 + a.p) * 10) * dt; a.y += Math.cos(this.t * 0.6 + a.p) * 6 * dt;

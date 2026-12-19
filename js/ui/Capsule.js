@@ -2,7 +2,7 @@
    (escenas del anime y viñetas del manga ya vistas). Y la escena de SHENRON: invocación con las 7 esferas y un deseo a elegir. */
 (() => {
   const U = DB.UI, W = 960, H = 540, GOLD = ['#fff6b0', '#ffb400'], inRect = (m, r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
-  const TABS = ['TIENDA', 'CÁPSULAS', 'TÍTULOS', 'LOGROS', 'ESFERAS', 'GALERÍA'];
+  const TABS = ['TIENDA', 'TRAJES', 'CÁPSULAS', 'TÍTULOS', 'LOGROS', 'ESFERAS', 'GALERÍA'];
   const VIDS = [['f4_ssj', 'GOKU SE CONVIERTE EN SUPER SAIYAN'], ['f4_fin', 'EL FINAL DE FREEZER'], ['c4_ssj2', 'GOHAN, SUPER SAIYAN 2'], ['b1_majin', 'GOKU CONTRA MAJIN VEGETA'], ['m3_broly', 'EL FINAL DE BROLY'], ['m4_fusion', 'NACE GOGETA'], ['m4_fin', 'GOGETA CONTRA JANEMBA'], ['u5_fin', 'EL KAMEHAMEHA CONTRA KEFLA'], ['u6_ui', 'EL ULTRA INSTINTO']];
   const PANELS = [['goku_vegeta', 'GOKU CONTRA VEGETA (MANGA)'], ['gohan_ssj2', 'LA IRA DE GOHAN (MANGA)'], ['genkidama', 'LA GENKIDAMA FINAL (MANGA)']];
   const P = () => DB.Progress.P;
@@ -21,25 +21,28 @@
          { name: 'HUECO DE CÁPSULA EXTRA', sub: 'Llevas una cápsula más a la vez (máximo 4).', right: p.slots >= 4 ? 'MÁXIMO' : '6000 Z', ok: p.slots >= 4, act: () => { if (p.slots >= 4) return this.say('Ya llevas el máximo de cápsulas.'); if (p.zeni < 6000) return this.say('No tienes zeni suficiente.'); p.zeni -= 6000; p.slots++; DB.Settings.save(); DB.Audio.play('levelUp'); this.say('¡Un hueco más para cápsulas!', true); } }],
         DB.CAPSULES.filter(c => c.price).map(c => { const own = Pr.hasCap(c); return { name: 'CÁPSULA · ' + c.name, sub: c.desc, right: own ? 'COMPRADA' : c.price + ' Z', ok: own, act: () => own ? this.say('Ya la tienes: equípala en CÁPSULAS.') : Pr.buy('c', c) ? this.say('¡Comprada! Equípala en la pestaña CÁPSULAS.', 1) : this.say('No tienes zeni suficiente.') }; }),
         DB.TITLES.filter(t => t.price).map(t => { const own = Pr.hasTitle(t); return { name: 'TÍTULO · ' + t.name, sub: 'Se ve bajo tu nombre en los combates.', right: own ? 'COMPRADO' : t.price + ' Z', ok: own, act: () => own ? this.say('Ya lo tienes: póntelo en TÍTULOS.') : Pr.buy('t', t) ? this.say('¡Comprado! Póntelo en la pestaña TÍTULOS.', 1) : this.say('No tienes zeni suficiente.') }; }), auras);
-      if (this.tab === 1) return DB.CAPSULES.map(c => { const own = Pr.hasCap(c), on = p.caps.includes(c.id); return { name: c.name, sub: c.desc + (own ? '' : c.wish ? '  (deseo de Shenron)' : `  (tienda: ${c.price} Z)`), right: !own ? '🔒' : on ? 'EQUIPADA' : '—', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no la tienes.'); if (!Pr.toggleCap(c)) this.say(`Solo puedes llevar ${p.slots} cápsulas a la vez.`); } }; });
-      if (this.tab === 2) return DB.TITLES.map(t => { const own = Pr.hasTitle(t), on = p.title === t.id, how = t.price ? `Tienda: ${t.price} Z` : t.ach ? 'Logro: ' + (DB.ACHIEVEMENTS.find(a => a.id === t.ach) || {}).name : t.wish ? 'Deseo de Shenron' : '';
+      if (this.tab === 1) { const S = DB.SKINS, sk = p.skin = p.skin || {};   // TRAJES: compra paletas y elige una para cada luchador (ENTER cambia)
+        return [].concat(S.slice(1).map(([n], j) => { const i = j + 1, own = p.own['skin_' + i]; return { name: 'TRAJE · ' + n, sub: own ? 'Comprado: elígelo para cualquier luchador más abajo.' : 'Una paleta de color para el luchador que quieras.', right: own ? 'COMPRADO' : '2000 Z', ok: own, act: () => { if (own) return this.say('Ya lo tienes: elígelo abajo para un luchador.'); if (p.zeni < 2000) return this.say('No tienes zeni suficiente.'); p.zeni -= 2000; p.own['skin_' + i] = true; DB.Settings.save(); this.say(`¡Traje ${n}!`, true); } }; }),
+          DB.PLAYABLE.filter(id => DB.Characters[id]).map(id => { const cur = sk[id] || 0, owned = S.map((s, i) => i).filter(i => !i || p.own['skin_' + i]); return { name: DB.Characters[id].name, sub: owned.length > 1 ? 'ENTER: cambiar de traje' : 'Compra trajes arriba para poder cambiarlo', right: S[cur][0], ok: cur > 0, skinOf: id, act: () => { if (owned.length < 2) return this.say('Primero compra algún traje.'); const k = owned[(owned.indexOf(cur) + 1) % owned.length]; sk[id] = k; DB.Settings.save(); this.say(`${DB.Characters[id].name}: traje ${S[k][0]}`, true); } }; })); }
+      if (this.tab === 2) return DB.CAPSULES.map(c => { const own = Pr.hasCap(c), on = p.caps.includes(c.id); return { name: c.name, sub: c.desc + (own ? '' : c.wish ? '  (deseo de Shenron)' : `  (tienda: ${c.price} Z)`), right: !own ? '🔒' : on ? 'EQUIPADA' : '—', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no la tienes.'); if (!Pr.toggleCap(c)) this.say(`Solo puedes llevar ${p.slots} cápsulas a la vez.`); } }; });
+      if (this.tab === 3) return DB.TITLES.map(t => { const own = Pr.hasTitle(t), on = p.title === t.id, how = t.price ? `Tienda: ${t.price} Z` : t.ach ? 'Logro: ' + (DB.ACHIEVEMENTS.find(a => a.id === t.ach) || {}).name : t.wish ? 'Deseo de Shenron' : '';
         return { name: t.name, sub: own ? 'Disponible' : how, right: on ? 'PUESTO' : own ? '—' : '🔒', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no tienes este título.'); p.title = t.id; DB.Settings.save(); } }; });
-      if (this.tab === 3) return DB.ACHIEVEMENTS.map(a => ({ name: a.name, sub: a.desc, right: p.ach[a.id] ? '★' : a.zeni ? a.zeni + ' Z' : '', ok: !!p.ach[a.id], dim: !p.ach[a.id], act: () => {} }));
-      if (this.tab === 5) return VIDS.map(([k, n]) => { const seen = p.seen['v_' + k]; return { name: seen ? n : '???', sub: seen ? 'Escena del anime' : 'Se desbloquea al verla en la Historia Z', right: seen ? '▶' : '🔒', dim: !seen, act: () => seen ? DB.Cinema.play(k) : this.say('Todavía no la has visto en la Historia Z.') }; })
+      if (this.tab === 4) return DB.ACHIEVEMENTS.map(a => ({ name: a.name, sub: a.desc, right: p.ach[a.id] ? '★' : a.zeni ? a.zeni + ' Z' : '', ok: !!p.ach[a.id], dim: !p.ach[a.id], act: () => {} }));
+      if (this.tab === 6) return VIDS.map(([k, n]) => { const seen = p.seen['v_' + k]; return { name: seen ? n : '???', sub: seen ? 'Escena del anime' : 'Se desbloquea al verla en la Historia Z', right: seen ? '▶' : '🔒', dim: !seen, act: () => seen ? DB.Cinema.play(k) : this.say('Todavía no la has visto en la Historia Z.') }; })
         .concat(PANELS.map(([k, n]) => { const seen = p.seen['p_' + k]; return { name: seen ? n : '???', sub: seen ? 'Viñeta del manga (Akira Toriyama)' : 'Se desbloquea en la Historia Z', right: seen ? '▶' : '🔒', dim: !seen, act: () => seen ? DB.Cinema.panel(k) : this.say('Todavía no la has visto en la Historia Z.') }; }));
       return [];
     },
     say(s, good) { this.msg = { s, t: 2.4, good }; DB.Audio.play(good ? 'levelUp' : 'block'); },
     VIS: 7,
     rowRect(k) { return { x: 40, y: 146 + k * 48, w: 880, h: 42 }; },
-    tabRect(i) { return { x: 30 + i * 150, y: 92, w: 144, h: 38 }; },
+    tabRect(i) { return { x: 30 + i * 129, y: 92, w: 124, h: 38 }; },
     update(g, dt) {
       const I = DB.Input, m = I.mouse; if (this.msg && (this.msg.t -= 1 / 60) <= 0) this.msg = null;
       const ch = d => { this.tab = (this.tab + d + TABS.length) % TABS.length; this.sel = 0; this.cs = 0; DB.Audio.play('block'); };
       if (I.wasPressed('left')) ch(-1); if (I.wasPressed('right')) ch(1);
       if (m.clicked) for (let i = 0; i < TABS.length; i++) if (inRect(m, this.tabRect(i))) { this.tab = i; this.sel = 0; this.cs = 0; DB.Audio.play('block'); m.clicked = false; }
       if (I.wasPressed('back')) { g.go('menu'); return; }
-      if (this.tab === 4) { const all = P().balls.every(Boolean); if (all && (I.wasPressed('confirm') || (m.clicked && inRect(m, { x: W / 2 - 170, y: 432, w: 340, h: 52 })))) { DB.Audio.play('transformBoom'); g.go('shenron'); } return; }
+      if (this.tab === 5) { const all = P().balls.every(Boolean); if (all && (I.wasPressed('confirm') || (m.clicked && inRect(m, { x: W / 2 - 170, y: 432, w: 340, h: 52 })))) { DB.Audio.play('transformBoom'); g.go('shenron'); } return; }
       const R = this.rows(), n = R.length; if (!n) return;
       if (I.wasPressed('up')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('down')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
       if (m.wheel) this.cs = Math.max(0, Math.min(n - this.VIS, this.cs + Math.sign(m.wheel)));
@@ -52,11 +55,11 @@
       U.text(ctx, 'CORPORACIÓN CÁPSULA', W / 2, 62, 42, GOLD, 'center');
       U.panel(ctx, 760, 20, 180, 44, 0.9); U.plain(ctx, `${p.zeni} Z`, 928, 50, 20, '#ffe66a', 'right', true); U.plain(ctx, 'ZENI', 776, 49, 12, '#ffd27a', 'left', true);
       TABS.forEach((s, i) => { const r = this.tabRect(i), on = i === this.tab; U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.98 : 0.6); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); } U.plain(ctx, s, r.x + r.w / 2, r.y + 25, 14, on ? '#fff' : '#bfc3cf', 'center', true); });
-      if (this.tab === 4) this.drawBalls(g, ctx);
+      if (this.tab === 5) this.drawBalls(g, ctx);
       else { const R = this.rows();
-        if (this.tab === 1) U.plain(ctx, `HUECOS: ${p.caps.length} / ${p.slots}  ·  solo valen contra la CPU`, W / 2, 142, 12, '#ffd27a', 'center', true);
-        if (this.tab === 2) { const st = p.st; U.plain(ctx, `TU TÍTULO: ${DB.Progress.titleName()}  ·  ${st.wins} victorias de ${st.fights} combates  ·  ${st.rankS} rangos S  ·  ${Object.keys(p.ach).length}/${DB.ACHIEVEMENTS.length} logros`, W / 2, 142, 12, '#ffd27a', 'center', true); }
-        if (this.tab === 3) U.plain(ctx, `${Object.keys(p.ach).length} / ${DB.ACHIEVEMENTS.length} LOGROS`, W / 2, 142, 12, '#ffd27a', 'center', true);
+        if (this.tab === 2) U.plain(ctx, `HUECOS: ${p.caps.length} / ${p.slots}  ·  solo valen en beat 'em up, Supervivencia, Jefes y Torneo del Poder`, W / 2, 142, 12, '#ffd27a', 'center', true);
+        if (this.tab === 3) { const st = p.st; U.plain(ctx, `TU TÍTULO: ${DB.Progress.titleName()}  ·  ${st.wins} victorias de ${st.fights} combates  ·  ${st.rankS} rangos S  ·  ${Object.keys(p.ach).length}/${DB.ACHIEVEMENTS.length} logros`, W / 2, 142, 12, '#ffd27a', 'center', true); }
+        if (this.tab === 4) U.plain(ctx, `${Object.keys(p.ach).length} / ${DB.ACHIEVEMENTS.length} LOGROS`, W / 2, 142, 12, '#ffd27a', 'center', true);
         for (let k = 0; k < this.VIS; k++) { const i = this.cs + k; if (i >= R.length) break; const r = this.rowRect(k), row = R[i], on = i === this.sel;
           U.panel(ctx, r.x, r.y + 6, r.w, r.h, on ? 0.95 : 0.72); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y + 6, r.w, r.h); }
           if (row.ok) { ctx.fillStyle = '#3fbf5a'; ctx.fillRect(r.x, r.y + 6, 6, r.h); }
@@ -100,7 +103,7 @@
       if (this.phase === 'rise' && (t > 5.2 || (t > 0.6 && (I.wasPressed('confirm') || I.mouse.clicked)))) { this.phase = 'ask'; this.t0 = g.t - 5.2; I.mouse.clicked = false; return; }
       if (this.phase === 'ask') this.menu.update();
       if (this.phase === 'grant' && g.t - this.tg > 1 && (I.wasPressed('confirm') || I.mouse.clicked || g.t - this.tg > 6)) { this.phase = 'leave'; this.tl = g.t; }
-      if (this.phase === 'leave' && g.t - this.tl > 1.6) { DB.Scenes.capsule.tab = 4; g.go('capsule'); } },
+      if (this.phase === 'leave' && g.t - this.tl > 1.6) { DB.Scenes.capsule.tab = 5; g.go('capsule'); } },
     draw(g, ctx) {
       const t = g.t - this.t0, C = DB.Config, SD = DB.ShenronDraw, leave = this.phase === 'leave' ? Math.min(1, (g.t - this.tl) / 1.4) : 0;
       U.background(ctx, g.t, 'montanas_bg'); const dk = Math.min(0.88, t * 0.35) * (1 - leave * 0.8); ctx.fillStyle = `rgba(4,8,18,${dk})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, H);

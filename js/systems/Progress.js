@@ -81,6 +81,7 @@
     A('shop', 'BUEN CLIENTE', 'Compra algo en la tienda.', 200, c => Object.keys(c.P.own).length >= 1)
   ];
 
+  DB.SKINS = [['NORMAL', ''], ['SOMBRA', 'brightness(0.72) saturate(1.25)'], ['DORADO', 'sepia(0.6) saturate(2.2) hue-rotate(-10deg) brightness(1.08)'], ['HIELO', 'hue-rotate(180deg) saturate(1.1)'], ['VENENO', 'hue-rotate(95deg) saturate(1.3)'], ['CARMESÍ', 'hue-rotate(-50deg) saturate(1.5)'], ['ESPECTRAL', 'grayscale(1) brightness(1.15) contrast(1.1)']];   // TRAJES: paletas de color para tus luchadores
   const P0 = () => ({ zeni: 0, st: { fights: 0, wins: 0, rankS: 0, story: 0, tours: 0, tdp: 0, kills: 0, zeniAll: 0, byChar: {} }, ach: {}, own: {}, title: 'z', caps: [], slots: 2, balls: [false, false, false, false, false, false, false], wishes: 0, wished: {}, seen: {} });
   DB.Progress = {
     get P() { const S = DB.Settings; if (!S.prog) S.prog = P0(); const p = S.prog, d = P0(); for (const k in d) if (p[k] == null) p[k] = d[k]; for (const k in d.st) if (p.st[k] == null) p.st[k] = d.st[k]; return p; },
@@ -92,7 +93,9 @@
     /** Suma de los efectos de las cápsulas equipadas. */
     mods() { const m = {}; for (const id of this.P.caps) { const c = DB.CAPSULES.find(x => x.id === id); if (c && this.hasCap(c)) for (const k in c.mod) m[k] = (m[k] || 0) + c.mod[k]; } return m; },
     /** Aplica las cápsulas al guerrero del jugador (contra la CPU). */
-    equip(f, world) { if (!f) return; if (this.P.aura) f.auraSkin = this.P.aura; if (world && (world.p2 || world.practice)) return; const m = this.mods(); if (!Object.keys(m).length) return; f.cap = m; f.dmgMul = (f.dmgMul || 1) * (1 + (m.atk || 0)); f.recalc(); f.hp = f.stats.maxHp; },
+    equip(f, world) { if (!f) return; if (this.P.aura) f.auraSkin = this.P.aura; const sk = this.P.skin && this.P.skin[f.character.id]; if (sk && DB.SKINS[sk]) f.skinFilter = DB.SKINS[sk][1];
+      if (world && (world.p2 || world.practice)) return; const G = DB.Game, pve = world && (!world.arena || world.bossCfg || world.royale || (G && G.series && G.series.kind === 'surv')); if (!pve) return;   // las cápsulas solo valen en los retos contra la CPU (beat 'em up, Supervivencia, Jefes, Torneo del Poder): en el 1 VS 1 normal todos luchan igualados
+      const m = this.mods(); if (!Object.keys(m).length) return; f.cap = m; f.dmgMul = (f.dmgMul || 1) * (1 + (m.atk || 0)); f.recalc(); f.hp = f.stats.maxHp; },
     /** Una esfera al azar de las que faltan (devuelve su número 1-7 o null). */
     ball() { const P = this.P, miss = P.balls.map((b, i) => b ? -1 : i).filter(i => i >= 0); if (!miss.length) return null; const i = miss[Math.floor(Math.random() * miss.length)]; P.balls[i] = true; return i + 1; },
     checkAch(c) { const P = this.P, out = []; c = Object.assign({ P, S: null }, c); for (const a of DB.ACHIEVEMENTS) { if (P.ach[a.id]) continue; let ok = false; try { ok = a.ok(c); } catch (e) { ok = false; } if (ok) { P.ach[a.id] = true; P.zeni += a.zeni; P.st.zeniAll += a.zeni; out.push(a); } } return out; },

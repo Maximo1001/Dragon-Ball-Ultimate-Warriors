@@ -10,8 +10,11 @@ DB.Music = {
   loadUser() { if (this._lu || typeof indexedDB === 'undefined') return; this._lu = true; this.db(d => { if (!d) return; const q = d.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => { this.user = (q.result || []).map(r => this.entry(r.name, r.blob)); }; }); },
   entry(name, blob) { const base = name.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '), m = base.split(/\s+[-–]\s+/); return { src: URL.createObjectURL(blob), title: (m[1] || m[0]).trim(), art: m[1] ? m[0].trim() : '', key: 'u:' + name }; },
   pickFiles() { if (typeof document === 'undefined') return; const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true;
-    inp.onchange = () => { const fs = [...(inp.files || [])]; if (!fs.length) return; this.db(d => { if (d) { const tx = d.transaction('songs', 'readwrite'); for (const f of fs) tx.objectStore('songs').add({ name: f.name, blob: f }); }
-      for (const f of fs) this.user.push(this.entry(f.name, f)); this.bag = []; this.failed = 0; if (!this.el || this.cur < 0) { this.want = true; this.next(); } }); }; inp.click(); },
+    inp.onchange = () => this.addFiles([...(inp.files || [])]); inp.style.display = 'none'; document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000); },
+  /** Añade canciones (File/Blob con nombre): se guardan en el navegador y suenan ya. Las repetidas (mismo nombre) no se duplican. */
+  addFiles(fs) { fs = fs.filter(f => f && /audio|mpeg|mp3|ogg|wav|m4a|aac|flac/i.test((f.type || '') + f.name) && !this.user.some(u => u.key === 'u:' + f.name)); if (!fs.length) return;
+    this.db(d => { if (d) { try { const tx = d.transaction('songs', 'readwrite'); for (const f of fs) tx.objectStore('songs').add({ name: f.name, blob: f }); } catch (e) { /* sin espacio: suenan igual en esta sesión */ } }
+      for (const f of fs) this.user.push(this.entry(f.name, f)); this.bag = []; this.failed = 0; this.chipT = 4; if (!this.el || !this.song) { this.want = true; this.next(); } }); },
   clearUser() { this.db(d => { if (d) d.transaction('songs', 'readwrite').objectStore('songs').clear(); }); this.user = []; this.bag = []; if (this.el && this.cur >= 0) this.next(); },
   QUIET: { playing: 1, paused: 1, dialogue: 1, shenron: 1, stagecard: 1, stageclear: 1, loading: 1 },   // aquí no suena
   ok() { return typeof document !== 'undefined' && document.createElement && !(navigator.webdriver && !window.__musicTest); },
@@ -26,14 +29,17 @@ DB.Music = {
     if (this.chipT > 0) this.chipT -= dt;
     if (want && !this.el) { if (DB.Audio && DB.Audio.ctx) { this.want = true; this.next(); } return; }
     if (want && this.el && !this.song && this.user.length) this.next();   // espera al primer gesto (cuando el audio del juego ya está desbloqueado)
-    if (!this.el) return; this.el.volume = this.vol();
+    if (!this.el) return; this.el.volume = this.vol(); if (want && this.song && this.el.paused && !this._retry && this.el.readyState >= 2 && !this.el.ended) { this._retry = true; this.el.play().then(() => { this._retry = false; }).catch(() => { setTimeout(() => { this._retry = false; }, 1500); }); }   // si el navegador lo frenó, se reintenta
     if (want !== this.want) { this.want = want; if (want) { this.el.play().catch(() => {}); this.chipT = 3; } else this.el.pause(); }
-    if (want && (DB.Input.isKeyPressed('KeyN') || (DB.Input.mouse.clicked && this.hit(DB.Input.mouse)))) { this.next(); DB.Audio.play('block'); }
+    if (want && DB.Input.isKeyPressed('KeyM')) this.pickFiles();   // M: cargar canciones desde el equipo
+    if (want && (DB.Input.isKeyPressed('KeyN') || (DB.Input.mouse.clicked && this.hit(DB.Input.mouse)))) { if (this.song) { this.next(); DB.Audio.play('block'); } else this.pickFiles(); }
   },
-  rect() { const big = this.chipT > 0; return { x: 8, y: DB.Config.VIEW_H - 32, w: big ? 300 : 30, h: 24 }; },   // al cambiar se ve el título; luego solo queda el botón ♪
+  rect() { const big = this.chipT > 0 || !this.song; return { x: 8, y: DB.Config.VIEW_H - 32, w: big ? 300 : 30, h: 24 }; },   // al cambiar se ve el título; luego solo queda el botón ♪
   hit(m) { const r = this.rect(), x = m.x + DB.Config.OX; return x >= r.x && x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h; },
   /** Cartel de la canción (esquina inferior izquierda): se ve entero unos segundos al cambiar y luego queda discreto; tocarlo cambia la canción. */
-  draw(ctx, g) { if (!this.el || !this.want || !this.song) return; const { title, art } = this.song, r = this.rect(), big = this.chipT > 0, k = big ? Math.min(1, this.chipT * 2) : 0.75;
+  draw(ctx, g) { if (!this.el || !this.want) return;
+    if (!this.song) { const r = { x: 8, y: DB.Config.VIEW_H - 32, w: 300, h: 24 }; ctx.save(); ctx.translate(-DB.Config.OX, 0); ctx.globalAlpha = 0.8; ctx.fillStyle = 'rgba(11,11,16,0.82)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);   // sin canciones: cómo cargarlas
+      ctx.font = `bold 12px ${DB.UI.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffd23c'; ctx.fillText('♪ SIN MÚSICA · M o toca aquí para cargar canciones', r.x + 10, r.y + 16); ctx.restore(); return; } const { title, art } = this.song, r = this.rect(), big = this.chipT > 0, k = big ? Math.min(1, this.chipT * 2) : 0.75;
     ctx.save(); ctx.translate(-DB.Config.OX, 0); ctx.globalAlpha = big ? Math.max(0.75, k) : k; ctx.fillStyle = 'rgba(11,11,16,0.82)'; ctx.beginPath(); ctx.moveTo(r.x + 6, r.y); ctx.lineTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w - 6, r.y + r.h); ctx.lineTo(r.x, r.y + r.h); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = `bold 12px ${DB.UI.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffd23c'; ctx.fillText('♪', r.x + 11, r.y + 16);
     if (big) { let s = art ? `${title} · ${art}` : title; const full = s; ctx.fillStyle = '#fff'; while (ctx.measureText(s).width > r.w - 74 && s.length > 4) s = s.slice(0, -2); if (s !== full) s += '…'; ctx.fillText(s, r.x + 26, r.y + 16);

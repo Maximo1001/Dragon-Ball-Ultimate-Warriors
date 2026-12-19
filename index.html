@@ -1702,6 +1702,25 @@ DB.ZL3_ANIMS = {"jiren":{"idle":{"frames":[1,2,3,2,4,1,1,1],"dur":[250,250,250,2
     else if (mode === 'ssjff') { S.ultimate = [id]; S.ultimateAlt = ['bigBang']; }   // Vegeta SSJ: Final Flash cinemático, Big Bang de alternativo
     else { S.ultimateAlt = S.ultimate; S.ultimate = [id]; } }                // el antiguo pasa a alternativo (abajo + ESPACIO)
 })();
+</script><script>/* PODER DE LAS FORMAS (se aplica después de cargar todos los personajes, antes del equilibrio):
+   · En su forma base todos parten igualados (el equilibrio de balance.js lo afina con combates CPU contra CPU).
+   · Los que ya vienen transformados y no tienen más formas (Gohan Bestia, los dos Broly, Bills, Zamasu, Gogeta Blue, Kefla, Gogeta SSJ4)
+     son algo más fuertes en base: eso lo pone su multiplicador de equilibrio, así que su forma no suma nada.
+   · Cada transformación sube un poco al personaje: fuerza +13 %, defensa +8 %, velocidad +4 % por cada escalón de su cadena de formas.
+     Goku tiene la cadena más larga y en Ultra Instinto, con su esquiva, es el más fuerte del juego.
+   · Quien no tenía ninguna transformación gana MÁXIMO PODER: su mismo aspecto con un aura roja permanente (un escalón). */
+(function () {
+  const C = DB.Characters, STEP = { strength: 0.13, defense: 0.08, speed: 0.04 };
+  const MAX = ['krillin', 'a16', 'a17', 'a18', 'tien', 'nappa', 'ginyu', 'trunks', 'gohanf', 'gohan2', 'hit', 'moro', 'superbuu', 'kidbuu', 'baby', 'janemba', 'jiren'];
+  for (const id of MAX) { const ch = C[id]; if (!ch) continue; const k0 = ch.defaultForm || Object.keys(ch.forms)[0], b = ch.forms[k0]; if (!b || b.next || ch.forms.max) continue;
+    const a = b.anims || {};
+    ch.forms.max = Object.assign({}, b, { name: b.name + ' · MÁXIMO PODER', next: null, cost: 20, kiDrain: 1.4, maxPower: true, aura: { color: '255,80,60' }, sequence: { flashFrame: 0 },
+      anims: Object.assign({}, a, { transform: a.charge || a.taunt || a.idle }) });
+    b.next = 'max'; ch.desc = (ch.desc || '') + ' Puede liberar su MÁXIMO PODER (aura roja).'; }
+  for (const id in C) { const ch = C[id], F = ch.forms; if (!F) continue; let k = ch.defaultForm || Object.keys(F)[0], i = 0; const seen = {};
+    while (k && F[k] && !seen[k]) { seen[k] = 1; const m = F[k].mods = Object.assign({}, F[k].mods); m.strength = 1 + STEP.strength * i; m.defense = 1 + STEP.defense * i; m.speed = 1 + STEP.speed * i; i++; k = F[k].next; }
+    const top = i - 1; for (const f in F) if (!seen[f]) { const m = F[f].mods = Object.assign({}, F[f].mods); m.strength = 1 + STEP.strength * top; m.defense = 1 + STEP.defense * top; m.speed = 1 + STEP.speed * top; } }   // formas sueltas (Goku Ultra Ego…): al nivel de la más alta
+})();
 </script><script>/* HABILIDADES PASIVAS por personaje y forma (si una forma no tiene, usa la de 'base' o la primera del personaje).
    Efectos disponibles (todos opcionales):
      dmgMul (daño x), defMul (daño recibido x), speedMul, kiRegenMul, costMul (coste de técnicas x),
@@ -1786,7 +1805,7 @@ DB.Passives = {
 };
 </script><script>/* EQUILIBRIO: multiplicador de vida, fuerza y defensa por personaje (1 = sin cambio), ajustado con miles de combates CPU contra CPU
    (todos contra todos, en la arena 1 VS 1, cada uno en su forma más fuerte) para que ningún guerrero gane casi siempre ni casi nunca. tools/balance.py lo recalcula. */
-DB.BALANCE = {'a16': 1.123, 'a17': 1.553, 'a18': 1.432, 'baby': 1.619, 'bardock': 0.97, 'bills': 1.409, 'broly': 0.952, 'brolys': 1.137, 'cell': 0.843, 'freezer': 1.416, 'ginyu': 1.482, 'gogeta': 0.96, 'gogeta4': 1.25, 'gohan': 0.982, 'gohan2': 1.596, 'gohanf': 1.474, 'goku': 0.777, 'gokublack': 0.738, 'hit': 1.431, 'janemba': 1.486, 'jiren': 1.263, 'kefla': 1.264, 'kidbuu': 1.205, 'krillin': 1.402, 'moro': 1.515, 'nappa': 0.961, 'piccolo': 0.827, 'superbuu': 1.021, 'tien': 1.541, 'trunks': 1.493, 'vegeta': 0.962, 'vegito': 0.725, 'zamasu': 1.541};
+DB.BALANCE = {'a16': 1.088, 'a17': 1.498, 'a18': 1.406, 'baby': 1.487, 'bardock': 1.331, 'bills': 1.322, 'broly': 1.01, 'brolys': 1.06, 'cell': 1.325, 'freezer': 1.588, 'ginyu': 1.44, 'gogeta': 1.208, 'gogeta4': 1.192, 'gohan': 1.111, 'gohan2': 1.514, 'gohanf': 1.406, 'goku': 1.593, 'gokublack': 1.398, 'hit': 1.329, 'janemba': 1.361, 'jiren': 1.179, 'kefla': 1.409, 'kidbuu': 1.134, 'krillin': 1.43, 'moro': 1.391, 'nappa': 0.959, 'piccolo': 1.107, 'superbuu': 0.967, 'tien': 1.489, 'trunks': 1.4, 'vegeta': 1.378, 'vegito': 1.213, 'zamasu': 1.476};
 </script><script>/* MODO JEFE (1 VS 1 · 3D): jefes GIGANTES con mucha vida, tres fases (al 66 % y al 33 % se enfurecen), ataques de área avisados en el suelo
    (onda sísmica, lluvia de Ki y embestida: se esquivan saliendo de la zona roja o saltando) y RESISTENCIA: cada golpe la gasta y, si se vacía,
    el jefe queda ATURDIDO unos segundos y recibe más daño. La lógica está en World.bossUpdate. */
@@ -2441,8 +2460,11 @@ DB.Music = {
   loadUser() { if (this._lu || typeof indexedDB === 'undefined') return; this._lu = true; this.db(d => { if (!d) return; const q = d.transaction('songs').objectStore('songs').getAll(); q.onsuccess = () => { this.user = (q.result || []).map(r => this.entry(r.name, r.blob)); }; }); },
   entry(name, blob) { const base = name.replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '), m = base.split(/\s+[-–]\s+/); return { src: URL.createObjectURL(blob), title: (m[1] || m[0]).trim(), art: m[1] ? m[0].trim() : '', key: 'u:' + name }; },
   pickFiles() { if (typeof document === 'undefined') return; const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'audio/*'; inp.multiple = true;
-    inp.onchange = () => { const fs = [...(inp.files || [])]; if (!fs.length) return; this.db(d => { if (d) { const tx = d.transaction('songs', 'readwrite'); for (const f of fs) tx.objectStore('songs').add({ name: f.name, blob: f }); }
-      for (const f of fs) this.user.push(this.entry(f.name, f)); this.bag = []; this.failed = 0; if (!this.el || this.cur < 0) { this.want = true; this.next(); } }); }; inp.click(); },
+    inp.onchange = () => this.addFiles([...(inp.files || [])]); inp.style.display = 'none'; document.body.appendChild(inp); inp.click(); setTimeout(() => inp.remove(), 60000); },
+  /** Añade canciones (File/Blob con nombre): se guardan en el navegador y suenan ya. Las repetidas (mismo nombre) no se duplican. */
+  addFiles(fs) { fs = fs.filter(f => f && /audio|mpeg|mp3|ogg|wav|m4a|aac|flac/i.test((f.type || '') + f.name) && !this.user.some(u => u.key === 'u:' + f.name)); if (!fs.length) return;
+    this.db(d => { if (d) { try { const tx = d.transaction('songs', 'readwrite'); for (const f of fs) tx.objectStore('songs').add({ name: f.name, blob: f }); } catch (e) { /* sin espacio: suenan igual en esta sesión */ } }
+      for (const f of fs) this.user.push(this.entry(f.name, f)); this.bag = []; this.failed = 0; this.chipT = 4; if (!this.el || !this.song) { this.want = true; this.next(); } }); },
   clearUser() { this.db(d => { if (d) d.transaction('songs', 'readwrite').objectStore('songs').clear(); }); this.user = []; this.bag = []; if (this.el && this.cur >= 0) this.next(); },
   QUIET: { playing: 1, paused: 1, dialogue: 1, shenron: 1, stagecard: 1, stageclear: 1, loading: 1 },   // aquí no suena
   ok() { return typeof document !== 'undefined' && document.createElement && !(navigator.webdriver && !window.__musicTest); },
@@ -2457,14 +2479,17 @@ DB.Music = {
     if (this.chipT > 0) this.chipT -= dt;
     if (want && !this.el) { if (DB.Audio && DB.Audio.ctx) { this.want = true; this.next(); } return; }
     if (want && this.el && !this.song && this.user.length) this.next();   // espera al primer gesto (cuando el audio del juego ya está desbloqueado)
-    if (!this.el) return; this.el.volume = this.vol();
+    if (!this.el) return; this.el.volume = this.vol(); if (want && this.song && this.el.paused && !this._retry && this.el.readyState >= 2 && !this.el.ended) { this._retry = true; this.el.play().then(() => { this._retry = false; }).catch(() => { setTimeout(() => { this._retry = false; }, 1500); }); }   // si el navegador lo frenó, se reintenta
     if (want !== this.want) { this.want = want; if (want) { this.el.play().catch(() => {}); this.chipT = 3; } else this.el.pause(); }
-    if (want && (DB.Input.isKeyPressed('KeyN') || (DB.Input.mouse.clicked && this.hit(DB.Input.mouse)))) { this.next(); DB.Audio.play('block'); }
+    if (want && DB.Input.isKeyPressed('KeyM')) this.pickFiles();   // M: cargar canciones desde el equipo
+    if (want && (DB.Input.isKeyPressed('KeyN') || (DB.Input.mouse.clicked && this.hit(DB.Input.mouse)))) { if (this.song) { this.next(); DB.Audio.play('block'); } else this.pickFiles(); }
   },
-  rect() { const big = this.chipT > 0; return { x: 8, y: DB.Config.VIEW_H - 32, w: big ? 300 : 30, h: 24 }; },   // al cambiar se ve el título; luego solo queda el botón ♪
+  rect() { const big = this.chipT > 0 || !this.song; return { x: 8, y: DB.Config.VIEW_H - 32, w: big ? 300 : 30, h: 24 }; },   // al cambiar se ve el título; luego solo queda el botón ♪
   hit(m) { const r = this.rect(), x = m.x + DB.Config.OX; return x >= r.x && x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h; },
   /** Cartel de la canción (esquina inferior izquierda): se ve entero unos segundos al cambiar y luego queda discreto; tocarlo cambia la canción. */
-  draw(ctx, g) { if (!this.el || !this.want || !this.song) return; const { title, art } = this.song, r = this.rect(), big = this.chipT > 0, k = big ? Math.min(1, this.chipT * 2) : 0.75;
+  draw(ctx, g) { if (!this.el || !this.want) return;
+    if (!this.song) { const r = { x: 8, y: DB.Config.VIEW_H - 32, w: 300, h: 24 }; ctx.save(); ctx.translate(-DB.Config.OX, 0); ctx.globalAlpha = 0.8; ctx.fillStyle = 'rgba(11,11,16,0.82)'; ctx.fillRect(r.x, r.y, r.w, r.h); ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);   // sin canciones: cómo cargarlas
+      ctx.font = `bold 12px ${DB.UI.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffd23c'; ctx.fillText('♪ SIN MÚSICA · M o toca aquí para cargar canciones', r.x + 10, r.y + 16); ctx.restore(); return; } const { title, art } = this.song, r = this.rect(), big = this.chipT > 0, k = big ? Math.min(1, this.chipT * 2) : 0.75;
     ctx.save(); ctx.translate(-DB.Config.OX, 0); ctx.globalAlpha = big ? Math.max(0.75, k) : k; ctx.fillStyle = 'rgba(11,11,16,0.82)'; ctx.beginPath(); ctx.moveTo(r.x + 6, r.y); ctx.lineTo(r.x + r.w, r.y); ctx.lineTo(r.x + r.w - 6, r.y + r.h); ctx.lineTo(r.x, r.y + r.h); ctx.closePath(); ctx.fill();
     ctx.strokeStyle = '#ffd23c'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.font = `bold 12px ${DB.UI.BODY}`; ctx.textAlign = 'left'; ctx.fillStyle = '#ffd23c'; ctx.fillText('♪', r.x + 11, r.y + 16);
     if (big) { let s = art ? `${title} · ${art}` : title; const full = s; ctx.fillStyle = '#fff'; while (ctx.measureText(s).width > r.w - 74 && s.length > 4) s = s.slice(0, -2); if (s !== full) s += '…'; ctx.fillText(s, r.x + 26, r.y + 16);
@@ -2964,6 +2989,7 @@ DB.Combat = class {
     A('shop', 'BUEN CLIENTE', 'Compra algo en la tienda.', 200, c => Object.keys(c.P.own).length >= 1)
   ];
 
+  DB.SKINS = [['NORMAL', ''], ['SOMBRA', 'brightness(0.72) saturate(1.25)'], ['DORADO', 'sepia(0.6) saturate(2.2) hue-rotate(-10deg) brightness(1.08)'], ['HIELO', 'hue-rotate(180deg) saturate(1.1)'], ['VENENO', 'hue-rotate(95deg) saturate(1.3)'], ['CARMESÍ', 'hue-rotate(-50deg) saturate(1.5)'], ['ESPECTRAL', 'grayscale(1) brightness(1.15) contrast(1.1)']];   // TRAJES: paletas de color para tus luchadores
   const P0 = () => ({ zeni: 0, st: { fights: 0, wins: 0, rankS: 0, story: 0, tours: 0, tdp: 0, kills: 0, zeniAll: 0, byChar: {} }, ach: {}, own: {}, title: 'z', caps: [], slots: 2, balls: [false, false, false, false, false, false, false], wishes: 0, wished: {}, seen: {} });
   DB.Progress = {
     get P() { const S = DB.Settings; if (!S.prog) S.prog = P0(); const p = S.prog, d = P0(); for (const k in d) if (p[k] == null) p[k] = d[k]; for (const k in d.st) if (p.st[k] == null) p.st[k] = d.st[k]; return p; },
@@ -2975,7 +3001,9 @@ DB.Combat = class {
     /** Suma de los efectos de las cápsulas equipadas. */
     mods() { const m = {}; for (const id of this.P.caps) { const c = DB.CAPSULES.find(x => x.id === id); if (c && this.hasCap(c)) for (const k in c.mod) m[k] = (m[k] || 0) + c.mod[k]; } return m; },
     /** Aplica las cápsulas al guerrero del jugador (contra la CPU). */
-    equip(f, world) { if (!f) return; if (this.P.aura) f.auraSkin = this.P.aura; if (world && (world.p2 || world.practice)) return; const m = this.mods(); if (!Object.keys(m).length) return; f.cap = m; f.dmgMul = (f.dmgMul || 1) * (1 + (m.atk || 0)); f.recalc(); f.hp = f.stats.maxHp; },
+    equip(f, world) { if (!f) return; if (this.P.aura) f.auraSkin = this.P.aura; const sk = this.P.skin && this.P.skin[f.character.id]; if (sk && DB.SKINS[sk]) f.skinFilter = DB.SKINS[sk][1];
+      if (world && (world.p2 || world.practice)) return; const G = DB.Game, pve = world && (!world.arena || world.bossCfg || world.royale || (G && G.series && G.series.kind === 'surv')); if (!pve) return;   // las cápsulas solo valen en los retos contra la CPU (beat 'em up, Supervivencia, Jefes, Torneo del Poder): en el 1 VS 1 normal todos luchan igualados
+      const m = this.mods(); if (!Object.keys(m).length) return; f.cap = m; f.dmgMul = (f.dmgMul || 1) * (1 + (m.atk || 0)); f.recalc(); f.hp = f.stats.maxHp; },
     /** Una esfera al azar de las que faltan (devuelve su número 1-7 o null). */
     ball() { const P = this.P, miss = P.balls.map((b, i) => b ? -1 : i).filter(i => i >= 0); if (!miss.length) return null; const i = miss[Math.floor(Math.random() * miss.length)]; P.balls[i] = true; return i + 1; },
     checkAch(c) { const P = this.P, out = []; c = Object.assign({ P, S: null }, c); for (const a of DB.ACHIEVEMENTS) { if (P.ach[a.id]) continue; let ok = false; try { ok = a.ok(c); } catch (e) { ok = false; } if (ok) { P.ach[a.id] = true; P.zeni += a.zeni; P.st.zeniAll += a.zeni; out.push(a); } } return out; },
@@ -3124,6 +3152,7 @@ DB.Fighter = class {
     if (this.buff) { this.buff.t -= dt; this.auraT = 0.3; this.auraColor = this.buff.color; this.auraK = 1; if (this.buff.hpDrain) this.hp = Math.max(1, this.hp - this.buff.hpDrain * dt); if (this.buff.t <= 0) { this.buff = null; this.recalc(); } }
     if (this.flying && (!this.alive || this.state === 'knockdown' || this.state === 'dying')) { this.flying = false; this.vz = Math.min(this.vz, -200); this.fallFrom = this.z; }   // un derribo en el aire te estrella contra el suelo
     if (this.flying) { this.auraT = Math.max(this.auraT, 0.25); if (!this.auraColor) this.auraColor = (this.form.aura && this.form.aura.color) || '200,230,255'; }
+    if (this.form.maxPower) { this.auraT = Math.max(this.auraT, 0.2); if (!this.auraSkin) this.auraColor = '255,80,60'; }   // MÁXIMO PODER: aura roja siempre encendida
     if (this.auraSkin && !(this.sparkT > 0) && !this.buff) this.auraColor = this.auraSkin;   // aura comprada en la tienda
     if (!this.flying && (this.z > 0 || this.vz !== 0)) {                       // gravedad (salto o golpe que levanta)
       this.vz -= 1700 * dt; this.z += this.vz * dt;
@@ -3610,7 +3639,9 @@ DB.Fighter = class {
     const bob = this.anim.def && this.anim.def.bob ? -Math.abs(Math.sin(this.stateTime * this.anim.def.bob[1])) * this.anim.def.bob[0] : this.state === 'idle' ? Math.sin(this.stateTime * 3.2 + this.x * 0.01) * 1.6 : this.state === 'walk' ? -Math.abs(Math.sin(this.stateTime * 9)) * 2.5 : this.flying ? Math.sin(this.stateTime * 2.4) * 4 : 0;   // respiración, paso y flotación    // rebote suave: un solo sprite fijo por estado
     const CL = this.world0 && this.world0.arena && this.world0.arena.clash, clip = CL && this.cine && this.cine.q;   // CHOQUE: su rayo (parte del sprite) se corta en el punto de choque
     if (clip) { const X = CL.x - camX; ctx.save(); ctx.beginPath(); if (this.facing > 0) ctx.rect(X - 1e5, -1e5, 1e5, 2e5); else ctx.rect(X, -1e5, 1e5, 2e5); ctx.clip(); }
+    if (this.skinFilter) { ctx.save(); ctx.filter = this.skinFilter; }   // TRAJE comprado en la tienda (paleta de color)
     this.anim.draw(ctx, sx, sy - this.z + bob, this.facing, { flash: (this.flash > 0 || (this.fuse > 0 && Math.floor(this.fuse * 14) % 2)) ? 1 : 0, alpha, feet: true });
+    if (this.skinFilter) ctx.restore();
     if (clip) ctx.restore();
     if (auraI) effects.drawAura(ctx, sx, sy - this.z, auraH, this.auraColor, auraI, false, this.auraBolts);
     if (this.world0 && (this.world0.arena || DB.isZL3(this)) && this.state === 'cast' && this.currentSkill && (this.currentSkill.type === 'beam' || this.currentSkill.type === 'projectile') && DB.KiFx) DB.KiFx.drawCharge(ctx, this, sx, sy);   // 1 VS 1: bola de energía que se carga en las manos
@@ -5015,6 +5046,8 @@ DB.ArenaGLBuild = {
       floor: 'tiles', tile: 170, stone: '#dfba84', side: '#a8804c', TH: 40, below: 'ground', ground: '#d4a466', deco: ['boulders', 'mesas', 'spires', 'deadtrees', 'rubble', 'craterField'] },
     budokai: { sky: ['#2a80e0', '#d4eeff', '#a8d0ea', '#fffae8'], sunDir: [-0.35, 0.6, -0.7], stars: 0, clouds: 0.7, hemi: ['#e8f4ff', '#5a7a3a', 0.8], sun: ['#fffaf0', 1.0], ldir: [-0.4, 0.85, 0.3], fog: ['#d0e8f8', 6000, 42000],
       floor: 'tiles', tile: 160, stone: '#fbf9f2', side: '#c9c2b2', TH: 60, below: 'ground', ground: '#6aa84e', grass: 1, deco: ['grandstands', 'temple', 'palms', 'flags', 'lanterns', 'tufts'] },
+    city: { sky: ['#2f7ee6', '#bfe0ff', '#ffffff', '#fff3dc'], sunDir: [-0.4, 0.42, -0.8], stars: 0, clouds: 0.62, hemi: ['#eaf4ff', '#8a8478', 0.82], sun: ['#fff4e0', 1.1], ldir: [-0.55, 0.8, 0.25], fog: ['#cfe3f6', 9000, 72000],
+      floor: 'plaza', stone: '#d9d2c4', side: '#9a9488', TH: 14, below: 'city', deco: ['city', 'gulls'] },
     vegeta: { sky: ['#2a0608', '#ff7a3a', '#8a2a18', '#ffd0a0'], sunDir: [-0.45, 0.28, -0.85], stars: 0, clouds: 0.55, cloudCol: '#ffb080', hemi: ['#ffc0a0', '#5a2018', 0.8], sun: ['#ffd8b0', 1.05], ldir: [-0.5, 0.75, -0.35], fog: ['#c8583a', 5000, 38000],
       floor: 'rock', stone: '#b4745a', side: '#6a3a2a', TH: 40, below: 'ground', ground: '#8a3a28', deco: ['bigmoon', 'domes', 'spires', 'boulders', 'rubble', 'craterField'] },
     bills: { sky: ['#140830', '#c89aff', '#5a3a8a', '#fff0ff'], sunDir: [0.4, 0.4, -0.8], stars: 0.7, neb: 0.5, clouds: 0.45, cloudCol: '#e8c8ff', hemi: ['#e8d0ff', '#3a2a5a', 0.85], sun: ['#fff0ff', 0.95], ldir: [0.45, 0.8, -0.3], fog: ['#8a62c4', 5000, 40000],
@@ -5074,7 +5107,7 @@ DB.ArenaGLBuild = {
     const map = new Map(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const key = v.x.toFixed(2) + ',' + v.y.toFixed(2) + ',' + v.z.toFixed(2); let r = map.get(key); if (r === undefined) { r = 1 + (h(v.x * 0.01, v.y * 0.01, v.z * 0.01) - 0.5) * k; map.set(key, r); } p.setXYZ(i, v.x * r, v.y * (1 + (r - 1) * 0.5), v.z * r); }
     geo.computeVertexNormals(); return geo; },
   /** Objeto que puede quedar entre la cámara y los luchadores (pilar, árbol, poste): sus materiales son propios para poder hacerlo translúcido. */
-  occ(g, x, z, r) { const mats = []; g.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); mats.push(o.material); } }); this.S.occ.push({ g, x, z, r, a: 1, lay: 0, mats }); },
+  occ(g, x, z, r) { const mats = []; g.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); mats.push(...[].concat(o.material)); } }); this.S.occ.push({ g, x, z, r, a: 1, lay: 0, mats }); },
 
   /* ---------- PLATAFORMA ---------- */
   platform(P, R, cx, cz, sq) {
@@ -5125,6 +5158,13 @@ DB.ArenaGLBuild = {
       g.save(); g.translate(m, m); for (const [R0, r0, col] of [[0.15, 0.05, '#7f93ad'], [0.1, 0.035, '#c9d2e0']]) { g.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832, q = (i % 2 ? r0 : R0) * m; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fillStyle = col; g.fill(); g.lineWidth = 4; g.strokeStyle = '#3a4760'; g.stroke(); }
       g.beginPath(); g.arc(0, 0, 0.025 * m, 0, 6.2832); g.fillStyle = '#3a4760'; g.fill(); g.restore();
       for (const [r, w, col] of [[0.995, 14, css(0.45)], [0.93, 8, css(0.55)], [0.385, 10, '#e9edf4'], [0.4, 5, '#3a4760']]) { g.beginPath(); g.arc(m, m, r * m, 0, 6.2832); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+    } else if (P.floor === 'plaza') {   // CIUDAD: plaza de granito con anillos de losas, rosa de los vientos y el círculo de combate pintado
+      const rings = [1, 0.9, 0.78, 0.64, 0.5, 0.36, 0.22]; for (let r = 0; r < rings.length - 1; r++) { const r0 = rings[r] * m, r1 = rings[r + 1] * m, n = [96, 84, 70, 56, 42, 28][r];
+        for (let i = 0; i < n; i++) { const a0 = i / n * 6.2832 + r * 0.13, a1 = (i + 1) / n * 6.2832 + r * 0.13; g.beginPath(); g.arc(m, m, r0 - 3, a0 + 0.004, a1 - 0.004); g.arc(m, m, r1 + 3, a1 - 0.004, a0 + 0.004, true); g.closePath(); g.fillStyle = (r % 2 ? css(0.82 + rnd() * 0.12) : css(0.96 + rnd() * 0.08)); g.fill(); } }
+      g.save(); g.translate(m, m); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, L = (i % 2 ? 0.16 : 0.22) * m; g.fillStyle = i % 2 ? '#8a6a4a' : '#5a5a66'; g.beginPath(); g.moveTo(Math.cos(a) * L, Math.sin(a) * L); g.lineTo(Math.cos(a + 0.4) * 0.05 * m, Math.sin(a + 0.4) * 0.05 * m); g.lineTo(Math.cos(a - 0.4) * 0.05 * m, Math.sin(a - 0.4) * 0.05 * m); g.closePath(); g.fill(); } g.restore();
+      g.beginPath(); g.arc(m, m, 0.06 * m, 0, 6.2832); g.fillStyle = '#c8a050'; g.fill();
+      for (const [r, w, col] of [[0.982, 40, '#f4f1ea'], [0.948, 18, '#c8342a'], [0.93, 6, '#f4f1ea'], [0.22, 10, '#f4f1ea'], [0.5, 4, css(0.6)]]) { g.beginPath(); g.arc(m, m, r * m, 0, 6.2832); g.lineWidth = w; g.strokeStyle = col; g.stroke(); }
+      for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(40,36,30,${0.05 + rnd() * 0.08})`; g.beginPath(); g.ellipse(rnd() * S, rnd() * S, 20 + rnd() * 80, 12 + rnd() * 40, rnd() * 3, 0, 6.28); g.fill(); }   // manchas de uso
     } else if (P.floor === 'tiles') { const n = Math.max(6, Math.round(2 * R / P.tile)), w = S / n;   // losas cuadradas: tono propio, juntas, desconchones
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = css(0.86 + rnd() * 0.16); g.fillRect(i * w + 3, j * w + 3, w - 6, w - 6); g.fillStyle = css(1.08, 0.35); g.fillRect(i * w + 3, j * w + 3, w - 6, 4); g.fillStyle = css(0.7, 0.3); g.fillRect(i * w + 3, j * w + w - 7, w - 6, 4);
         if (rnd() < 0.25) { g.fillStyle = css(0.72, 0.5); g.beginPath(); const x = i * w + rnd() * w, y = j * w + rnd() * w; g.ellipse(x, y, 6 + rnd() * 18, 4 + rnd() * 10, rnd() * 3, 0, 6.28); g.fill(); } }
@@ -5243,6 +5283,108 @@ DB.ArenaGLBuild = {
       const lf = this.mesh(geo, lm, top.x, top.y, top.z, g); lf.rotation.y = k / 8 * 6.2832 + this.rnd() * 0.3; lf.rotation.z = 0.15 + this.rnd() * 0.25; }
     for (let k = 0; k < 3; k++) this.mesh(new THREE.SphereGeometry(10 * s, 8, 6), this.std('#6a4a26'), top.x + Math.cos(k * 2.1) * 12 * s, top.y - 12 * s, top.z + Math.sin(k * 2.1) * 12 * s, g);
     return g; },
+  /* ---------- CIUDAD DEL OESTE: el ring es la plaza central de la ciudad ---------- */
+  facade(style) { this._fac = this._fac || {}; if (this._fac[style]) return this._fac[style]; const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), r = this.rnd, n = 4, w = S / n;
+    const ST = { glass: ['#4e6680', '#8fb4d8', '#2c4058'], beige: ['#d8cbb0', '#3a5070', '#b8aa90'], brick: ['#9a5444', '#e8e4dc', '#6a3428'], white: ['#eef0f2', '#7ab0d8', '#c8ccd2'], teal: ['#3f8f8a', '#d8f0ee', '#2a6460'], cream: ['#f0e2c0', '#5a7a9a', '#d0bc94'] }[style];
+    g.fillStyle = ST[0]; g.fillRect(0, 0, S, S);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const x = i * w, y = j * w, lit = r() < 0.18;
+      if (style === 'white') { g.fillStyle = ST[1]; g.fillRect(0, y + w * 0.3, S, w * 0.42); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(0, y + w * 0.3, S, w * 0.08); continue; }
+      const gr = g.createLinearGradient(x, y, x + w, y + w); gr.addColorStop(0, lit ? '#ffe9b0' : ST[1]); gr.addColorStop(1, lit ? '#e8b860' : this.css(ST[1], 0.55)); g.fillStyle = gr;
+      const px = style === 'glass' ? 4 : 14, py = style === 'glass' ? 4 : 16; g.fillRect(x + px, y + py, w - px * 2, w - py * 1.6);
+      g.fillStyle = 'rgba(255,255,255,0.22)'; g.fillRect(x + px, y + py, (w - px * 2) * 0.35, w - py * 1.6);   // reflejo
+      if (style !== 'glass') { g.fillStyle = ST[2]; g.fillRect(x + px - 3, y + w - py * 0.6, w - px * 2 + 6, 5); }   // alféizar
+      if (style === 'brick') { g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 1; for (let k = 0; k < w; k += 6) { g.beginPath(); g.moveTo(x, y + k); g.lineTo(x + w, y + k); g.stroke(); } } }
+    if (style === 'glass') { g.fillStyle = ST[2]; for (let i = 0; i <= n; i++) g.fillRect(i * w - 2, 0, 4, S); for (let j = 0; j <= n; j++) g.fillRect(0, j * w - 2, S, 4); }
+    const t = this.tex(c, 1, 1, 8); return (this._fac[style] = this.std('#ffffff', { map: t, rough: style === 'glass' ? 0.25 : 0.8, metal: style === 'glass' ? 0.35 : 0 })); },
+  /** Caja con las ventanas a escala real (las UV se estiran según el tamaño del edificio). */
+  bldGeo(w, h, d) { const g = new THREE.BoxGeometry(w, h, d), uv = g.attributes.uv, TW = 240, TH = 300;
+    for (let f = 0; f < 6; f++) { if (f === 2 || f === 3) continue; const su = (f < 2 ? d : w) / TW, sv = h / TH; for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * su, uv.getY(i) * sv); } }
+    uv.needsUpdate = true; return g; },
+  building(x, z, w, d, h, style, y0, parent, lite) { const roof = this._roof || (this._roof = this.std('#8a8880', { map: this.tex(this.grain(256, 90, 77), 6, 6), rough: 1 })), F = this.facade(style), g = new THREE.Group(); g.position.set(x, y0, z); (parent || this.S.scene).add(g);
+    this.mesh(this.bldGeo(w, h, d), [F, F, roof, roof, F, F], 0, h / 2, 0, g, lite ? { cast: lite > 1 ? false : true, recv: false } : null);
+    if (lite) { if (lite < 2) this.mesh(new THREE.BoxGeometry(w + 10, 10, d + 10), this.std('#cfcac0', { rough: 0.8 }), 0, h + 5, 0, g, { cast: false }); return g; }   // lejos: solo el bloque
+    const base = this._shop || (this._shop = this.std('#2a3440', { rough: 0.3, metal: 0.3 })); this.mesh(new THREE.BoxGeometry(w + 6, 70, d + 6), base, 0, 35, 0, g);   // planta baja: escaparates
+    const aw = ['#d84a3a', '#3a8ad8', '#e8b030', '#3aa86a', '#e86aa0'][Math.floor(this.rnd() * 5)]; this.mesh(new THREE.BoxGeometry(w + 30, 8, d + 30), this.std(aw, { rough: 0.7 }), 0, 74, 0, g);   // toldo
+    this.mesh(new THREE.BoxGeometry(w + 10, 10, d + 10), this.std('#cfcac0', { rough: 0.8 }), 0, h + 5, 0, g);   // cornisa
+    if (h > 500) for (let k = 0; k < 2 + Math.floor(this.rnd() * 3); k++) this.mesh(new THREE.BoxGeometry(40 + this.rnd() * 50, 30 + this.rnd() * 30, 40 + this.rnd() * 50), this.std('#b8b8b0'), (this.rnd() - 0.5) * w * 0.6, h + 25, (this.rnd() - 0.5) * d * 0.6, g);   // aparatos del tejado
+    if (this.rnd() < 0.35) { this.mesh(new THREE.CylinderGeometry(30, 30, 60, 12), this.std('#8a6a4a'), w * 0.25, h + 50, -d * 0.2, g); this.mesh(new THREE.ConeGeometry(34, 26, 12), this.std('#6a4a3a'), w * 0.25, h + 93, -d * 0.2, g); }   // depósito de agua
+    if (h > 900 && this.rnd() < 0.5) { this.mesh(new THREE.CylinderGeometry(3, 5, 260, 6), this.std('#d0d0d0', { metal: 0.6 }), 0, h + 130, 0, g); this.mesh(new THREE.SphereGeometry(8, 8, 6), this.std('#ff3a2a', { em: '#ff3a2a', ei: 1.5 }), 0, h + 262, 0, g); }   // antena con luz
+    return g; },
+  dome(x, z, s, y0) { const g = new THREE.Group(); g.position.set(x, y0, z); this.S.scene.add(g); const wht = this._dw || (this._dw = this.std('#f6f4ee', { rough: 0.45 })), win = this._dwin || (this._dwin = this.std('#2a4a6a', { rough: 0.2, metal: 0.4 }));   // casa-cúpula al estilo de la serie
+    this.mesh(new THREE.CylinderGeometry(s, s * 1.04, s * 0.55, 32), wht, 0, s * 0.275, 0, g); this.mesh(new THREE.SphereGeometry(s, 32, 16, 0, 6.2832, 0, Math.PI / 2), wht, 0, s * 0.55, 0, g);
+    this.mesh(new THREE.TorusGeometry(s * 1.01, s * 0.035, 6, 40).rotateX(Math.PI / 2), this.std(['#e8b030', '#3a8ad8', '#d84a3a'][Math.floor(this.rnd() * 3)]), 0, s * 0.56, 0, g);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * 6.2832; const m = this.mesh(new THREE.CircleGeometry(s * 0.11, 16), win, Math.cos(a) * s * 1.045, s * 0.3, Math.sin(a) * s * 1.045, g, { cast: false }); m.lookAt(g.position.x + Math.cos(a) * s * 3, y0 + s * 0.3, g.position.z + Math.sin(a) * s * 3); }
+    return g; },
+  car(col, parent, x, y, z, ry) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry || 0; (parent || this.S.scene).add(g); const body = this.std(col, { rough: 0.3, metal: 0.4 }), glass = this._cg || (this._cg = this.std('#1a2430', { rough: 0.1, metal: 0.6 })), tire = this._ct || (this._ct = this.std('#141414'));
+    this.mesh(new THREE.BoxGeometry(190, 46, 84), body, 0, 38, 0, g); this.mesh(new THREE.BoxGeometry(100, 38, 76), glass, -8, 78, 0, g); this.mesh(new THREE.BoxGeometry(104, 6, 80), body, -8, 99, 0, g);
+    for (const [wx, wz] of [[62, 44], [62, -44], [-62, 44], [-62, -44]]) this.mesh(new THREE.CylinderGeometry(19, 19, 14, 14).rotateX(Math.PI / 2), tire, wx, 19, wz, g, { cast: false });
+    this.mesh(new THREE.BoxGeometry(4, 10, 60), this.std('#fff6d0', { em: '#fff6d0', ei: 0.6 }), 96, 46, 0, g, { cast: false }); return g; },
+  d_city(P, R, cx, cz) {
+    const G0 = -P.TH, rnd = this.rnd, AV = 760, PL = R * 1.95;   // avenidas de 760 de ancho, la plaza llega a 1,95 R
+    // SUELO: acera de baldosas por todas partes; asfalto en las avenidas; plaza de losas claras alrededor del ring
+    const sw = (() => { const S = 256, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#c4c0b6'; g.fillRect(0, 0, S, S); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = this.css('#c4c0b6', 0.9 + rnd() * 0.15); g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } return this.tex(c, 300, 300, 8); })();
+    this.mesh(new THREE.PlaneGeometry(100000, 100000).rotateX(-Math.PI / 2), this.std('#ffffff', { map: sw, rough: 0.95 }), cx, G0 - 1, cz, null, { cast: false });
+    const asph = (() => { const nz = this.noise(256, 24, 4, 91), c = this.canvasFrom(256, nz, v => { const q = 52 + v * 26; return [q, q, q + 4]; }); return c; })();
+    const rc = document.createElement('canvas'); rc.width = 256; rc.height = 256; { const g = rc.getContext('2d'); g.drawImage(asph, 0, 0); g.fillStyle = '#f4f1e8'; g.fillRect(124, 0, 8, 150); g.fillStyle = '#f0c030'; g.fillRect(8, 0, 5, 256); g.fillRect(243, 0, 5, 256); g.fillStyle = 'rgba(244,241,232,0.7)'; g.fillRect(62, 0, 3, 90); g.fillRect(191, 0, 3, 90); }   // asfalto con las líneas pintadas
+    const roadM = (len) => this.std('#ffffff', { map: this.tex(rc, 1, len / 760, 8), rough: 0.9 }), line = this.std('#f4f1e8', { rough: 0.6 });
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, dx = Math.cos(a), dz = Math.sin(a), L = 38000, mx = cx + dx * (PL + L / 2), mz = cz + dz * (PL + L / 2), rot = k % 2 ? 0 : Math.PI / 2;
+      const rd = this.mesh(new THREE.PlaneGeometry(AV, L).rotateX(-Math.PI / 2), roadM(L), mx, G0, mz, null, { cast: false }); rd.rotation.y = rot;
+      for (let i = 0; i < 9; i++) { const o = -AV / 2 + 60 + i * (AV - 120) / 8, m = this.mesh(new THREE.BoxGeometry(46, 1, 220), line, cx + dx * (PL + 160) + (k % 2 ? o : 0), G0 + 0.7, cz + dz * (PL + 160) + (k % 2 ? 0 : o), null, { cast: false }); m.rotation.y = rot; }   // paso de cebra
+      for (const sd of [-1, 1]) { const m = this.mesh(new THREE.BoxGeometry(18, 16, L), this.std('#a8a49a'), mx + (k % 2 ? sd * AV / 2 : 0), G0 + 8, mz + (k % 2 ? 0 : sd * AV / 2), null, { cast: false }); if (!(k % 2)) { m.rotation.y = Math.PI / 2; } } }   // bordillos
+    // PLAZA: anillo de losas, bordillo, farolas, árboles en jardineras, bancos, fuentes
+    const pz = (() => { const S = 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.fillStyle = '#d6cfc0'; g.fillRect(0, 0, S, S); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { g.fillStyle = this.css((i + j) % 2 ? '#d6cfc0' : '#b8ae9c', 0.92 + rnd() * 0.12); g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } return this.tex(c, 18, 18, 8); })();
+    this.mesh(new THREE.CircleGeometry(PL, 128).rotateX(-Math.PI / 2), this.std('#ffffff', { map: pz, rough: 0.85 }), cx, G0 + 0.3, cz, null, { cast: false });
+    this.mesh(new THREE.TorusGeometry(PL, 10, 6, 128).rotateX(Math.PI / 2), this.std('#a8a49a'), cx, G0 + 4, cz, null, { cast: false });
+    this.mesh(new THREE.CylinderGeometry(R + 60, R + 80, 10, 128), this.std('#b8b0a0', { rough: 0.8 }), cx, G0 + 5, cz, null, { cast: false });   // escalón del ring
+    const pole = this.std('#3a4048', { rough: 0.5, metal: 0.5 }), bulb = this.std('#fff6d8', { em: '#fff2c0', ei: 0.7 });
+    for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * 6.2832, r = R * 1.16, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = new THREE.Group(); g.position.set(x, G0, z); this.S.scene.add(g);   // FAROLAS
+      this.mesh(new THREE.CylinderGeometry(6, 10, 360, 8), pole, 0, 180, 0, g); this.mesh(new THREE.BoxGeometry(70, 6, 6), pole, 28, 356, 0, g); this.mesh(new THREE.SphereGeometry(16, 10, 8), bulb, 60, 346, 0, g, { cast: false }); g.rotation.y = -a; this.occ(g, x, z, 40); }
+    const leaf = [this.std('#3f8a3a', { flat: true }), this.std('#5aa04a', { flat: true }), this.std('#2f7a3a', { flat: true })], bark = this.std('#6a4a32');
+    for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832 + 0.13, r = R * 1.55, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = new THREE.Group(); g.position.set(x, G0, z); this.S.scene.add(g);   // ÁRBOLES en jardinera
+      this.mesh(new THREE.CylinderGeometry(70, 74, 46, 16), this.std('#8a8478', { rough: 0.8 }), 0, 23, 0, g); this.mesh(new THREE.CylinderGeometry(64, 64, 4, 16), this.std('#4a3a2a'), 0, 47, 0, g);
+      this.mesh(new THREE.CylinderGeometry(10, 14, 260, 7), bark, 0, 170, 0, g); for (let k = 0; k < 5; k++) { const b = k / 5 * 6.2832; this.mesh(this.rough(new THREE.IcosahedronGeometry(70 + rnd() * 30, 1), 0.2, i + k), leaf[k % 3], Math.cos(b) * 50, 300 + rnd() * 50, Math.sin(b) * 50, g); }
+      this.mesh(this.rough(new THREE.IcosahedronGeometry(90, 1), 0.2, i), leaf[1], 0, 350, 0, g); this.occ(g, x, z, 110); }
+    const wood = this.std('#9a6a3a', { rough: 0.8 });
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * 6.2832 + 0.13, r = R * 1.42, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r, g = new THREE.Group(); g.position.set(x, G0, z); g.rotation.y = -a + Math.PI / 2; this.S.scene.add(g);   // BANCOS
+      this.mesh(new THREE.BoxGeometry(150, 8, 40), wood, 0, 40, 0, g); this.mesh(new THREE.BoxGeometry(150, 34, 6), wood, 0, 64, -18, g); for (const sx of [-60, 60]) this.mesh(new THREE.BoxGeometry(8, 40, 36), pole, sx, 20, 0, g); }
+    const water = new THREE.MeshStandardMaterial({ color: 0x6ab4e0, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.85 }), jets = [];
+    for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, r = R * 1.62, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;   // FUENTES en las diagonales
+      this.mesh(new THREE.CylinderGeometry(150, 160, 50, 32), this.std('#d8d2c4', { rough: 0.6 }), x, G0 + 25, z); this.mesh(new THREE.CylinderGeometry(136, 136, 4, 32), water, x, G0 + 46, z, null, { cast: false });
+      this.mesh(new THREE.CylinderGeometry(20, 28, 120, 12), this.std('#d8d2c4'), x, G0 + 100, z); this.mesh(new THREE.CylinderGeometry(60, 40, 16, 20), this.std('#d8d2c4'), x, G0 + 165, z);
+      const jt = new THREE.Mesh(new THREE.ConeGeometry(26, 140, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xdaf2ff, transparent: true, opacity: 0.5, depthWrite: false })); jt.position.set(x, G0 + 240, z); this.S.scene.add(jt); jets.push(jt); }
+    this.S.anim.push(t => { for (let i = 0; i < jets.length; i++) { const k = 1 + 0.12 * Math.sin(t * 6 + i); jets[i].scale.set(k, 1 / k, k); } });
+    // SEMÁFOROS a la entrada de cada avenida y VALLAS PUBLICITARIAS de colores (sin marcas) sobre algunos tejados
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, dx = Math.cos(a), dz = Math.sin(a), side = AV / 2 + 40, x = cx + dx * (PL + 60) - dz * side, z = cz + dz * (PL + 60) + dx * side, g = new THREE.Group(); g.position.set(x, G0, z); g.rotation.y = -a; this.S.scene.add(g);
+      this.mesh(new THREE.CylinderGeometry(7, 9, 300, 8), pole, 0, 150, 0, g); this.mesh(new THREE.BoxGeometry(30, 80, 30), this.std('#22262c'), 0, 300, 0, g);
+      for (const [yy, c] of [[324, '#ff3a2a'], [300, '#ffb020'], [276, '#3aff6a']]) this.mesh(new THREE.SphereGeometry(9, 10, 8), this.std(c, { em: c, ei: c === '#3aff6a' ? 1.4 : 0.15 }), 16, yy, 0, g, { cast: false }); }
+    this._bill = (x, z, h, ry) => { const c = document.createElement('canvas'); c.width = 256; c.height = 128; const gg = c.getContext('2d'), hue = Math.floor(rnd() * 360), gr = gg.createLinearGradient(0, 0, 256, 128); gr.addColorStop(0, `hsl(${hue},80%,55%)`); gr.addColorStop(1, `hsl(${(hue + 60) % 360},80%,45%)`); gg.fillStyle = gr; gg.fillRect(0, 0, 256, 128);
+      gg.fillStyle = 'rgba(255,255,255,0.85)'; gg.beginPath(); gg.arc(64, 64, 38, 0, 6.28); gg.fill(); gg.fillRect(120, 40, 110, 14); gg.fillRect(120, 66, 80, 10); gg.fillRect(120, 86, 96, 10);
+      const g = new THREE.Group(); g.position.set(x, G0 + h, z); g.rotation.y = ry; this.S.scene.add(g); this.mesh(new THREE.PlaneGeometry(420, 210), this.std('#ffffff', { map: this.tex(c, 1, 1), em: '#ffffff', ei: 0.25, side: THREE.DoubleSide }), 0, 150, 0, g, { cast: false });
+      for (const sx of [-150, 150]) this.mesh(new THREE.BoxGeometry(10, 60, 10), pole, sx, 20, 0, g); };
+    // MANZANAS DE EDIFICIOS entre las avenidas: más altos cuanto más lejos (el horizonte de la ciudad)
+    const styles = ['glass', 'beige', 'brick', 'white', 'teal', 'cream'];
+    for (let q = 0; q < 4; q++) { const a0 = q * Math.PI / 2 + Math.PI / 4;   // centro de cada cuadrante
+      for (let row = 0; row < 7; row++) for (let col = -3; col <= 3; col++) {
+        const dist = PL + 500 + row * 820, along = col * 760, ux = Math.cos(a0), uz = Math.sin(a0), vx = -uz, vz = ux, x = cx + ux * dist + vx * along, z = cz + uz * dist + vz * along;
+        const ax = Math.abs(x - cx), az = Math.abs(z - cz); if (Math.min(ax, az) < AV / 2 + 330 || Math.hypot(x - cx, z - cz) < PL + 380) continue;   // fuera de las avenidas y de la plaza
+        const w = 380 + rnd() * 260, d = 380 + rnd() * 260, h = Math.min(3600, 260 + row * 260 + rnd() * (row * 340 + 300));
+        if (row < 2 && rnd() < 0.3) { this.dome(x, z, 170 + rnd() * 90, G0); continue; }
+        const b = this.building(x, z, w, d, h, styles[Math.floor(rnd() * styles.length)], G0, null, row < 2 ? 0 : row < 4 ? 1 : 2); b.rotation.y = Math.round(Math.atan2(z - cz, x - cx) / (Math.PI / 2)) * Math.PI / 2; if (row >= 1 && row <= 2 && rnd() < 0.3) this._bill(x, z, h, -Math.atan2(z - cz, x - cx) - Math.PI / 2); if (row < 2) this.occ(b, x, z, 260); } }
+    // HORIZONTE LEJANO (más edificios entre la niebla) y montañas
+    for (let i = 0; i < 90; i++) { const a = rnd() * 6.2832, r = 9500 + rnd() * 14000, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (Math.min(Math.abs(x - cx), Math.abs(z - cz)) < AV) continue;
+      this.building(x, z, 500 + rnd() * 600, 500 + rnd() * 600, 1200 + rnd() * 4200, styles[i % styles.length], G0, null, 2); }
+    const mt = this.std('#7a9ab8', { flat: true, nofog: false }); for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, r = 46000; this.mesh(this.rough(new THREE.ConeGeometry(6000 + rnd() * 5000, 5000 + rnd() * 6000, 7, 3), 0.18, i), mt, cx + Math.cos(a) * r, G0 + 2000, cz + Math.sin(a) * r, null, { cast: false, recv: false }); }
+    // COCHES: aparcados en las avenidas y circulando; aerodeslizadores volando entre los edificios
+    const cols = ['#d83a2a', '#2a6ad8', '#f0c030', '#f4f4f4', '#2a2a2a', '#3aa86a', '#e86aa0', '#8a5ad8'], moving = [];
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, dx = Math.cos(a), dz = Math.sin(a), rot = -a;
+      for (let i = 0; i < 3; i++) { const s = PL + 700 + i * 900 + rnd() * 200, side = (i % 2 ? 1 : -1) * (AV / 2 - 70); this.car(cols[Math.floor(rnd() * cols.length)], null, cx + dx * s - dz * side, G0, cz + dz * s + dx * side, rot); }   // aparcados
+      for (let i = 0; i < 2; i++) { const lane = (i % 2 ? 1 : -1) * 150, c = this.car(cols[Math.floor(rnd() * cols.length)], null, 0, G0, 0, rot + (i % 2 ? Math.PI : 0)); moving.push({ c, dx, dz, lane, s: PL + 600 + rnd() * 7000, v: (i % 2 ? -1 : 1) * (600 + rnd() * 500) }); } }
+    const hover = []; for (let i = 0; i < 7; i++) { const g = new THREE.Group(), col = cols[i % cols.length]; this.mesh(new THREE.SphereGeometry(60, 16, 10).scale(1.9, 0.7, 1), this.std(col, { rough: 0.25, metal: 0.5 }), 0, 0, 0, g); this.mesh(new THREE.SphereGeometry(40, 14, 8, 0, 6.2832, 0, Math.PI / 2).scale(1.2, 0.8, 1), this.std('#9ad0ff', { rough: 0.05, metal: 0.4 }), 10, 20, 0, g);
+      this.mesh(new THREE.CylinderGeometry(28, 36, 10, 14), this.std('#7af0ff', { em: '#7af0ff', ei: 1.2 }), 0, -26, 0, g, { cast: false }); this.S.scene.add(g); hover.push({ g, r: R * 2.6 + rnd() * R * 4, h: 900 + rnd() * 1500, w: (rnd() < 0.5 ? -1 : 1) * (0.05 + rnd() * 0.06), p: rnd() * 6.28 }); }
+    this.S.anim.push(t => { const dt = 1 / 60;
+      for (const m of moving) { m.s += m.v * dt; const lo = PL + 500, hi = PL + 12000; if (m.s > hi) m.s = lo; if (m.s < lo) m.s = hi; m.c.position.set(cx + m.dx * m.s - m.dz * m.lane, G0, cz + m.dz * m.s + m.dx * m.lane); }
+      for (const h of hover) { const a = h.p + t * h.w; h.g.position.set(cx + Math.cos(a) * h.r, G0 + h.h + Math.sin(t * 0.7 + h.p) * 40, cz + Math.sin(a) * h.r); h.g.rotation.y = -a + (h.w > 0 ? -Math.PI / 2 : Math.PI / 2); } });
+  },
   /* ---------- ESCENARIOS NUEVOS: Planeta Vegeta, Planeta de Bills, Planeta helado y Atalaya de Kamisama ---------- */
   /** Luna o planeta enorme en el cielo (rojo en el Planeta Vegeta, lila en el de Bills). */
   d_bigmoon(P, R, cx, cz) { const red = this.A.theme === 'vegeta', S = 512, nz = this.noise(S, 8, 6, red ? 51 : 61), c = this.canvasFrom(S, nz, v => red ? [200 + v * 55, 70 + v * 60, 40 + v * 30] : [190 + v * 50, 160 + v * 60, 230 + v * 25]);
@@ -5469,6 +5611,7 @@ DB.ARENAS = {
   hell: { name: 'INFIERNO', img: 'px_hell', R: 1150, TH: 100, below: 'void', ro: true },
   desert: { name: 'PÁRAMO', img: 'px_desert', R: 1150, N: 1, TH: 40, below: 'ground', ro: true, fall: 40 },
   budokai: { name: 'TORNEO DE ARTES MARCIALES', R: 1000, N: 1, TH: 60, below: 'ground', ro: true, fall: 60 },
+  city: { name: 'CIUDAD DEL OESTE', R: 1150, TH: 14, below: 'city', ro: true, fall: 0 },
   vegeta: { name: 'PLANETA VEGETA', R: 1150, TH: 40, below: 'ground', ro: true, fall: 40 },
   bills: { name: 'PLANETA DE BILLS', R: 1150, TH: 120, below: 'void', ro: true },
   ice: { name: 'PLANETA HELADO', R: 1150, TH: 40, below: 'water', ro: true, fall: 140, water: ['#4a8ab0'] },
@@ -5658,7 +5801,7 @@ DB.Arena3D = class {
       esporas en Namek, brasas en el Infierno, arena en el Páramo, polvo de estrellas en la órbita, chispas de Ki en el Torneo del Poder… */
   updAmbient(dt) {
     if (!this.amb) { const A = { namek: ['200,255,210', 56, 18, 10, 5, 'up'], kame: ['255,255,255', 34, 10, 26, 4, 'up'], hell: ['255,190,90', 70, 80, 8, 4.5, 'ember'], space: ['215,228,255', 60, 4, 6, 3.5, 'up'], time: ['255,255,255', 54, -12, 14, 5.5, 'down'],
-        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
+        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], city: ['255,250,240', 22, 10, 30, 4, 'up'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
       this.ambC = A; this.amb = []; const n = 2.2 * A[1]; for (let i = 0; i < n; i++) this.amb.push({ x: this.cx + (Math.random() - 0.5) * this.rx * 2.4, y: this.cy + (Math.random() - 0.5) * this.ry * 2.4, z: Math.random() * 460, p: Math.random() * 6.283, k: 0.6 + Math.random() * 0.8 }); }
     const [, n, vz, wx] = this.ambC, X = this.rx * 1.2;
     for (const a of this.amb) { a.z += vz * a.k * dt; a.x += (wx * a.k + Math.sin(this.t * 0.8 + a.p) * 10) * dt; a.y += Math.cos(this.t * 0.6 + a.p) * 6 * dt;
@@ -5828,7 +5971,7 @@ DB.World = class {
     this.effects = new DB.Effects(); this.combat = new DB.Combat(this);
     this.fighters = []; this.projectiles = Array.from({ length: 24 }, () => new DB.Projectile());
     this.beams = Array.from({ length: 4 }, () => new DB.Beam()); this.genki = new DB.GenkiBall(); this.score = 0; this.kills = 0; this.xp = 0;
-    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.player.hpMul = 1.3; this.player.recalc(); this.player.hp = this.player.stats.maxHp; if (this.mode !== 'training') DB.Progress.equip(this.player, this); this.fighters.push(this.player); this.timeTotal = 0;   // un poco más de aguante en los modos de campaña
+    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.player.hpMul = 1.3; this.player.recalc(); this.player.hp = this.player.stats.maxHp; if (this.mode !== 'training' && this.mode !== 'versus') DB.Progress.equip(this.player, this); this.fighters.push(this.player); this.timeTotal = 0;   // un poco más de aguante en los modos de campaña
     if (opts.carry) {                                                  // paso de etapa: se conservan nivel, puntos y estado
       const c = opts.carry, p = this.player; this.score = c.score; this.kills = c.kills; this.xp = c.xp; this.timeTotal = c.timeTotal + c.time; this.combat.comboMax = c.combat.comboMax;
       p.level = c.player.level; p.up = Object.assign({}, c.player.up || {}); p.recalc(); p.hp = Math.min(p.stats.maxHp, c.player.hp + p.stats.maxHp * 0.4); p.ki = Math.min(p.stats.maxKi, c.player.ki + 20);
@@ -8236,7 +8379,7 @@ DB.Cinema = {
    (escenas del anime y viñetas del manga ya vistas). Y la escena de SHENRON: invocación con las 7 esferas y un deseo a elegir. */
 (() => {
   const U = DB.UI, W = 960, H = 540, GOLD = ['#fff6b0', '#ffb400'], inRect = (m, r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
-  const TABS = ['TIENDA', 'CÁPSULAS', 'TÍTULOS', 'LOGROS', 'ESFERAS', 'GALERÍA'];
+  const TABS = ['TIENDA', 'TRAJES', 'CÁPSULAS', 'TÍTULOS', 'LOGROS', 'ESFERAS', 'GALERÍA'];
   const VIDS = [['f4_ssj', 'GOKU SE CONVIERTE EN SUPER SAIYAN'], ['f4_fin', 'EL FINAL DE FREEZER'], ['c4_ssj2', 'GOHAN, SUPER SAIYAN 2'], ['b1_majin', 'GOKU CONTRA MAJIN VEGETA'], ['m3_broly', 'EL FINAL DE BROLY'], ['m4_fusion', 'NACE GOGETA'], ['m4_fin', 'GOGETA CONTRA JANEMBA'], ['u5_fin', 'EL KAMEHAMEHA CONTRA KEFLA'], ['u6_ui', 'EL ULTRA INSTINTO']];
   const PANELS = [['goku_vegeta', 'GOKU CONTRA VEGETA (MANGA)'], ['gohan_ssj2', 'LA IRA DE GOHAN (MANGA)'], ['genkidama', 'LA GENKIDAMA FINAL (MANGA)']];
   const P = () => DB.Progress.P;
@@ -8255,25 +8398,28 @@ DB.Cinema = {
          { name: 'HUECO DE CÁPSULA EXTRA', sub: 'Llevas una cápsula más a la vez (máximo 4).', right: p.slots >= 4 ? 'MÁXIMO' : '6000 Z', ok: p.slots >= 4, act: () => { if (p.slots >= 4) return this.say('Ya llevas el máximo de cápsulas.'); if (p.zeni < 6000) return this.say('No tienes zeni suficiente.'); p.zeni -= 6000; p.slots++; DB.Settings.save(); DB.Audio.play('levelUp'); this.say('¡Un hueco más para cápsulas!', true); } }],
         DB.CAPSULES.filter(c => c.price).map(c => { const own = Pr.hasCap(c); return { name: 'CÁPSULA · ' + c.name, sub: c.desc, right: own ? 'COMPRADA' : c.price + ' Z', ok: own, act: () => own ? this.say('Ya la tienes: equípala en CÁPSULAS.') : Pr.buy('c', c) ? this.say('¡Comprada! Equípala en la pestaña CÁPSULAS.', 1) : this.say('No tienes zeni suficiente.') }; }),
         DB.TITLES.filter(t => t.price).map(t => { const own = Pr.hasTitle(t); return { name: 'TÍTULO · ' + t.name, sub: 'Se ve bajo tu nombre en los combates.', right: own ? 'COMPRADO' : t.price + ' Z', ok: own, act: () => own ? this.say('Ya lo tienes: póntelo en TÍTULOS.') : Pr.buy('t', t) ? this.say('¡Comprado! Póntelo en la pestaña TÍTULOS.', 1) : this.say('No tienes zeni suficiente.') }; }), auras);
-      if (this.tab === 1) return DB.CAPSULES.map(c => { const own = Pr.hasCap(c), on = p.caps.includes(c.id); return { name: c.name, sub: c.desc + (own ? '' : c.wish ? '  (deseo de Shenron)' : `  (tienda: ${c.price} Z)`), right: !own ? '🔒' : on ? 'EQUIPADA' : '—', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no la tienes.'); if (!Pr.toggleCap(c)) this.say(`Solo puedes llevar ${p.slots} cápsulas a la vez.`); } }; });
-      if (this.tab === 2) return DB.TITLES.map(t => { const own = Pr.hasTitle(t), on = p.title === t.id, how = t.price ? `Tienda: ${t.price} Z` : t.ach ? 'Logro: ' + (DB.ACHIEVEMENTS.find(a => a.id === t.ach) || {}).name : t.wish ? 'Deseo de Shenron' : '';
+      if (this.tab === 1) { const S = DB.SKINS, sk = p.skin = p.skin || {};   // TRAJES: compra paletas y elige una para cada luchador (ENTER cambia)
+        return [].concat(S.slice(1).map(([n], j) => { const i = j + 1, own = p.own['skin_' + i]; return { name: 'TRAJE · ' + n, sub: own ? 'Comprado: elígelo para cualquier luchador más abajo.' : 'Una paleta de color para el luchador que quieras.', right: own ? 'COMPRADO' : '2000 Z', ok: own, act: () => { if (own) return this.say('Ya lo tienes: elígelo abajo para un luchador.'); if (p.zeni < 2000) return this.say('No tienes zeni suficiente.'); p.zeni -= 2000; p.own['skin_' + i] = true; DB.Settings.save(); this.say(`¡Traje ${n}!`, true); } }; }),
+          DB.PLAYABLE.filter(id => DB.Characters[id]).map(id => { const cur = sk[id] || 0, owned = S.map((s, i) => i).filter(i => !i || p.own['skin_' + i]); return { name: DB.Characters[id].name, sub: owned.length > 1 ? 'ENTER: cambiar de traje' : 'Compra trajes arriba para poder cambiarlo', right: S[cur][0], ok: cur > 0, skinOf: id, act: () => { if (owned.length < 2) return this.say('Primero compra algún traje.'); const k = owned[(owned.indexOf(cur) + 1) % owned.length]; sk[id] = k; DB.Settings.save(); this.say(`${DB.Characters[id].name}: traje ${S[k][0]}`, true); } }; })); }
+      if (this.tab === 2) return DB.CAPSULES.map(c => { const own = Pr.hasCap(c), on = p.caps.includes(c.id); return { name: c.name, sub: c.desc + (own ? '' : c.wish ? '  (deseo de Shenron)' : `  (tienda: ${c.price} Z)`), right: !own ? '🔒' : on ? 'EQUIPADA' : '—', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no la tienes.'); if (!Pr.toggleCap(c)) this.say(`Solo puedes llevar ${p.slots} cápsulas a la vez.`); } }; });
+      if (this.tab === 3) return DB.TITLES.map(t => { const own = Pr.hasTitle(t), on = p.title === t.id, how = t.price ? `Tienda: ${t.price} Z` : t.ach ? 'Logro: ' + (DB.ACHIEVEMENTS.find(a => a.id === t.ach) || {}).name : t.wish ? 'Deseo de Shenron' : '';
         return { name: t.name, sub: own ? 'Disponible' : how, right: on ? 'PUESTO' : own ? '—' : '🔒', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no tienes este título.'); p.title = t.id; DB.Settings.save(); } }; });
-      if (this.tab === 3) return DB.ACHIEVEMENTS.map(a => ({ name: a.name, sub: a.desc, right: p.ach[a.id] ? '★' : a.zeni ? a.zeni + ' Z' : '', ok: !!p.ach[a.id], dim: !p.ach[a.id], act: () => {} }));
-      if (this.tab === 5) return VIDS.map(([k, n]) => { const seen = p.seen['v_' + k]; return { name: seen ? n : '???', sub: seen ? 'Escena del anime' : 'Se desbloquea al verla en la Historia Z', right: seen ? '▶' : '🔒', dim: !seen, act: () => seen ? DB.Cinema.play(k) : this.say('Todavía no la has visto en la Historia Z.') }; })
+      if (this.tab === 4) return DB.ACHIEVEMENTS.map(a => ({ name: a.name, sub: a.desc, right: p.ach[a.id] ? '★' : a.zeni ? a.zeni + ' Z' : '', ok: !!p.ach[a.id], dim: !p.ach[a.id], act: () => {} }));
+      if (this.tab === 6) return VIDS.map(([k, n]) => { const seen = p.seen['v_' + k]; return { name: seen ? n : '???', sub: seen ? 'Escena del anime' : 'Se desbloquea al verla en la Historia Z', right: seen ? '▶' : '🔒', dim: !seen, act: () => seen ? DB.Cinema.play(k) : this.say('Todavía no la has visto en la Historia Z.') }; })
         .concat(PANELS.map(([k, n]) => { const seen = p.seen['p_' + k]; return { name: seen ? n : '???', sub: seen ? 'Viñeta del manga (Akira Toriyama)' : 'Se desbloquea en la Historia Z', right: seen ? '▶' : '🔒', dim: !seen, act: () => seen ? DB.Cinema.panel(k) : this.say('Todavía no la has visto en la Historia Z.') }; }));
       return [];
     },
     say(s, good) { this.msg = { s, t: 2.4, good }; DB.Audio.play(good ? 'levelUp' : 'block'); },
     VIS: 7,
     rowRect(k) { return { x: 40, y: 146 + k * 48, w: 880, h: 42 }; },
-    tabRect(i) { return { x: 30 + i * 150, y: 92, w: 144, h: 38 }; },
+    tabRect(i) { return { x: 30 + i * 129, y: 92, w: 124, h: 38 }; },
     update(g, dt) {
       const I = DB.Input, m = I.mouse; if (this.msg && (this.msg.t -= 1 / 60) <= 0) this.msg = null;
       const ch = d => { this.tab = (this.tab + d + TABS.length) % TABS.length; this.sel = 0; this.cs = 0; DB.Audio.play('block'); };
       if (I.wasPressed('left')) ch(-1); if (I.wasPressed('right')) ch(1);
       if (m.clicked) for (let i = 0; i < TABS.length; i++) if (inRect(m, this.tabRect(i))) { this.tab = i; this.sel = 0; this.cs = 0; DB.Audio.play('block'); m.clicked = false; }
       if (I.wasPressed('back')) { g.go('menu'); return; }
-      if (this.tab === 4) { const all = P().balls.every(Boolean); if (all && (I.wasPressed('confirm') || (m.clicked && inRect(m, { x: W / 2 - 170, y: 432, w: 340, h: 52 })))) { DB.Audio.play('transformBoom'); g.go('shenron'); } return; }
+      if (this.tab === 5) { const all = P().balls.every(Boolean); if (all && (I.wasPressed('confirm') || (m.clicked && inRect(m, { x: W / 2 - 170, y: 432, w: 340, h: 52 })))) { DB.Audio.play('transformBoom'); g.go('shenron'); } return; }
       const R = this.rows(), n = R.length; if (!n) return;
       if (I.wasPressed('up')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('down')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
       if (m.wheel) this.cs = Math.max(0, Math.min(n - this.VIS, this.cs + Math.sign(m.wheel)));
@@ -8286,11 +8432,11 @@ DB.Cinema = {
       U.text(ctx, 'CORPORACIÓN CÁPSULA', W / 2, 62, 42, GOLD, 'center');
       U.panel(ctx, 760, 20, 180, 44, 0.9); U.plain(ctx, `${p.zeni} Z`, 928, 50, 20, '#ffe66a', 'right', true); U.plain(ctx, 'ZENI', 776, 49, 12, '#ffd27a', 'left', true);
       TABS.forEach((s, i) => { const r = this.tabRect(i), on = i === this.tab; U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.98 : 0.6); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); } U.plain(ctx, s, r.x + r.w / 2, r.y + 25, 14, on ? '#fff' : '#bfc3cf', 'center', true); });
-      if (this.tab === 4) this.drawBalls(g, ctx);
+      if (this.tab === 5) this.drawBalls(g, ctx);
       else { const R = this.rows();
-        if (this.tab === 1) U.plain(ctx, `HUECOS: ${p.caps.length} / ${p.slots}  ·  solo valen contra la CPU`, W / 2, 142, 12, '#ffd27a', 'center', true);
-        if (this.tab === 2) { const st = p.st; U.plain(ctx, `TU TÍTULO: ${DB.Progress.titleName()}  ·  ${st.wins} victorias de ${st.fights} combates  ·  ${st.rankS} rangos S  ·  ${Object.keys(p.ach).length}/${DB.ACHIEVEMENTS.length} logros`, W / 2, 142, 12, '#ffd27a', 'center', true); }
-        if (this.tab === 3) U.plain(ctx, `${Object.keys(p.ach).length} / ${DB.ACHIEVEMENTS.length} LOGROS`, W / 2, 142, 12, '#ffd27a', 'center', true);
+        if (this.tab === 2) U.plain(ctx, `HUECOS: ${p.caps.length} / ${p.slots}  ·  solo valen en beat 'em up, Supervivencia, Jefes y Torneo del Poder`, W / 2, 142, 12, '#ffd27a', 'center', true);
+        if (this.tab === 3) { const st = p.st; U.plain(ctx, `TU TÍTULO: ${DB.Progress.titleName()}  ·  ${st.wins} victorias de ${st.fights} combates  ·  ${st.rankS} rangos S  ·  ${Object.keys(p.ach).length}/${DB.ACHIEVEMENTS.length} logros`, W / 2, 142, 12, '#ffd27a', 'center', true); }
+        if (this.tab === 4) U.plain(ctx, `${Object.keys(p.ach).length} / ${DB.ACHIEVEMENTS.length} LOGROS`, W / 2, 142, 12, '#ffd27a', 'center', true);
         for (let k = 0; k < this.VIS; k++) { const i = this.cs + k; if (i >= R.length) break; const r = this.rowRect(k), row = R[i], on = i === this.sel;
           U.panel(ctx, r.x, r.y + 6, r.w, r.h, on ? 0.95 : 0.72); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y + 6, r.w, r.h); }
           if (row.ok) { ctx.fillStyle = '#3fbf5a'; ctx.fillRect(r.x, r.y + 6, 6, r.h); }
@@ -8334,7 +8480,7 @@ DB.Cinema = {
       if (this.phase === 'rise' && (t > 5.2 || (t > 0.6 && (I.wasPressed('confirm') || I.mouse.clicked)))) { this.phase = 'ask'; this.t0 = g.t - 5.2; I.mouse.clicked = false; return; }
       if (this.phase === 'ask') this.menu.update();
       if (this.phase === 'grant' && g.t - this.tg > 1 && (I.wasPressed('confirm') || I.mouse.clicked || g.t - this.tg > 6)) { this.phase = 'leave'; this.tl = g.t; }
-      if (this.phase === 'leave' && g.t - this.tl > 1.6) { DB.Scenes.capsule.tab = 4; g.go('capsule'); } },
+      if (this.phase === 'leave' && g.t - this.tl > 1.6) { DB.Scenes.capsule.tab = 5; g.go('capsule'); } },
     draw(g, ctx) {
       const t = g.t - this.t0, C = DB.Config, SD = DB.ShenronDraw, leave = this.phase === 'leave' ? Math.min(1, (g.t - this.tl) / 1.4) : 0;
       U.background(ctx, g.t, 'montanas_bg'); const dk = Math.min(0.88, t * 0.35) * (1 - leave * 0.8); ctx.fillStyle = `rgba(4,8,18,${dk})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, H);

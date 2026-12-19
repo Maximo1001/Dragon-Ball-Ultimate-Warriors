@@ -302,8 +302,8 @@ Con ocho luchadores no hay pausas de impacto (`hitStop` limitado a 0,02 s), ni c
 ## Efectos
 Los rayos llevan chispazos eléctricos a lo largo del haz; las explosiones dejan humo que sube despacio y lanzan cascotes. La carga de Ki de Broly (Z) usa su pose de rugido con la columna de energía verde.
 
-## Equilibrio por formas máximas
-`tools`/`baliter.py` simula todos contra todos con cada luchador en su forma más fuerte (como juega una persona): así los personajes sin transformación (Gohan Bestia, los dos Broly, Zamasu…) ya no salen penalizados frente a los que se transforman. Ya no se busca el 50 % para todos: cada personaje tiene su nivel según el manga y el anime (`T` en `baliter.py`). Arriba Goku Ultra Instinto (~75 % de victorias), después Vegeta Ultra Ego, Vegetto, Gogeta, Jiren, Bills, Gohan Bestia y Broly (Super)…, y abajo los terrícolas y los de la saga de los Saiyans (~35 %). Las transformaciones suben siempre: cada forma es más fuerte que la anterior (Ultra Instinto ×2,95 de fuerza, Ultra Ego de Goku ×2,6, de Vegeta ×2,4). Ultra Instinto esquiva todo el Ki y el 35 % de los golpes.
+## Equilibrio y poder de las formas
+`js/data/formScaling.js` fija el poder de cada forma: en su forma base todos parten igualados (lo afina `balance.js` con miles de combates CPU contra CPU, todos en base y sin transformarse); los que ya vienen transformados y no tienen más formas (Gohan Bestia, los dos Broly, Bills, Zamasu, Gogeta Blue, Kefla, Gogeta SSJ4) ganan algo más (~60 %). Cada escalón de transformación suma +13 % de fuerza, +8 % de defensa y +4 % de velocidad, así que la cadena más larga (Goku, hasta Ultra Instinto, que además esquiva todo el Ki y el 35 % de los golpes) es la más fuerte. Los que no tenían transformación (Krillin, los androides, Tenshinhan, Nappa, Ginyu, Trunks, Gohan del futuro, Gohan SSJ2, Hit, Moro, Super Buu, Kid Buu, Baby, Janemba, Jiren) ganan MÁXIMO PODER: su mismo aspecto con un aura roja permanente. Broly (Super) no tiene sprites suficientes para una forma completa: se queda como está.
 
 ## Tienda, esferas y deseos
 Tienda: Radar del Dragón (el doble de esferas), comprar una esfera que te falte (más cara cuantas más tienes), un hueco de cápsula extra y tres cápsulas nuevas (Zenkai, Absorción, Técnica secreta). En el beat 'em up, un enemigo puede soltar una Bola de Dragón (una por partida). Shenron concede además Velocidad divina, Segunda vida (una vez por combate vuelves con un 35 % de vida) y el doble de zeni durante 10 combates, con rayos dorados al conceder el deseo.
@@ -313,3 +313,12 @@ Tienda: Radar del Dragón (el doble de esferas), comprar una esfera que te falte
 - **Desafío del día** (primero de la lista de Desafíos): cambia cada día (personajes, escenario y condición al azar con la fecha como semilla); 3000 Z la primera vez que lo superas ese día.
 - **Auras** en la tienda: siete colores (Kaio-ken, Super Saiyan, Blue, Legendario, Ego, Ultra Instinto, Rosé) que cambian tu aura en todas las formas.
 - Black Freezer tiene animaciones nuevas (andar, golpes con la cola, carga con aura morada) y los fotogramas antiguos de Goku Ultra Ego (sus técnicas) se dibujan al mismo tamaño que su set nuevo.
+
+## Ciudad del Oeste
+El escenario más trabajado: el ring es la plaza central de la ciudad (granito con rosa de los vientos y el círculo pintado en rojo y blanco), con farolas, árboles en jardineras, bancos y cuatro fuentes; cuatro avenidas con pasos de cebra, semáforos, coches aparcados y circulando; manzanas de edificios con ventanas a escala (seis estilos de fachada, escaparates con toldos, tejados con depósitos y antenas), casas-cúpula, vallas de colores, aerodeslizadores volando, gaviotas, el horizonte de rascacielos entre la niebla y montañas al fondo. Los edificios lejanos son bloques simples para que vaya fluido.
+
+## Tienda útil
+Las cápsulas ya no tocan el 1 VS 1 (todos luchan igualados): solo valen en el beat 'em up, Supervivencia, Jefes y Torneo del Poder. La tienda vende sobre todo cosas que se ven y se usan: TRAJES (paletas de color para cada luchador: Sombra, Dorado, Hielo, Veneno, Carmesí, Espectral), AURAS, títulos, el Radar del Dragón y esferas.
+
+## Música: cargar canciones
+Si no hay canciones, el cartel ♪ de la esquina lo dice y M (o tocarlo) abre el selector de archivos; se guardan en el navegador. En una copia propia del repositorio basta subir los .mp3 a `assets/music/` con los nombres de `js/data/music.js`.

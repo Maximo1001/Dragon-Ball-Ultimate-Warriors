@@ -11,7 +11,7 @@ DB.World = class {
     this.effects = new DB.Effects(); this.combat = new DB.Combat(this);
     this.fighters = []; this.projectiles = Array.from({ length: 24 }, () => new DB.Projectile());
     this.beams = Array.from({ length: 4 }, () => new DB.Beam()); this.genki = new DB.GenkiBall(); this.score = 0; this.kills = 0; this.xp = 0;
-    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.player.hpMul = 1.3; this.player.recalc(); this.player.hp = this.player.stats.maxHp; if (this.mode !== 'training') DB.Progress.equip(this.player, this); this.fighters.push(this.player); this.timeTotal = 0;   // un poco más de aguante en los modos de campaña
+    const s = this.stage.data.playerStart; this.player = new DB.Player(this.charId, s.x, s.y, this.loadout); this.player.hpMul = 1.3; this.player.recalc(); this.player.hp = this.player.stats.maxHp; if (this.mode !== 'training' && this.mode !== 'versus') DB.Progress.equip(this.player, this); this.fighters.push(this.player); this.timeTotal = 0;   // un poco más de aguante en los modos de campaña
     if (opts.carry) {                                                  // paso de etapa: se conservan nivel, puntos y estado
       const c = opts.carry, p = this.player; this.score = c.score; this.kills = c.kills; this.xp = c.xp; this.timeTotal = c.timeTotal + c.time; this.combat.comboMax = c.combat.comboMax;
       p.level = c.player.level; p.up = Object.assign({}, c.player.up || {}); p.recalc(); p.hp = Math.min(p.stats.maxHp, c.player.hp + p.stats.maxHp * 0.4); p.ki = Math.min(p.stats.maxKi, c.player.ki + 20);
