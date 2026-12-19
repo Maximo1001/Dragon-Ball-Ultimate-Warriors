@@ -12,7 +12,7 @@ DB.Combat = class {
     t.hitstun = Math.min(1.1, Math.max(t.hitstun || 0, rem + to + 0.08)); t.stateTime = 0;
   }
   dm(att) {   // multiplicador de daño: dificultad + PASIVAS del atacante (daño fijo, con poca vida, furia acumulada)
-    const P = att.pas || {}, low = P.dmgLow && att.hp / att.stats.maxHp < P.dmgLow.hp ? P.dmgLow.mul : 1;
+    const P = att.pas || {}, low = (P.dmgLow && att.hp / att.stats.maxHp < P.dmgLow.hp ? P.dmgLow.mul : 1) * (att.cap && att.cap.low && att.hp / att.stats.maxHp < 0.3 ? 1 + att.cap.low : 1);   // + cápsula ZENKAI
     const ult = att.ultK0 != null && this.world.time - att.ultK0 < 6 ? 1.4 : 1;   // definitivo en 1 VS 1 (sus golpes y proyectiles durante unos segundos)
     return (att.team === 'enemy' && !att.human ? DB.Settings.enemyDamage() : 1) * (att.dmgMul || 1) * (P.dmgMul || 1) * low * (1 + (att.rageK || 0)) * ult;
   }
@@ -87,6 +87,7 @@ DB.Combat = class {
     if (result === true && att.pas) { const P = att.pas;   // pasivas al golpear: robo de Ki / de vida
       if (P.kiSteal) { const k = Math.min(target.ki, dmg * P.kiSteal * 0.4); target.ki -= k; att.ki = Math.min(att.stats.maxKi, att.ki + k); }
       if (P.lifeSteal && att.alive) att.hp = Math.min(att.stats.maxHp, att.hp + dmg * P.lifeSteal); }
+    if (result === true && att.cap && att.cap.steal && att.alive) att.hp = Math.min(att.stats.maxHp, att.hp + dmg * att.cap.steal);   // cápsula ABSORCIÓN
     if (result === 'vanished') {   // CONTRA DESVANECIMIENTO: el defensor ya está detrás del atacante
       DB.Audio.play('teleport'); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡ESQUIVA Z!', '#bff0ff', 26); w.effects.teleport(target.x, (target.y - target.z), target.auraColor || '200,230,255'); att.stun = Math.max(att.stun || 0, 0.35); return; }
     if (result === 'parried') {                                                      // parada perfecta: el atacante queda aturdido y el defensor recupera Ki

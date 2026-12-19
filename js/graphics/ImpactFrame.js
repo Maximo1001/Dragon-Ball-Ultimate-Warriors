@@ -35,6 +35,7 @@ DB.ImpactFrame = {
   },
   /** target: luchador golpeado (el centro del impacto es su pecho). */
   start(world, kind, target, color) {
+    if (world.royale) return;   // TORNEO DEL PODER: con ocho luchadores, nada de congelar la imagen
     if (!world || !world.arena) return; const cur = world.impact; if (cur && cur.t < cur.dur && this.DUR[cur.kind] >= this.DUR[kind]) return;
     const f = target || world.opp, p = world.arena.proj(f.x, f.y, (f.z || 0) + f.stats.hurtH * 0.5);
     world.impact = { kind, t: 0, dur: this.DUR[kind], sx: p[0], sy: p[1], color: color || '255,255,255', seed: Math.random() * 100 };

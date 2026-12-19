@@ -1679,6 +1679,8 @@ DB.ZL3_ANIMS = {"jiren":{"idle":{"frames":[1,2,3,2,4,1,1,1],"dur":[250,250,250,2
   // Kaio-ken con los sprites del Goku base: aura roja, su carga y su embestida propias y su animación de transformarse
   const K = C.goku.forms.kaioken.anims, Z = 'goku_z';
   K.charge = Object.assign(conv(Z, 'kk_charge'), { set: Z }); K.taunt = K.charge; K.comet = Object.assign(conv(Z, 'kk_comet'), { set: Z }); K.transformIn = Object.assign(conv(Z, 'kk_tf'), { set: Z });
+  // Broly (Z): carga de Ki con su pose de rugido (brazos arriba) y la columna de energía verde estallando a su alrededor
+  { const B = C.broly.forms.lssj.anims, fr = [43, 44, 45, 46, 47, 46, 45, 46, 47, 46, 45, 44]; B.charge = { set: 'broly_lssj_z', frames: fr, dur: fr.map((n, i) => i ? 75 : 140), loop: true }; B.taunt = B.charge; }
   // Kaio-ken → Super Saiyan y Bardock → Super Saiyan: la transformación del juego de Z Legends 3 (el pelo se eriza y estalla el aura dorada)
   C.goku.forms.ssj1.anims.transformIn = Object.assign(conv(Z, 'toSSJ'), { set: Z });
   C.bardock.forms.ssj.anims.transformIn = Object.assign(conv('bardock_z', 'toSSJ'), { set: 'bardock_z' });
@@ -1715,7 +1717,7 @@ DB.Passives = {
     ssj3: { name: 'PODER DESATADO', desc: '+15% de daño, pero el Ki se recupera un 20% más lento.', dmgMul: 1.15, kiRegenMul: 0.8 },
     god: { name: 'KI DIVINO', desc: 'Regenera el Ki un 60% más rápido.', kiRegenMul: 1.6 },
     blue: { name: 'CONTROL PERFECTO', desc: 'Las técnicas cuestan un 25% menos de Ki.', costMul: 0.75 },
-    ui: { name: 'ULTRA INSTINTO', desc: 'Esquiva TODAS las bolas de Ki y rayos, y el 35% de los golpes.', kiDodge: 1, meleeDodge: 0.35, counter: true },
+    ui: { name: 'ULTRA INSTINTO', desc: 'Esquiva el 65% de las bolas de Ki y rayos y el 25% de los golpes, y contraataca.', kiDodge: 0.65, meleeDodge: 0.25, counter: true },
     ue: { name: 'ULTRA EGO', desc: 'No se inmuta con golpes flojos y su daño crece con cada golpe recibido.', armor: 14, rage: true }
   },
   vegeta: {
@@ -1782,13 +1784,13 @@ DB.Passives = {
   turles: { base: { name: 'FRUTO DEL ÁRBOL SAGRADO', desc: 'Regenera vida (1% por segundo).', regen: 0.01 } }
 };
 </script><script>/* EQUILIBRIO: multiplicador de vida, fuerza y defensa por personaje (1 = sin cambio), ajustado con miles de combates CPU contra CPU
-   (todos contra todos, en la arena 1 VS 1) para que ningún guerrero gane casi siempre ni casi nunca. tools/balance.py lo recalcula. */
-DB.BALANCE = {'a16': 0.934, 'a17': 1.279, 'a18': 1.264, 'baby': 1.261, 'bardock': 0.943, 'bills': 1.09, 'broly': 0.704, 'brolys': 0.873, 'cell': 1.025, 'freezer': 1.233, 'ginyu': 1.267, 'gogeta': 0.718, 'gogeta4': 1.002, 'gohan': 0.718, 'gohan2': 1.402, 'gohanf': 1.182, 'goku': 1.273, 'gokublack': 1.036, 'hit': 1.14, 'janemba': 1.172, 'jiren': 0.988, 'kefla': 1.01, 'kidbuu': 1.05, 'krillin': 1.24, 'moro': 1.158, 'nappa': 0.824, 'piccolo': 0.775, 'superbuu': 0.839, 'tien': 1.229, 'trunks': 1.241, 'vegeta': 1.092, 'vegito': 0.919, 'zamasu': 1.165};
+   (todos contra todos, en la arena 1 VS 1, cada uno en su forma más fuerte) para que ningún guerrero gane casi siempre ni casi nunca. tools/balance.py lo recalcula. */
+DB.BALANCE = {'a16': 1.169, 'a17': 1.591, 'a18': 1.516, 'baby': 1.584, 'bardock': 1.006, 'bills': 1.377, 'broly': 0.936, 'brolys': 1.092, 'cell': 0.842, 'freezer': 1.389, 'ginyu': 1.531, 'gogeta': 0.925, 'gogeta4': 1.216, 'gohan': 0.954, 'gohan2': 1.571, 'gohanf': 1.487, 'goku': 0.805, 'gokublack': 0.699, 'hit': 1.381, 'janemba': 1.48, 'jiren': 1.237, 'kefla': 1.243, 'kidbuu': 1.215, 'krillin': 1.524, 'moro': 1.48, 'nappa': 1.02, 'piccolo': 0.82, 'superbuu': 1.034, 'tien': 1.617, 'trunks': 1.511, 'vegeta': 0.969, 'vegito': 0.685, 'zamasu': 1.517};
 </script><script>/* MODO JEFE (1 VS 1 · 3D): jefes GIGANTES con mucha vida, tres fases (al 66 % y al 33 % se enfurecen), ataques de área avisados en el suelo
    (onda sísmica, lluvia de Ki y embestida: se esquivan saliendo de la zona roja o saltando) y RESISTENCIA: cada golpe la gasta y, si se vacía,
    el jefe queda ATURDIDO unos segundos y recibe más daño. La lógica está en World.bossUpdate. */
 DB.BOSSES = [
-  { id: 'broly', form: 'lssj', name: 'BROLY', title: 'EL SUPER SAIYAN LEGENDARIO', stage: 'desert', giant: 1.7, hp: 6.5, dmg: 1.0, attacks: ['quake', 'charge', 'rain'], intro: 'Un Saiyan gigantesco, envuelto en un aura verde, avanza destrozándolo todo.', ph: ['¡KAKAROTTOOO!', '¡¡MÁS... MÁS PODER!!'] },
+  { id: 'broly', form: 'lssj', name: 'BROLY', title: 'EL SUPER SAIYAN LEGENDARIO', stage: 'desert', giant: 1.7, hp: 6.0, dmg: 0.82, attacks: ['quake', 'charge', 'rain'], intro: 'Un Saiyan gigantesco, envuelto en un aura verde, avanza destrozándolo todo.', ph: ['¡KAKAROTTOOO!', '¡¡MÁS... MÁS PODER!!'] },
   { id: 'janemba', name: 'JANEMBA', title: 'EL DEMONIO DEL OTRO MUNDO', stage: 'hell', giant: 1.6, hp: 6, dmg: 0.95, attacks: ['rain', 'quake', 'charge'], intro: 'El mal de todo el Otro Mundo hecho carne. La realidad se deforma a su alrededor.', ph: ['¡Ja-nem-ba!', '¡¡GRRAAAAH!!'] },
   { id: 'kidbuu', name: 'KID BUU', title: 'LA DESTRUCCIÓN PURA', stage: 'space', giant: 2.0, hp: 5.5, dmg: 0.95, attacks: ['rain', 'charge', 'quake'], intro: 'Sin mente ni piedad: solo ganas de romperlo todo.', ph: ['¡Buuuu! ¡Jijiji!', '¡¡AAAAAAH!!'] },
   { id: 'cell', form: 'perfect', name: 'CELL PERFECTO', title: 'EL GUERRERO DEFINITIVO', stage: 'cell', giant: 1.6, hp: 6, dmg: 0.95, attacks: ['quake', 'rain', 'charge'], intro: 'Las células de los mejores guerreros, en un cuerpo perfecto... y gigantesco.', ph: ['Esto empieza a ser interesante.', '¡No puede ser! ¡Soy perfecto!'] },
@@ -2218,7 +2220,7 @@ function Stage_n(i, s) { return DB.Stage.n(i, s); }
 <script>/* Efectos visuales: partículas (pool reutilizable, sin crear objetos por fotograma), anillos de impacto, destello de pantalla, aura. */
 DB.Effects = class {
   constructor(max) {
-    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.booms = []; this.sparks = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
+    this.max = max || 320; this.p = Array.from({ length: this.max }, () => ({ on: false })); this.rings = []; this.pops = []; this.streaks = []; this.sprites = []; this.bursts = []; this.booms = []; this.smoke = []; this.sparks = []; this.flashA = 0; this.flashColor = '255,255,255'; this.t = 0;
   }
   _get() { for (const q of this.p) if (!q.on) return q; return null; }   // si el pool está lleno se descartan partículas (límite de coste)
   emit(x, y, o) {
@@ -2264,6 +2266,9 @@ DB.Effects = class {
     const sc = small ? Math.max(0.45, Math.min(0.8, r / 26)) : big ? Math.max(0.45, Math.min(0.85, r / 120)) : Math.max(0.28, Math.min(0.6, r / 130));
     const lite = this.zfx(k, x, y + (big && /dome|ground|blueUlt/.test(k) ? r * 0.6 : 0), sc); if (lite && !small && Math.random() < 0.6) this.zfx('dust', x, y + r * 0.5, sc);
     this.booms.push({ x, y, r, P, life, max: life, rot: Math.random() * 6.283, big, lite });
+    if (!small && this.smoke.length < 40) for (let i = 0; i < (big ? 7 : 3); i++) { const a = Math.random() * 6.283, d = r * (0.2 + Math.random() * 0.6), L = 0.9 + Math.random() * (big ? 1.2 : 0.6);   // HUMO que queda flotando y sube despacio
+      this.smoke.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.5, vx: Math.cos(a) * r * 0.5, vy: -20 - Math.random() * 40, r0: r * (0.25 + Math.random() * 0.2), r1: r * (0.7 + Math.random() * 0.5) * (big ? 1.3 : 1), life: L, max: L, c: i % 2 ? '70,64,62' : '110,100,96' }); }
+    if (!small) for (let i = 0; i < (big ? 10 : 4); i++) { const a = -Math.PI * (0.1 + Math.random() * 0.8), sp = 180 + Math.random() * (big ? 420 : 260); this.emit(x, y + r * 0.3, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 1300, life: 0.6 + Math.random() * 0.5, size: 3 + Math.random() * 4, color: i % 2 ? '#5a4a3e' : '#8a7a6a' }); }   // CASCOTES
     if (big) { this.shockwave(x, y, r * 3.2, P.light); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
     for (let i = 0; i < (big ? 26 : 14); i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
   }
@@ -2301,6 +2306,7 @@ DB.Effects = class {
   }
   update(dt) {
     for (let i = this.booms.length - 1; i >= 0; i--) if ((this.booms[i].life -= dt) <= 0) this.booms.splice(i, 1);
+    for (let i = this.smoke.length - 1; i >= 0; i--) { const q = this.smoke[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - dt * 2; if ((q.life -= dt) <= 0) this.smoke.splice(i, 1); }
     for (let i = this.sparks.length - 1; i >= 0; i--) if ((this.sparks[i].life -= dt) <= 0) this.sparks.splice(i, 1);
     this.t += dt; for (let i = this.sprites.length - 1; i >= 0; i--) { const q = this.sprites[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t >= q.life) this.sprites.splice(i, 1); } for (let i = this.streaks.length - 1; i >= 0; i--) { const q = this.streaks[i]; q.life -= dt; q.y += q.vy * dt; if (q.life <= 0) this.streaks.splice(i, 1); }
     for (const q of this.p) if (q.on) { q.life -= dt; if (q.life <= 0) { q.on = false; continue; } q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
@@ -2310,6 +2316,8 @@ DB.Effects = class {
     this.flashA = Math.max(0, this.flashA - 1.8 * dt);
   }
   draw(ctx, camX) {
+    for (const q of this.smoke) { const k = 1 - q.life / q.max, R = q.r0 + (q.r1 - q.r0) * (1 - Math.pow(1 - k, 2)), a = 0.38 * Math.min(1, k * 6) * (1 - k), g = ctx.createRadialGradient(q.x - camX, q.y, 0, q.x - camX, q.y, R);   // humo (debajo del resto)
+      g.addColorStop(0, `rgba(${q.c},${a})`); g.addColorStop(0.7, `rgba(${q.c},${a * 0.5})`); g.addColorStop(1, `rgba(${q.c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(q.x - camX, q.y, R, 0, 6.283); ctx.fill(); }
     for (const q of this.sprites) { const fi = Math.floor(q.t / q.fd), n = q.frames[q.loop ? fi % q.frames.length : Math.min(q.frames.length - 1, fi)]; if (q.add) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; } DB.drawFrame(ctx, q.set, n, q.x - camX, q.y, q.face, q.scale ? { scale: q.scale } : undefined); if (q.add) ctx.restore(); }
     if (this.streaks.length) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (const q of this.streaks) { const a = Math.max(0, q.life / q.max), g = ctx.createLinearGradient(0, q.y - q.h, 0, q.y); g.addColorStop(0, `rgba(${q.c},0)`); g.addColorStop(1, `rgba(${q.c},${0.9 * a})`); ctx.fillStyle = g; ctx.fillRect(Math.round(q.x - camX), q.y - q.h, q.w, q.h); } ctx.restore(); }
     for (const q of this.p) if (q.on) { ctx.globalAlpha = Math.min(1, q.life / q.max * 1.5); const s = Math.round(q.size), sp = Math.abs(q.vx) + Math.abs(q.vy);
@@ -2767,7 +2775,7 @@ DB.Combat = class {
     t.hitstun = Math.min(1.1, Math.max(t.hitstun || 0, rem + to + 0.08)); t.stateTime = 0;
   }
   dm(att) {   // multiplicador de daño: dificultad + PASIVAS del atacante (daño fijo, con poca vida, furia acumulada)
-    const P = att.pas || {}, low = P.dmgLow && att.hp / att.stats.maxHp < P.dmgLow.hp ? P.dmgLow.mul : 1;
+    const P = att.pas || {}, low = (P.dmgLow && att.hp / att.stats.maxHp < P.dmgLow.hp ? P.dmgLow.mul : 1) * (att.cap && att.cap.low && att.hp / att.stats.maxHp < 0.3 ? 1 + att.cap.low : 1);   // + cápsula ZENKAI
     const ult = att.ultK0 != null && this.world.time - att.ultK0 < 6 ? 1.4 : 1;   // definitivo en 1 VS 1 (sus golpes y proyectiles durante unos segundos)
     return (att.team === 'enemy' && !att.human ? DB.Settings.enemyDamage() : 1) * (att.dmgMul || 1) * (P.dmgMul || 1) * low * (1 + (att.rageK || 0)) * ult;
   }
@@ -2842,6 +2850,7 @@ DB.Combat = class {
     if (result === true && att.pas) { const P = att.pas;   // pasivas al golpear: robo de Ki / de vida
       if (P.kiSteal) { const k = Math.min(target.ki, dmg * P.kiSteal * 0.4); target.ki -= k; att.ki = Math.min(att.stats.maxKi, att.ki + k); }
       if (P.lifeSteal && att.alive) att.hp = Math.min(att.stats.maxHp, att.hp + dmg * P.lifeSteal); }
+    if (result === true && att.cap && att.cap.steal && att.alive) att.hp = Math.min(att.stats.maxHp, att.hp + dmg * att.cap.steal);   // cápsula ABSORCIÓN
     if (result === 'vanished') {   // CONTRA DESVANECIMIENTO: el defensor ya está detrás del atacante
       DB.Audio.play('teleport'); w.effects.popup(target.x, (target.y - target.z) - target.stats.hurtH - 14, '¡ESQUIVA Z!', '#bff0ff', 26); w.effects.teleport(target.x, (target.y - target.z), target.auraColor || '200,230,255'); att.stun = Math.max(att.stun || 0, 0.35); return; }
     if (result === 'parried') {                                                      // parada perfecta: el atacante queda aturdido y el defensor recupera Ki
@@ -2904,7 +2913,12 @@ DB.Combat = class {
     { id: 'def', name: 'ARMADURA SAIYAN', desc: '−6 % de daño recibido.', price: 2200, mod: { def: 0.06 } },
     { id: 'speed', name: 'PESAS DE KAIOSAMA', desc: '+5 % de velocidad.', price: 1500, mod: { speed: 0.05 } },
     { id: 'senzu', name: 'SEMILLA SENZU', desc: 'Una vez por combate, al bajar del 20 % de vida recuperas un 30 %.', price: 3500, mod: { senzu: 0.30 } },
-    { id: 'shenron', name: 'BENDICIÓN DE SHENRON', desc: '+8 % de daño y +8 % de vida.', wish: 'power', mod: { atk: 0.08, hp: 0.08 } }
+    { id: 'zenkai', name: 'ZENKAI', desc: '+20 % de daño con menos del 30 % de vida.', price: 2600, mod: { low: 0.20 } },
+    { id: 'steal', name: 'ABSORCIÓN', desc: 'Recuperas en vida el 5 % del daño que haces.', price: 3000, mod: { steal: 0.05 } },
+    { id: 'ult', name: 'TÉCNICA SECRETA', desc: 'Los definitivos cuestan un 20 % menos de Ki.', price: 2800, mod: { ultCost: 0.20 } },
+    { id: 'shenron', name: 'BENDICIÓN DE SHENRON', desc: '+8 % de daño y +8 % de vida.', wish: 'power', mod: { atk: 0.08, hp: 0.08 } },
+    { id: 'speedw', name: 'VELOCIDAD DIVINA', desc: '+10 % de velocidad y +25 % de recuperación de Ki.', wish: 'speed', mod: { speed: 0.10, regen: 0.25 } },
+    { id: 'revive', name: 'SEGUNDA VIDA', desc: 'Una vez por combate, al caer K.O. vuelves con un 35 % de vida.', wish: 'revive', mod: { revive: 0.35 } }
   ];
   const A = (id, name, desc, zeni, ok) => ({ id, name, desc, zeni, ok });
   // ok(c): c = { w, win, mode, kind, S (estadísticas del combate), rank, P (progreso), first (capítulo por primera vez) }
@@ -2988,7 +3002,9 @@ DB.Combat = class {
         st.kills += w.kills || 0; add(Math.min(2500, (w.score || 0) / 40) * dm, 'PUNTOS');
         if (win && (g.mode === 'arcade' || g.mode === 'campaign')) { add(1200 * dm, g.mode === 'arcade' ? 'CAMPAÑA COMPLETADA' : 'HISTORIA COMPLETADA'); ballChance = 1; st.byChar[g.charId] = (st.byChar[g.charId] || 0) + 1; }
       }
+      if (P.zx2 > 0 && R.zeni > 0) { R.lines.push([`DESEO: ZENI ×2 (quedan ${P.zx2 - 1})`, R.zeni]); R.zeni *= 2; P.zx2--; }   // deseo de Shenron: el doble de zeni durante 10 combates
       P.zeni += R.zeni; st.zeniAll += R.zeni;
+      if (ballChance && P.own.radar) ballChance = Math.min(1, ballChance * 2);   // RADAR DEL DRAGÓN: el doble de probabilidad
       if (ballChance && Math.random() < ballChance) R.ball = this.ball();
       R.ach = this.checkAch({ w, win, mode, kind, S: vs, rank, sv: S });
       for (const a of R.ach) if (a.zeni) { R.lines.push(['LOGRO: ' + a.name, a.zeni]); R.zeni += a.zeni; }   // el total incluye los logros (ya sumados al monedero en checkAch)
@@ -3035,7 +3051,7 @@ DB.Fighter = class {
   /** Pasiva de la forma actual (DB.Passives). */
   get pas() { const P = DB.Passives && DB.Passives[this.character.id]; if (!P) return {}; return P[this.formId] || P.base || P[Object.keys(P)[0]] || {}; }
   recalc() {
-    const bal = (DB.BALANCE && DB.BALANCE[this.character.id]) || 1, f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
+    const bal = this.isBoss || this.noBal ? 1 : (DB.BALANCE && DB.BALANCE[this.character.id]) || 1, f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
     this.stats = { maxHp: Math.round(b.maxHp * bal * (m.maxHp || 1) * lv * (this.hpMul || 1) * (1 + 0.15 * (up.hp || 0)) * (1 + ((this.cap && this.cap.hp) || 0))), maxKi: b.maxKi + 15 * (up.ki || 0), speed: b.speed * (m.speed || 1) * (1 + ((this.cap && this.cap.speed) || 0)) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * bal * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1) * (1 + 0.12 * (up.str || 0)),
       defense: b.defense * bal * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + ((this.cap && this.cap.regen) || 0)) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW * (this.giant || 1), hurtH: b.hurtH * (this.giant || 1) };   // giant: JEFE gigante
     if (this.hp != null) this.hp = Math.max(1, Math.round(this.stats.maxHp * ratio));
@@ -3363,7 +3379,7 @@ DB.Fighter = class {
     this.cineArmor = !!this.evCast; this.evCast = false;   // HISTORIA: la técnica que lanza un suceso no se corta (el guion manda)
     const sk = this.skillFor(slot); if (!sk) return false;
     if (!this.skillAvailable(sk)) { world.notify('NO DISPONIBLE EN ESTA FORMA', this); return false; }
-    const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1);
+    const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1) * (slot === 'ultimate' && this.cap && this.cap.ultCost ? 1 - this.cap.ultCost : 1);   // + cápsula TÉCNICA SECRETA
     if (this.ki < Math.round(sk.cost * costK)) { world.notify('KI INSUFICIENTE', this); return false; }
     this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.ultK0 = slot === 'ultimate' && world.arena ? world.time : -99; this.ultCast = slot === 'ultimate' || !!sk.ult;   // 1 VS 1: el definitivo (arriesgado: se puede cortar) pega más fuerte
     this.currentSkill = sk; this.castIdx = -1; this.cine = null; if (world.arena && DB.CutIn) DB.CutIn.start(world, this, sk);
@@ -3539,6 +3555,7 @@ DB.Fighter = class {
     const vr = A && this.cTags ? Math.min(7, this.cTags.size) : 0, scale = A && !h.cine ? Math.max(0.35 + 0.04 * vr, 1 - 0.07 * (1 - 0.09 * vr) * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos; la VARIEDAD lo suaviza
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
     if (this.immortal && this.hp <= 0) this.hp = 1;   // modo práctica: el muñeco no muere
+    if (this.hp <= 0 && this.cap && this.cap.revive && !this.reviveUsed && this.world0 && !this.world0.royale) { this.reviveUsed = true; this.hp = Math.round(this.stats.maxHp * this.cap.revive); this.invuln = 1.6; const w = this.world0; w.effects.shockwave(this.x, this.y - 70, 280, '255,230,120'); w.effects.popup(this.x, this.y - this.stats.hurtH - 30, '¡SEGUNDA VIDA!', '#ffe27a', 26); DB.Audio.play('transformBoom'); }   // cápsula SEGUNDA VIDA (deseo de Shenron)
     if (this.cine && !h.cine && this.cineCancel) this.cineCancel(this.world0);   // le cortan la técnica que estaba preparando
     if (this.overwhelm && this.hp < this.stats.maxHp * 0.3) this.hp = this.stats.maxHp * 0.3;   // en «aguanta» no se le puede tumbar: hay que resistir
     if (A && !h.launch && !this.flying && this.z > 10 && !h.knockdown) { this.vz = Math.max(this.vz, 330); }   // malabar: los golpes en el aire lo mantienen arriba
@@ -3963,11 +3980,12 @@ DB.Projectile = class {
 };
 </script><script>/* Objetos que sueltan los enemigos: Senzu (cura vida) y orbe de Ki (recarga Ki). Se recogen al pasar por encima. */
 DB.Pickup = class {
-  constructor(x, y, type) { this.x = x; this.y = y; this.type = type; this.t = 0; this.life = 12; }
+  constructor(x, y, type) { this.x = x; this.y = y; this.type = type; this.t = 0; this.life = type === 'ball' ? 25 : 12; }
   update(dt, world) {
     this.t += dt; this.life -= dt; const p = world.player;
     if (p.alive && Math.abs(p.x - this.x) < 46 && Math.abs(p.y - this.y) < 34) {
-      if (this.type === 'senzu') { p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.35); world.msg = { text: '¡SENZU! +VIDA', t: 1.2 }; }
+      if (this.type === 'ball') { const b = DB.Progress.ball(); DB.Settings.save(); world.msg = { text: b == null ? '¡BOLA DE DRAGÓN!' : `¡ESFERA DE ${b + 1} ESTRELLA${b ? 'S' : ''}!`, t: 2 }; world.effects.shockwave(p.x, p.y - 60, 160, '255,190,60'); }
+      else if (this.type === 'senzu') { p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.35); world.msg = { text: '¡SENZU! +VIDA', t: 1.2 }; }
       else { p.ki = Math.min(p.stats.maxKi, p.ki + 35); world.msg = { text: '¡ORBE DE KI!', t: 1.2 }; }
       world.effects.shockwave(p.x, p.y, 70, this.type === 'senzu' ? '140,255,140' : '120,200,255'); DB.Audio.play('levelUp'); this.life = 0;
     }
@@ -3975,6 +3993,7 @@ DB.Pickup = class {
   draw(ctx, camX) {
     const sx = this.x - camX, bob = Math.sin(this.t * 5) * 4, blink = this.life < 3 && Math.floor(this.t * 8) % 2; if (blink) return;
     ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(sx, this.y, 16, 5, 0, 0, 6.283); ctx.fill();
+    if (this.type === 'ball') { const y = this.y - 24 + bob, gl = ctx.createRadialGradient(sx, y, 4, sx, y, 34); gl.addColorStop(0, `rgba(255,200,80,${0.5 + 0.2 * Math.sin(this.t * 6)})`); gl.addColorStop(1, 'rgba(255,150,30,0)'); ctx.fillStyle = gl; ctx.fillRect(sx - 34, y - 34, 68, 68); DB.ShenronDraw.ball(ctx, sx, y, 13, 4, 1); return; }   // la esfera brilla y bota
     if (this.type === 'senzu') { ctx.fillStyle = '#5ccf4a'; ctx.beginPath(); ctx.ellipse(sx, this.y - 18 + bob, 11, 7, 0.5, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#1d5a14'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(sx - 5, this.y - 22 + bob, 4, 2); }
     else { const g = ctx.createRadialGradient(sx, this.y - 18 + bob, 2, sx, this.y - 18 + bob, 15); g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#6cc4ff'); g.addColorStop(1, 'rgba(60,140,255,0)'); ctx.fillStyle = g; ctx.fillRect(sx - 16, this.y - 34 + bob, 32, 32); }
   }
@@ -4266,6 +4285,12 @@ DB.KiFx = {
     for (const [k, col] of [[0.8, P.light], [0.55, P.pale], [0.34, '255,255,255']]) { ctx.fillStyle = `rgba(${col},${k > 0.7 ? 0.85 : 1})`; this.spikePath(ctx, 0, 0, FR * k, 7, t * 1.5, 0.32, 9 + k, false); ctx.fill(); }
     const fx = (K === 'flash' ? 4.5 : T2 ? 3 : 2.2) * (1 + Math.max(0, 0.6 - t) * 2);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${P.light},0.6)`; ctx.beginPath(); ctx.ellipse(0, 0, FR * fx, FR * 0.1, 0, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, FR * 0.09, FR * 1.3, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    // RAYOS ELÉCTRICOS que chisporrotean a lo largo del haz (se rehacen 15 veces por segundo)
+    { const sd = Math.floor(t * 15), nA = Math.max(2, Math.round(L / 260)) + (T2 ? 2 : 0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter';
+      for (let q = 0; q < nA; q++) { const x0 = this.rnd(q * 3.1 + sd) * L * 0.85, len = 70 + this.rnd(q + sd * 1.7) * 160, sg = this.rnd(q * 7 + sd) > 0.5 ? 1 : -1; ctx.beginPath(); let x = x0, y = sg * W * (0.6 + this.rnd(q + sd) * 0.6); ctx.moveTo(x, y);
+        for (let k = 0; k < 6; k++) { x += len / 6; y = sg * W * (0.5 + this.rnd(q * 11 + k + sd) * 1.6); ctx.lineTo(Math.min(L, x), y); }
+        ctx.strokeStyle = `rgba(${P.light},0.5)`; ctx.lineWidth = 3.5; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.3; ctx.stroke(); }
+      ctx.restore(); }
     ctx.restore();
   },
 
@@ -4422,6 +4447,7 @@ DB.ImpactFrame = {
   },
   /** target: luchador golpeado (el centro del impacto es su pecho). */
   start(world, kind, target, color) {
+    if (world.royale) return;   // TORNEO DEL PODER: con ocho luchadores, nada de congelar la imagen
     if (!world || !world.arena) return; const cur = world.impact; if (cur && cur.t < cur.dur && this.DUR[cur.kind] >= this.DUR[kind]) return;
     const f = target || world.opp, p = world.arena.proj(f.x, f.y, (f.z || 0) + f.stats.hurtH * 0.5);
     world.impact = { kind, t: 0, dur: this.DUR[kind], sx: p[0], sy: p[1], color: color || '255,255,255', seed: Math.random() * 100 };
@@ -4570,6 +4596,7 @@ DB.CutIn = {
   image(k) { if (!this.img[k]) { const im = new Image(); im.src = DB.CUTINS[k].src; this.img[k] = im; } return this.img[k]; },
   /** Se llama al lanzar una técnica: si tiene primer plano, empieza la presentación y congela el combate mientras dura. */
   start(world, f, sk) {
+    if (world.royale && !f.human) return;   // TORNEO DEL PODER: solo tu definitivo tiene retrato; el de la CPU no para la pelea
     if (!world || !world.arena) return false; const k = this.key(f, sk); if (!k) return false; const n = DB.CUTINS[k].n, dur = Math.min(this.MAX, n / this.FPS) + 0.2;
     this.image(k); world.cutin = { k, n, t: 0, dur, name: sk.name, who: (f.character.name || '').toUpperCase(), col: (f.form.aura && f.form.aura.color) || f.auraColor || '120,190,255', side: f === world.player ? 1 : -1 };
     world.hitStop = Math.max(world.hitStop || 0, dur); return true;
@@ -5920,7 +5947,7 @@ DB.World = class {
   // ===== MODO JEFE: un jefe gigante con tres fases, ataques de área avisados y resistencia (al vaciarla queda aturdido) =====
   bossSpawn() {
     const B = this.bossCfg, o = this.opp, d = this.diff; if (B.form && o.character.forms[B.form]) o.setForm(B.form); this.restrictForms(o, [o.formId]);
-    o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.6, 0.8, 1.05][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.6, 0.72, 0.95][d]; const p = this.player; p.hpMul = 2.6; p.recalc(); p.hp = p.stats.maxHp; o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;
+    o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.45, 0.6, 0.8][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.5, 0.6, 0.8][d]; const p = this.player; p.noBal = true; p.hpMul = 3; p.dmgMul = (p.dmgMul || 1) * 1.15; p.recalc(); p.hp = p.stats.maxHp; o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;   // la vida del jugador contra un jefe no depende del equilibrio entre personajes
     this.bossPhase = 1; this.bossT = 5; this.bossFx = []; this.bossHp0 = o.hp; this.bossStunT = 0; this.bossTired = 0; this.rules = Object.assign({}, this.rules || {}, { noQuotes: true }); this.v.timer = Infinity;   // sin frases previas: lo presenta su propia cartela
   }
   /** Daño de un ataque de área del jefe al jugador (si está dentro y no lo esquiva saltando alto). */
@@ -6154,6 +6181,7 @@ DB.World = class {
   /** Muerte de un enemigo: puntuación, experiencia y subida de nivel del jugador (progresión inicial). */
   onKill(f) {
     if (f.character.id.indexOf('saibaman') === 0 && !f.isBoss && Math.random() < 0.22) this.pickups.push(new DB.Pickup(f.x, f.y, Math.random() < 0.5 ? 'senzu' : 'ki'));
+    else if (!this.arena && !this.ballDrop && DB.Progress && DB.Progress.P.balls.some(b => !b) && Math.random() < (DB.Progress.P.own.radar ? 0.05 : 0.025)) { this.ballDrop = true; this.pickups.push(new DB.Pickup(f.x, f.y, 'ball')); this.msg = { text: '¡UNA BOLA DE DRAGÓN!', t: 1.6 }; }   // como mucho una por partida
     this.kills++; this.score += 100 + 10 * Math.min(this.combat.combo, 20); this.xp += 10; const p = this.player;
     while (this.xp >= 40 * p.level) {
       this.xp -= 40 * p.level; p.level++; p.setForm(p.formId); p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.25);
@@ -6216,6 +6244,7 @@ DB.World = class {
   runTimers(dt) { for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } } }
   update(dt) {
     if (DB.ImpactFrame) DB.ImpactFrame.update(this, dt); if (DB.CutIn) DB.CutIn.update(this, dt);
+    if (this.royale && this.v && this.v.phase === 'fight') { this.slowT = 0; this.hitStop = Math.min(this.hitStop, 0.02); }   // TORNEO DEL PODER: sin parones por golpes fuertes ni cámara lenta (cortan el ritmo con tantos luchadores)
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }   // cámara lenta tras golpes brutales
     this.runTimers(dt);
     if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); if (this.player && this.player.bufferInput && !this.inputLock) this.player.bufferInput(); if (this.p2 && this.opp && this.opp.bufferInput && !this.inputLock) this.opp.bufferInput(); return; }     // congelación breve al impactar (peso del golpe)
@@ -8119,7 +8148,8 @@ DB.MANGA_PANELS = {
 DB.Cinema = {
   active: false,
   pre: {},   // vídeos ya pedidos (precarga al empezar un capítulo, para que la escena salga al instante)
-  src(name) { return 'assets/video/' + name + '.mp4'; },
+  REMOTE: 'https://maximo1001.github.io/Dragon-Ball-Ultimate-Warriors/assets/video/',   // copia pública de las escenas: se usa si la local no carga (juego abierto desde un archivo suelto, visor que no sirve el vídeo...)
+  src(name, i) { return (i ? this.REMOTE : 'assets/video/') + name + '.mp4'; },
   /** Precarga: crea el <video> oculto y empieza a descargarlo; play() reutiliza ese mismo elemento. */
   preload(names) { if (typeof document === 'undefined' || !document.createElement || DB.Settings.anime === false) return;
     for (const n of names) { if (!n || this.pre[n]) continue; const v = document.createElement('video'); v.preload = 'auto'; v.playsInline = true; v.src = this.src(n); try { v.load(); } catch (e) { /* sin red */ } this.pre[n] = v; } },
@@ -8129,7 +8159,7 @@ DB.Cinema = {
     const done = () => { if (ended) return; ended = true; clearInterval(timer); try { v.pause(); } catch (e) { /* ignorado */ } box.style.opacity = '0';
       setTimeout(() => { box.remove(); this.active = false; this.box = this.el = null; DB.Input.endFrame && DB.Input.endFrame(); if (next) next(); }, 280); };
     this.active = true; this.done = done; this.hold = 0; this.t0 = 0; try { DB.Progress.P.seen['v_' + name] = 1; DB.Settings.save(); } catch (e) { /* sin progreso */ }
-    const box = this.box = document.createElement('div'), v = this.el = this.pre[name] || document.createElement('video'), tip = document.createElement('div'), load = document.createElement('div'), bar = this.bar = document.createElement('div');
+    const box = this.box = document.createElement('div'), v = this.el = (this.pre[name] && !this.pre[name].error ? this.pre[name] : document.createElement('video')), tip = document.createElement('div'), load = document.createElement('div'), bar = this.bar = document.createElement('div');
     delete this.pre[name];
     box.style.cssText = 'position:fixed;inset:0;background:#000;z-index:50;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .28s';
     v.style.cssText = 'max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000';
@@ -8138,15 +8168,16 @@ DB.Cinema = {
     tip.innerHTML = 'MANTÉN ENTER o ESC · CLIC AQUÍ PARA SALTAR'; bar.style.cssText = 'position:absolute;left:0;bottom:0;height:3px;width:0;background:#ffd23c'; tip.appendChild(bar);
     load.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:bold 22px ${F};color:#fff;letter-spacing:2px;text-shadow:0 0 8px #000`;
     load.textContent = 'CARGANDO ESCENA…';
-    if (!v.src) v.src = this.src(name); v.playsInline = true; v.preload = 'auto'; v.muted = false; v.volume = Math.max(0, Math.min(1, DB.Settings.muted ? 0 : (DB.Settings.volume ?? 0.5) * 1.4));
+    let si = 0; if (!v.src || v.error) v.src = this.src(name, 0); v.playsInline = true; v.preload = 'auto'; v.muted = false; v.volume = Math.max(0, Math.min(1, DB.Settings.muted ? 0 : (DB.Settings.volume ?? 0.5) * 1.4));
     // si no carga: un aviso breve y se sigue (nunca una pantalla negra que se corta sin decir nada)
-    const fail = () => { if (ended) return; load.textContent = 'NO SE HA PODIDO CARGAR LA ESCENA'; setTimeout(done, 1600); };
+    const fail = () => { if (ended) return; if (si < 1) { si++; waited = 0; load.textContent = 'CARGANDO ESCENA…'; load.style.display = ''; v.src = this.src(name, si); try { v.load(); } catch (e) { /* ignorado */ } go(); return; }   // si no está aquí, se prueba la copia pública
+      load.textContent = 'NO SE HA PODIDO CARGAR LA ESCENA'; setTimeout(done, 1600); };
     v.onended = done; v.onerror = fail; v.onplaying = () => { load.style.display = 'none'; }; v.onwaiting = () => { if (v.currentTime > 0.2) { load.textContent = 'CARGANDO…'; load.style.display = ''; } };
     tip.addEventListener('click', e => { e.stopPropagation(); done(); });
     box.appendChild(v); box.appendChild(load); box.appendChild(tip); document.body.appendChild(box); requestAnimationFrame(() => { box.style.opacity = '1'; });
-    if (v.error) { fail(); return; }
+    let waited = 0;
     const go = () => { const p = v.play(); if (p && p.catch) p.catch(e => { if (ended) return; if (e && e.name === 'NotAllowedError') { v.muted = true; v.play().catch(fail); } }); };
-    go(); let waited = 0; timer = setInterval(() => { waited += 1; if (ended) return clearInterval(timer); if (v.currentTime > 0) { clearInterval(timer); return; } if (v.paused && v.readyState >= 2) go(); if (waited >= 20) fail(); }, 1000);   // 20 s sin empezar = no hay escena
+    go(); timer = setInterval(() => { waited += 1; if (ended) return clearInterval(timer); if (v.currentTime > 0) { clearInterval(timer); return; } if (v.paused && v.readyState >= 2) go(); if (waited >= 12) fail(); }, 1000);   // 20 s sin empezar = no hay escena
   },
   /** Viñeta del manga a pantalla completa (unos segundos, con un leve zoom); también se salta. */
   panel(name, next) {
@@ -8184,7 +8215,11 @@ DB.Cinema = {
     enter(g) { this.tab = this.tab || 0; this.sel = 0; this.cs = 0; this.msg = null; this.t0 = g.t; },
     rows() {   // filas de la pestaña actual: { name, sub, right, ok (destacada), act() }
       const Pr = DB.Progress, p = P();
+      const owned = p.balls.filter(Boolean).length, ballPrice = 1500 + owned * 750;
       if (this.tab === 0) return [].concat(
+        [{ name: 'RADAR DEL DRAGÓN', sub: 'El doble de probabilidad de encontrar Bolas de Dragón al ganar.', right: p.own.radar ? 'COMPRADO' : '3000 Z', ok: !!p.own.radar, act: () => p.own.radar ? this.say('Ya tienes el radar.') : (p.zeni >= 3000 && ((p.zeni -= 3000), (p.own.radar = true), DB.Settings.save(), true)) ? this.say('¡Radar del Dragón! Ahora encontrarás el doble de esferas.', true) : this.say('No tienes zeni suficiente.') },
+         { name: 'BOLA DE DRAGÓN (BULMA TE LA BUSCA)', sub: owned >= 7 ? 'Ya tienes las 7: ¡invoca a Shenron!' : 'Te consigue una esfera que te falte. Cuantas más tengas, más cara.', right: owned >= 7 ? '7/7' : ballPrice + ' Z', ok: owned >= 7, act: () => { if (owned >= 7) return this.say('Ya tienes las 7. ¡Ve a ESFERAS e invoca a Shenron!', true); if (p.zeni < ballPrice) return this.say('No tienes zeni suficiente.'); p.zeni -= ballPrice; const b = Pr.ball(); DB.Settings.save(); DB.Audio.play('levelUp'); this.say(`¡La esfera de ${b + 1} estrella${b ? 's' : ''}!`, true); } },
+         { name: 'HUECO DE CÁPSULA EXTRA', sub: 'Llevas una cápsula más a la vez (máximo 4).', right: p.slots >= 4 ? 'MÁXIMO' : '6000 Z', ok: p.slots >= 4, act: () => { if (p.slots >= 4) return this.say('Ya llevas el máximo de cápsulas.'); if (p.zeni < 6000) return this.say('No tienes zeni suficiente.'); p.zeni -= 6000; p.slots++; DB.Settings.save(); DB.Audio.play('levelUp'); this.say('¡Un hueco más para cápsulas!', true); } }],
         DB.CAPSULES.filter(c => c.price).map(c => { const own = Pr.hasCap(c); return { name: 'CÁPSULA · ' + c.name, sub: c.desc, right: own ? 'COMPRADA' : c.price + ' Z', ok: own, act: () => own ? this.say('Ya la tienes: equípala en CÁPSULAS.') : Pr.buy('c', c) ? this.say('¡Comprada! Equípala en la pestaña CÁPSULAS.', 1) : this.say('No tienes zeni suficiente.') }; }),
         DB.TITLES.filter(t => t.price).map(t => { const own = Pr.hasTitle(t); return { name: 'TÍTULO · ' + t.name, sub: 'Se ve bajo tu nombre en los combates.', right: own ? 'COMPRADO' : t.price + ' Z', ok: own, act: () => own ? this.say('Ya lo tienes: póntelo en TÍTULOS.') : Pr.buy('t', t) ? this.say('¡Comprado! Póntelo en la pestaña TÍTULOS.', 1) : this.say('No tienes zeni suficiente.') }; }));
       if (this.tab === 1) return DB.CAPSULES.map(c => { const own = Pr.hasCap(c), on = p.caps.includes(c.id); return { name: c.name, sub: c.desc + (own ? '' : c.wish ? '  (deseo de Shenron)' : `  (tienda: ${c.price} Z)`), right: !own ? '🔒' : on ? 'EQUIPADA' : '—', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no la tienes.'); if (!Pr.toggleCap(c)) this.say(`Solo puedes llevar ${p.slots} cápsulas a la vez.`); } }; });
@@ -8248,6 +8283,9 @@ DB.Cinema = {
     { id: 'rich', name: 'QUIERO SER RICO', desc: '10 000 zeni.', give: p => { p.zeni += 10000; p.st.zeniAll += 10000; return 'Tu deseo ha sido concedido: 10 000 zeni.'; } },
     { id: 'power', name: 'QUIERO SER MÁS FUERTE', desc: 'La cápsula BENDICIÓN DE SHENRON (+8 % de daño y vida).', once: true, give: () => 'Tu deseo ha sido concedido. Busca la BENDICIÓN DE SHENRON entre tus cápsulas.' },
     { id: 'life', name: 'QUIERO LA VIDA ETERNA', desc: 'Un hueco más para cápsulas y el título INMORTAL.', once: true, give: p => { p.slots = Math.min(4, p.slots + 1); return 'Tu deseo ha sido concedido. Ya puedes llevar una cápsula más.'; } },
+    { id: 'speed', name: 'QUIERO SER EL MÁS RÁPIDO', desc: 'La cápsula VELOCIDAD DIVINA (+10 % de velocidad y +25 % de Ki).', once: true, give: () => 'Tu deseo ha sido concedido. Busca la VELOCIDAD DIVINA entre tus cápsulas.' },
+    { id: 'revive', name: 'QUE NADIE PUEDA DERROTARME', desc: 'La cápsula SEGUNDA VIDA: una vez por combate vuelves con un 35 % de vida.', once: true, give: () => 'Tu deseo ha sido concedido. Busca la SEGUNDA VIDA entre tus cápsulas.' },
+    { id: 'double', name: 'QUIERO QUE LA FORTUNA ME SONRÍA', desc: 'El doble de zeni en tus próximos 10 combates.', give: p => { p.zx2 = (p.zx2 || 0) + 10; return 'Tu deseo ha sido concedido: el doble de zeni en tus próximos 10 combates.'; } },
     { id: 'joke', name: '¡QUIERO UNAS BRAGAS!', desc: 'Lo que pidió Oolong. Título: ¡LAS BRAGAS!', once: true, give: () => '...Hmm. Tu deseo ha sido concedido. Qué cosas pedís los humanos.' }
   ];
   DB.Scenes.shenron = {
@@ -8283,7 +8321,12 @@ DB.Cinema = {
       // textos
       if (this.phase === 'rise' && t > 1) U.sfx(ctx, '¡SAL, SHENRON!', 690, 120, 46, ['#eaffd0', '#5bd24c'], 'center');
       if (this.phase === 'ask') { U.panel(ctx, 520, 70, 420, 70, 0.9); DB.Scenes.menu.wrap(ctx, 'Yo soy el dios dragón. Te concederé el deseo que quieras. ¡Dime cuál es tu deseo!', 536, 96, 390, 15);
-        this.menu.draw(ctx, 540, 170, 380, 52, 12, g.t); const w = WISHES[this.menu.sel]; U.panel(ctx, 540, 430, 380, 50, 0.85); DB.Scenes.menu.wrap(ctx, w.desc, 556, 452, 350, 13); }
+        this.menu.draw(ctx, 540, 140, 390, 38, 5, g.t); const w = WISHES[this.menu.sel]; U.panel(ctx, 540, 452, 390, 50, 0.85); DB.Scenes.menu.wrap(ctx, w.desc, 556, 474, 360, 13); }
+      if (this.phase === 'grant') { const tg = g.t - this.tg, a = Math.max(0, 1 - tg / 2.2);   // DESEO CONCEDIDO: los ojos del dragón brillan, rayos dorados y lluvia de chispas
+        if (a > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(560, 110); for (let i = 0; i < 18; i++) { const an = i / 18 * 6.283 + tg * 0.4, w = 0.05; ctx.fillStyle = `rgba(255,${200 + (i % 3) * 20},110,${0.22 * a})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an - w) * 900, Math.sin(an - w) * 900); ctx.lineTo(Math.cos(an + w) * 900, Math.sin(an + w) * 900); ctx.fill(); }
+          const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, 160); gg.addColorStop(0, `rgba(255,80,60,${0.9 * a})`); gg.addColorStop(0.3, `rgba(255,220,120,${0.5 * a})`); gg.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 160, 0, 6.283); ctx.fill(); ctx.restore(); }
+        for (let i = 0; i < 40; i++) { const x = 520 + ((i * 97) % 420), y = ((tg * (60 + (i % 7) * 25) + i * 53) % 420) + 60, s = 1.5 + (i % 3); ctx.fillStyle = `rgba(255,${210 + (i % 4) * 10},120,${0.7 * Math.max(0.2, 1 - leave)})`; ctx.fillRect(x, y, s, s); }
+        if (tg < 2.4) U.sfx(ctx, '¡DESEO CONCEDIDO!', 730, 118, 40 + Math.max(0, 0.3 - tg) * 60, ['#fff6b0', '#ffb400'], 'center'); }
       if (this.phase === 'grant' || this.phase === 'leave') { ctx.save(); ctx.globalAlpha = 1 - leave; U.panel(ctx, 520, 150, 420, 110, 0.92); U.plain(ctx, this.choice.name, 730, 180, 18, '#ffe66a', 'center', true); DB.Scenes.menu.wrap(ctx, this.reply, 540, 210, 380, 14); ctx.restore();
         if (this.phase === 'grant' && g.t - this.tg > 1.5) U.plain(ctx, 'Las esferas se dispersan por el mundo... (ENTER)', 730, 290, 13, '#ffffff', 'center', true); }
     }

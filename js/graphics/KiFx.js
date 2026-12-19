@@ -182,6 +182,12 @@ DB.KiFx = {
     for (const [k, col] of [[0.8, P.light], [0.55, P.pale], [0.34, '255,255,255']]) { ctx.fillStyle = `rgba(${col},${k > 0.7 ? 0.85 : 1})`; this.spikePath(ctx, 0, 0, FR * k, 7, t * 1.5, 0.32, 9 + k, false); ctx.fill(); }
     const fx = (K === 'flash' ? 4.5 : T2 ? 3 : 2.2) * (1 + Math.max(0, 0.6 - t) * 2);
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = `rgba(${P.light},0.6)`; ctx.beginPath(); ctx.ellipse(0, 0, FR * fx, FR * 0.1, 0, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.ellipse(0, 0, FR * 0.09, FR * 1.3, 0, 0, 6.283); ctx.fill(); ctx.restore();
+    // RAYOS ELÉCTRICOS que chisporrotean a lo largo del haz (se rehacen 15 veces por segundo)
+    { const sd = Math.floor(t * 15), nA = Math.max(2, Math.round(L / 260)) + (T2 ? 2 : 0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineJoin = 'miter';
+      for (let q = 0; q < nA; q++) { const x0 = this.rnd(q * 3.1 + sd) * L * 0.85, len = 70 + this.rnd(q + sd * 1.7) * 160, sg = this.rnd(q * 7 + sd) > 0.5 ? 1 : -1; ctx.beginPath(); let x = x0, y = sg * W * (0.6 + this.rnd(q + sd) * 0.6); ctx.moveTo(x, y);
+        for (let k = 0; k < 6; k++) { x += len / 6; y = sg * W * (0.5 + this.rnd(q * 11 + k + sd) * 1.6); ctx.lineTo(Math.min(L, x), y); }
+        ctx.strokeStyle = `rgba(${P.light},0.5)`; ctx.lineWidth = 3.5; ctx.stroke(); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 1.3; ctx.stroke(); }
+      ctx.restore(); }
     ctx.restore();
   },
 

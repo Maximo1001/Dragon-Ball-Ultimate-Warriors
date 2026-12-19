@@ -105,6 +105,8 @@
   // Kaio-ken con los sprites del Goku base: aura roja, su carga y su embestida propias y su animación de transformarse
   const K = C.goku.forms.kaioken.anims, Z = 'goku_z';
   K.charge = Object.assign(conv(Z, 'kk_charge'), { set: Z }); K.taunt = K.charge; K.comet = Object.assign(conv(Z, 'kk_comet'), { set: Z }); K.transformIn = Object.assign(conv(Z, 'kk_tf'), { set: Z });
+  // Broly (Z): carga de Ki con su pose de rugido (brazos arriba) y la columna de energía verde estallando a su alrededor
+  { const B = C.broly.forms.lssj.anims, fr = [43, 44, 45, 46, 47, 46, 45, 46, 47, 46, 45, 44]; B.charge = { set: 'broly_lssj_z', frames: fr, dur: fr.map((n, i) => i ? 75 : 140), loop: true }; B.taunt = B.charge; }
   // Kaio-ken → Super Saiyan y Bardock → Super Saiyan: la transformación del juego de Z Legends 3 (el pelo se eriza y estalla el aura dorada)
   C.goku.forms.ssj1.anims.transformIn = Object.assign(conv(Z, 'toSSJ'), { set: Z });
   C.bardock.forms.ssj.anims.transformIn = Object.assign(conv('bardock_z', 'toSSJ'), { set: 'bardock_z' });

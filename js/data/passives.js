@@ -14,7 +14,7 @@ DB.Passives = {
     ssj3: { name: 'PODER DESATADO', desc: '+15% de daño, pero el Ki se recupera un 20% más lento.', dmgMul: 1.15, kiRegenMul: 0.8 },
     god: { name: 'KI DIVINO', desc: 'Regenera el Ki un 60% más rápido.', kiRegenMul: 1.6 },
     blue: { name: 'CONTROL PERFECTO', desc: 'Las técnicas cuestan un 25% menos de Ki.', costMul: 0.75 },
-    ui: { name: 'ULTRA INSTINTO', desc: 'Esquiva TODAS las bolas de Ki y rayos, y el 35% de los golpes.', kiDodge: 1, meleeDodge: 0.35, counter: true },
+    ui: { name: 'ULTRA INSTINTO', desc: 'Esquiva el 65% de las bolas de Ki y rayos y el 25% de los golpes, y contraataca.', kiDodge: 0.65, meleeDodge: 0.25, counter: true },
     ue: { name: 'ULTRA EGO', desc: 'No se inmuta con golpes flojos y su daño crece con cada golpe recibido.', armor: 14, rage: true }
   },
   vegeta: {

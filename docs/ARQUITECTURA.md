@@ -292,3 +292,18 @@ En el beat 'em up apuntan al enemigo más cercano, no se pueden cortar (estás r
 
 ## Modo Jefe (ampliado)
 Presentación con nombre, título e historia; barra de vida grande con las marcas de fase y la resistencia; tras la embestida queda AGOTADO (momento de castigar); en la fase 2 añade el METEORO (una diana que te persigue y luego cae) y en la 3 el BARRIDO (un rayo gigante que gira) y un aura roja permanente.
+
+## Escenas del anime: copia de respaldo
+Si un vídeo no carga desde `assets/video/` (juego abierto como archivo suelto, visor que no lo sirve...), `DB.Cinema` lo pide a la copia pública de GitHub Pages antes de rendirse; solo si tampoco llega avisa y sigue.
+
+## Torneo del Poder sin parones
+Con ocho luchadores no hay pausas de impacto (`hitStop` limitado a 0,02 s), ni cámara lenta, ni viñetas de impacto, ni retratos de los definitivos de la CPU (solo el tuyo).
+
+## Efectos
+Los rayos llevan chispazos eléctricos a lo largo del haz; las explosiones dejan humo que sube despacio y lanzan cascotes. La carga de Ki de Broly (Z) usa su pose de rugido con la columna de energía verde.
+
+## Equilibrio por formas máximas
+`tools`/`baliter.py` simula todos contra todos con cada luchador en su forma más fuerte (como juega una persona): así los personajes sin transformación (Gohan Bestia, los dos Broly, Zamasu…) ya no salen penalizados frente a los que se transforman. Ultra Instinto esquiva ahora el 65 % del Ki y el 25 % de los golpes (antes todo el Ki).
+
+## Tienda, esferas y deseos
+Tienda: Radar del Dragón (el doble de esferas), comprar una esfera que te falte (más cara cuantas más tienes), un hueco de cápsula extra y tres cápsulas nuevas (Zenkai, Absorción, Técnica secreta). En el beat 'em up, un enemigo puede soltar una Bola de Dragón (una por partida). Shenron concede además Velocidad divina, Segunda vida (una vez por combate vuelves con un 35 % de vida) y el doble de zeni durante 10 combates, con rayos dorados al conceder el deseo.

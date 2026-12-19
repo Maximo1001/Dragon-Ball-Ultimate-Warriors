@@ -25,7 +25,7 @@ DB.Fighter = class {
   /** Pasiva de la forma actual (DB.Passives). */
   get pas() { const P = DB.Passives && DB.Passives[this.character.id]; if (!P) return {}; return P[this.formId] || P.base || P[Object.keys(P)[0]] || {}; }
   recalc() {
-    const bal = (DB.BALANCE && DB.BALANCE[this.character.id]) || 1, f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
+    const bal = this.isBoss || this.noBal ? 1 : (DB.BALANCE && DB.BALANCE[this.character.id]) || 1, f = this.form, ratio = this.stats ? this.hp / this.stats.maxHp : 1, b = this.character.stats, m = f.mods || {}, bf = (this.buff && this.buff.mods) || {}, lv = 1 + 0.07 * (this.level - 1), up = this.up || {};   // up: MEJORAS elegidas entre etapas (beat 'em up)
     this.stats = { maxHp: Math.round(b.maxHp * bal * (m.maxHp || 1) * lv * (this.hpMul || 1) * (1 + 0.15 * (up.hp || 0)) * (1 + ((this.cap && this.cap.hp) || 0))), maxKi: b.maxKi + 15 * (up.ki || 0), speed: b.speed * (m.speed || 1) * (1 + ((this.cap && this.cap.speed) || 0)) * (bf.speed || 1) * (this.pas.speedMul || 1) * (this.sparkT > 0 ? 1.12 : 1), strength: b.strength * bal * (m.strength || 1) * lv * (bf.strength || 1) * (this.sparkT > 0 ? 1.15 : 1) * (1 + 0.12 * (up.str || 0)),
       defense: b.defense * bal * (m.defense || 1) * (bf.defense || 1) * (1 + 0.12 * (up.def || 0)), kiRegen: b.kiRegen * (m.kiRegen || 1) * (1 + ((this.cap && this.cap.regen) || 0)) * (1 + 0.3 * (up.regen || 0)), hurtW: b.hurtW * (this.giant || 1), hurtH: b.hurtH * (this.giant || 1) };   // giant: JEFE gigante
     if (this.hp != null) this.hp = Math.max(1, Math.round(this.stats.maxHp * ratio));
@@ -353,7 +353,7 @@ DB.Fighter = class {
     this.cineArmor = !!this.evCast; this.evCast = false;   // HISTORIA: la técnica que lanza un suceso no se corta (el guion manda)
     const sk = this.skillFor(slot); if (!sk) return false;
     if (!this.skillAvailable(sk)) { world.notify('NO DISPONIBLE EN ESTA FORMA', this); return false; }
-    const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1);
+    const costK = (this.pas.costMul || 1) * (this.sparkT > 0 ? 0.5 : 1) * (slot === 'ultimate' && this.cap && this.cap.ultCost ? 1 - this.cap.ultCost : 1);   // + cápsula TÉCNICA SECRETA
     if (this.ki < Math.round(sk.cost * costK)) { world.notify('KI INSUFICIENTE', this); return false; }
     this.ki -= Math.round(sk.cost * costK); this._ultIF = false; this.ultK0 = slot === 'ultimate' && world.arena ? world.time : -99; this.ultCast = slot === 'ultimate' || !!sk.ult;   // 1 VS 1: el definitivo (arriesgado: se puede cortar) pega más fuerte
     this.currentSkill = sk; this.castIdx = -1; this.cine = null; if (world.arena && DB.CutIn) DB.CutIn.start(world, this, sk);
@@ -529,6 +529,7 @@ DB.Fighter = class {
     const vr = A && this.cTags ? Math.min(7, this.cTags.size) : 0, scale = A && !h.cine ? Math.max(0.35 + 0.04 * vr, 1 - 0.07 * (1 - 0.09 * vr) * Math.max(0, (this.comboTaken || 1) - 3)) : 1;   // 1 VS 1: escalado de daño en combos largos; la VARIEDAD lo suaviza
     const dmg = Math.max(1, Math.round(h.damage * scale / this.stats.defense)); this.hp = Math.max(0, this.hp - dmg); if (A) { this.comboDmg += dmg; this.lastDmg = dmg; }
     if (this.immortal && this.hp <= 0) this.hp = 1;   // modo práctica: el muñeco no muere
+    if (this.hp <= 0 && this.cap && this.cap.revive && !this.reviveUsed && this.world0 && !this.world0.royale) { this.reviveUsed = true; this.hp = Math.round(this.stats.maxHp * this.cap.revive); this.invuln = 1.6; const w = this.world0; w.effects.shockwave(this.x, this.y - 70, 280, '255,230,120'); w.effects.popup(this.x, this.y - this.stats.hurtH - 30, '¡SEGUNDA VIDA!', '#ffe27a', 26); DB.Audio.play('transformBoom'); }   // cápsula SEGUNDA VIDA (deseo de Shenron)
     if (this.cine && !h.cine && this.cineCancel) this.cineCancel(this.world0);   // le cortan la técnica que estaba preparando
     if (this.overwhelm && this.hp < this.stats.maxHp * 0.3) this.hp = this.stats.maxHp * 0.3;   // en «aguanta» no se le puede tumbar: hay que resistir
     if (A && !h.launch && !this.flying && this.z > 10 && !h.knockdown) { this.vz = Math.max(this.vz, 330); }   // malabar: los golpes en el aire lo mantienen arriba

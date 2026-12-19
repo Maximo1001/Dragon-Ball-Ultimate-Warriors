@@ -132,7 +132,7 @@ DB.World = class {
   // ===== MODO JEFE: un jefe gigante con tres fases, ataques de área avisados y resistencia (al vaciarla queda aturdido) =====
   bossSpawn() {
     const B = this.bossCfg, o = this.opp, d = this.diff; if (B.form && o.character.forms[B.form]) o.setForm(B.form); this.restrictForms(o, [o.formId]);
-    o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.6, 0.8, 1.05][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.6, 0.72, 0.95][d]; const p = this.player; p.hpMul = 2.6; p.recalc(); p.hp = p.stats.maxHp; o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;
+    o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.45, 0.6, 0.8][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.5, 0.6, 0.8][d]; const p = this.player; p.noBal = true; p.hpMul = 3; p.dmgMul = (p.dmgMul || 1) * 1.15; p.recalc(); p.hp = p.stats.maxHp; o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;   // la vida del jugador contra un jefe no depende del equilibrio entre personajes
     this.bossPhase = 1; this.bossT = 5; this.bossFx = []; this.bossHp0 = o.hp; this.bossStunT = 0; this.bossTired = 0; this.rules = Object.assign({}, this.rules || {}, { noQuotes: true }); this.v.timer = Infinity;   // sin frases previas: lo presenta su propia cartela
   }
   /** Daño de un ataque de área del jefe al jugador (si está dentro y no lo esquiva saltando alto). */
@@ -366,6 +366,7 @@ DB.World = class {
   /** Muerte de un enemigo: puntuación, experiencia y subida de nivel del jugador (progresión inicial). */
   onKill(f) {
     if (f.character.id.indexOf('saibaman') === 0 && !f.isBoss && Math.random() < 0.22) this.pickups.push(new DB.Pickup(f.x, f.y, Math.random() < 0.5 ? 'senzu' : 'ki'));
+    else if (!this.arena && !this.ballDrop && DB.Progress && DB.Progress.P.balls.some(b => !b) && Math.random() < (DB.Progress.P.own.radar ? 0.05 : 0.025)) { this.ballDrop = true; this.pickups.push(new DB.Pickup(f.x, f.y, 'ball')); this.msg = { text: '¡UNA BOLA DE DRAGÓN!', t: 1.6 }; }   // como mucho una por partida
     this.kills++; this.score += 100 + 10 * Math.min(this.combat.combo, 20); this.xp += 10; const p = this.player;
     while (this.xp >= 40 * p.level) {
       this.xp -= 40 * p.level; p.level++; p.setForm(p.formId); p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.25);
@@ -428,6 +429,7 @@ DB.World = class {
   runTimers(dt) { for (let i = this.timers.length - 1; i >= 0; i--) { const q = this.timers[i]; q.t -= dt; if (q.t <= 0) { this.timers.splice(i, 1); try { q.fn(); } catch (e) { console.error(e); } } } }
   update(dt) {
     if (DB.ImpactFrame) DB.ImpactFrame.update(this, dt); if (DB.CutIn) DB.CutIn.update(this, dt);
+    if (this.royale && this.v && this.v.phase === 'fight') { this.slowT = 0; this.hitStop = Math.min(this.hitStop, 0.02); }   // TORNEO DEL PODER: sin parones por golpes fuertes ni cámara lenta (cortan el ritmo con tantos luchadores)
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }   // cámara lenta tras golpes brutales
     this.runTimers(dt);
     if (this.hitStop > 0) { this.hitStop -= dt; this.effects.update(dt); if (this.player && this.player.bufferInput && !this.inputLock) this.player.bufferInput(); if (this.p2 && this.opp && this.opp.bufferInput && !this.inputLock) this.opp.bufferInput(); return; }     // congelación breve al impactar (peso del golpe)

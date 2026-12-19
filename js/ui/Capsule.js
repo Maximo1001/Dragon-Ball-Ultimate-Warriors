@@ -11,7 +11,11 @@
     enter(g) { this.tab = this.tab || 0; this.sel = 0; this.cs = 0; this.msg = null; this.t0 = g.t; },
     rows() {   // filas de la pestaña actual: { name, sub, right, ok (destacada), act() }
       const Pr = DB.Progress, p = P();
+      const owned = p.balls.filter(Boolean).length, ballPrice = 1500 + owned * 750;
       if (this.tab === 0) return [].concat(
+        [{ name: 'RADAR DEL DRAGÓN', sub: 'El doble de probabilidad de encontrar Bolas de Dragón al ganar.', right: p.own.radar ? 'COMPRADO' : '3000 Z', ok: !!p.own.radar, act: () => p.own.radar ? this.say('Ya tienes el radar.') : (p.zeni >= 3000 && ((p.zeni -= 3000), (p.own.radar = true), DB.Settings.save(), true)) ? this.say('¡Radar del Dragón! Ahora encontrarás el doble de esferas.', true) : this.say('No tienes zeni suficiente.') },
+         { name: 'BOLA DE DRAGÓN (BULMA TE LA BUSCA)', sub: owned >= 7 ? 'Ya tienes las 7: ¡invoca a Shenron!' : 'Te consigue una esfera que te falte. Cuantas más tengas, más cara.', right: owned >= 7 ? '7/7' : ballPrice + ' Z', ok: owned >= 7, act: () => { if (owned >= 7) return this.say('Ya tienes las 7. ¡Ve a ESFERAS e invoca a Shenron!', true); if (p.zeni < ballPrice) return this.say('No tienes zeni suficiente.'); p.zeni -= ballPrice; const b = Pr.ball(); DB.Settings.save(); DB.Audio.play('levelUp'); this.say(`¡La esfera de ${b + 1} estrella${b ? 's' : ''}!`, true); } },
+         { name: 'HUECO DE CÁPSULA EXTRA', sub: 'Llevas una cápsula más a la vez (máximo 4).', right: p.slots >= 4 ? 'MÁXIMO' : '6000 Z', ok: p.slots >= 4, act: () => { if (p.slots >= 4) return this.say('Ya llevas el máximo de cápsulas.'); if (p.zeni < 6000) return this.say('No tienes zeni suficiente.'); p.zeni -= 6000; p.slots++; DB.Settings.save(); DB.Audio.play('levelUp'); this.say('¡Un hueco más para cápsulas!', true); } }],
         DB.CAPSULES.filter(c => c.price).map(c => { const own = Pr.hasCap(c); return { name: 'CÁPSULA · ' + c.name, sub: c.desc, right: own ? 'COMPRADA' : c.price + ' Z', ok: own, act: () => own ? this.say('Ya la tienes: equípala en CÁPSULAS.') : Pr.buy('c', c) ? this.say('¡Comprada! Equípala en la pestaña CÁPSULAS.', 1) : this.say('No tienes zeni suficiente.') }; }),
         DB.TITLES.filter(t => t.price).map(t => { const own = Pr.hasTitle(t); return { name: 'TÍTULO · ' + t.name, sub: 'Se ve bajo tu nombre en los combates.', right: own ? 'COMPRADO' : t.price + ' Z', ok: own, act: () => own ? this.say('Ya lo tienes: póntelo en TÍTULOS.') : Pr.buy('t', t) ? this.say('¡Comprado! Póntelo en la pestaña TÍTULOS.', 1) : this.say('No tienes zeni suficiente.') }; }));
       if (this.tab === 1) return DB.CAPSULES.map(c => { const own = Pr.hasCap(c), on = p.caps.includes(c.id); return { name: c.name, sub: c.desc + (own ? '' : c.wish ? '  (deseo de Shenron)' : `  (tienda: ${c.price} Z)`), right: !own ? '🔒' : on ? 'EQUIPADA' : '—', ok: on, dim: !own, act: () => { if (!own) return this.say('Todavía no la tienes.'); if (!Pr.toggleCap(c)) this.say(`Solo puedes llevar ${p.slots} cápsulas a la vez.`); } }; });
@@ -75,6 +79,9 @@
     { id: 'rich', name: 'QUIERO SER RICO', desc: '10 000 zeni.', give: p => { p.zeni += 10000; p.st.zeniAll += 10000; return 'Tu deseo ha sido concedido: 10 000 zeni.'; } },
     { id: 'power', name: 'QUIERO SER MÁS FUERTE', desc: 'La cápsula BENDICIÓN DE SHENRON (+8 % de daño y vida).', once: true, give: () => 'Tu deseo ha sido concedido. Busca la BENDICIÓN DE SHENRON entre tus cápsulas.' },
     { id: 'life', name: 'QUIERO LA VIDA ETERNA', desc: 'Un hueco más para cápsulas y el título INMORTAL.', once: true, give: p => { p.slots = Math.min(4, p.slots + 1); return 'Tu deseo ha sido concedido. Ya puedes llevar una cápsula más.'; } },
+    { id: 'speed', name: 'QUIERO SER EL MÁS RÁPIDO', desc: 'La cápsula VELOCIDAD DIVINA (+10 % de velocidad y +25 % de Ki).', once: true, give: () => 'Tu deseo ha sido concedido. Busca la VELOCIDAD DIVINA entre tus cápsulas.' },
+    { id: 'revive', name: 'QUE NADIE PUEDA DERROTARME', desc: 'La cápsula SEGUNDA VIDA: una vez por combate vuelves con un 35 % de vida.', once: true, give: () => 'Tu deseo ha sido concedido. Busca la SEGUNDA VIDA entre tus cápsulas.' },
+    { id: 'double', name: 'QUIERO QUE LA FORTUNA ME SONRÍA', desc: 'El doble de zeni en tus próximos 10 combates.', give: p => { p.zx2 = (p.zx2 || 0) + 10; return 'Tu deseo ha sido concedido: el doble de zeni en tus próximos 10 combates.'; } },
     { id: 'joke', name: '¡QUIERO UNAS BRAGAS!', desc: 'Lo que pidió Oolong. Título: ¡LAS BRAGAS!', once: true, give: () => '...Hmm. Tu deseo ha sido concedido. Qué cosas pedís los humanos.' }
   ];
   DB.Scenes.shenron = {
@@ -110,7 +117,12 @@
       // textos
       if (this.phase === 'rise' && t > 1) U.sfx(ctx, '¡SAL, SHENRON!', 690, 120, 46, ['#eaffd0', '#5bd24c'], 'center');
       if (this.phase === 'ask') { U.panel(ctx, 520, 70, 420, 70, 0.9); DB.Scenes.menu.wrap(ctx, 'Yo soy el dios dragón. Te concederé el deseo que quieras. ¡Dime cuál es tu deseo!', 536, 96, 390, 15);
-        this.menu.draw(ctx, 540, 170, 380, 52, 12, g.t); const w = WISHES[this.menu.sel]; U.panel(ctx, 540, 430, 380, 50, 0.85); DB.Scenes.menu.wrap(ctx, w.desc, 556, 452, 350, 13); }
+        this.menu.draw(ctx, 540, 140, 390, 38, 5, g.t); const w = WISHES[this.menu.sel]; U.panel(ctx, 540, 452, 390, 50, 0.85); DB.Scenes.menu.wrap(ctx, w.desc, 556, 474, 360, 13); }
+      if (this.phase === 'grant') { const tg = g.t - this.tg, a = Math.max(0, 1 - tg / 2.2);   // DESEO CONCEDIDO: los ojos del dragón brillan, rayos dorados y lluvia de chispas
+        if (a > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(560, 110); for (let i = 0; i < 18; i++) { const an = i / 18 * 6.283 + tg * 0.4, w = 0.05; ctx.fillStyle = `rgba(255,${200 + (i % 3) * 20},110,${0.22 * a})`; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(an - w) * 900, Math.sin(an - w) * 900); ctx.lineTo(Math.cos(an + w) * 900, Math.sin(an + w) * 900); ctx.fill(); }
+          const gg = ctx.createRadialGradient(0, 0, 0, 0, 0, 160); gg.addColorStop(0, `rgba(255,80,60,${0.9 * a})`); gg.addColorStop(0.3, `rgba(255,220,120,${0.5 * a})`); gg.addColorStop(1, 'rgba(255,200,100,0)'); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(0, 0, 160, 0, 6.283); ctx.fill(); ctx.restore(); }
+        for (let i = 0; i < 40; i++) { const x = 520 + ((i * 97) % 420), y = ((tg * (60 + (i % 7) * 25) + i * 53) % 420) + 60, s = 1.5 + (i % 3); ctx.fillStyle = `rgba(255,${210 + (i % 4) * 10},120,${0.7 * Math.max(0.2, 1 - leave)})`; ctx.fillRect(x, y, s, s); }
+        if (tg < 2.4) U.sfx(ctx, '¡DESEO CONCEDIDO!', 730, 118, 40 + Math.max(0, 0.3 - tg) * 60, ['#fff6b0', '#ffb400'], 'center'); }
       if (this.phase === 'grant' || this.phase === 'leave') { ctx.save(); ctx.globalAlpha = 1 - leave; U.panel(ctx, 520, 150, 420, 110, 0.92); U.plain(ctx, this.choice.name, 730, 180, 18, '#ffe66a', 'center', true); DB.Scenes.menu.wrap(ctx, this.reply, 540, 210, 380, 14); ctx.restore();
         if (this.phase === 'grant' && g.t - this.tg > 1.5) U.plain(ctx, 'Las esferas se dispersan por el mundo... (ENTER)', 730, 290, 13, '#ffffff', 'center', true); }
     }

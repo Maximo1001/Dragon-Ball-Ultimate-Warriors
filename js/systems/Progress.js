@@ -31,7 +31,12 @@
     { id: 'def', name: 'ARMADURA SAIYAN', desc: '−6 % de daño recibido.', price: 2200, mod: { def: 0.06 } },
     { id: 'speed', name: 'PESAS DE KAIOSAMA', desc: '+5 % de velocidad.', price: 1500, mod: { speed: 0.05 } },
     { id: 'senzu', name: 'SEMILLA SENZU', desc: 'Una vez por combate, al bajar del 20 % de vida recuperas un 30 %.', price: 3500, mod: { senzu: 0.30 } },
-    { id: 'shenron', name: 'BENDICIÓN DE SHENRON', desc: '+8 % de daño y +8 % de vida.', wish: 'power', mod: { atk: 0.08, hp: 0.08 } }
+    { id: 'zenkai', name: 'ZENKAI', desc: '+20 % de daño con menos del 30 % de vida.', price: 2600, mod: { low: 0.20 } },
+    { id: 'steal', name: 'ABSORCIÓN', desc: 'Recuperas en vida el 5 % del daño que haces.', price: 3000, mod: { steal: 0.05 } },
+    { id: 'ult', name: 'TÉCNICA SECRETA', desc: 'Los definitivos cuestan un 20 % menos de Ki.', price: 2800, mod: { ultCost: 0.20 } },
+    { id: 'shenron', name: 'BENDICIÓN DE SHENRON', desc: '+8 % de daño y +8 % de vida.', wish: 'power', mod: { atk: 0.08, hp: 0.08 } },
+    { id: 'speedw', name: 'VELOCIDAD DIVINA', desc: '+10 % de velocidad y +25 % de recuperación de Ki.', wish: 'speed', mod: { speed: 0.10, regen: 0.25 } },
+    { id: 'revive', name: 'SEGUNDA VIDA', desc: 'Una vez por combate, al caer K.O. vuelves con un 35 % de vida.', wish: 'revive', mod: { revive: 0.35 } }
   ];
   const A = (id, name, desc, zeni, ok) => ({ id, name, desc, zeni, ok });
   // ok(c): c = { w, win, mode, kind, S (estadísticas del combate), rank, P (progreso), first (capítulo por primera vez) }
@@ -115,7 +120,9 @@
         st.kills += w.kills || 0; add(Math.min(2500, (w.score || 0) / 40) * dm, 'PUNTOS');
         if (win && (g.mode === 'arcade' || g.mode === 'campaign')) { add(1200 * dm, g.mode === 'arcade' ? 'CAMPAÑA COMPLETADA' : 'HISTORIA COMPLETADA'); ballChance = 1; st.byChar[g.charId] = (st.byChar[g.charId] || 0) + 1; }
       }
+      if (P.zx2 > 0 && R.zeni > 0) { R.lines.push([`DESEO: ZENI ×2 (quedan ${P.zx2 - 1})`, R.zeni]); R.zeni *= 2; P.zx2--; }   // deseo de Shenron: el doble de zeni durante 10 combates
       P.zeni += R.zeni; st.zeniAll += R.zeni;
+      if (ballChance && P.own.radar) ballChance = Math.min(1, ballChance * 2);   // RADAR DEL DRAGÓN: el doble de probabilidad
       if (ballChance && Math.random() < ballChance) R.ball = this.ball();
       R.ach = this.checkAch({ w, win, mode, kind, S: vs, rank, sv: S });
       for (const a of R.ach) if (a.zeni) { R.lines.push(['LOGRO: ' + a.name, a.zeni]); R.zeni += a.zeni; }   // el total incluye los logros (ya sumados al monedero en checkAch)

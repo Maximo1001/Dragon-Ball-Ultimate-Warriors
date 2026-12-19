@@ -2,7 +2,7 @@
    (onda sísmica, lluvia de Ki y embestida: se esquivan saliendo de la zona roja o saltando) y RESISTENCIA: cada golpe la gasta y, si se vacía,
    el jefe queda ATURDIDO unos segundos y recibe más daño. La lógica está en World.bossUpdate. */
 DB.BOSSES = [
-  { id: 'broly', form: 'lssj', name: 'BROLY', title: 'EL SUPER SAIYAN LEGENDARIO', stage: 'desert', giant: 1.7, hp: 6.5, dmg: 1.0, attacks: ['quake', 'charge', 'rain'], intro: 'Un Saiyan gigantesco, envuelto en un aura verde, avanza destrozándolo todo.', ph: ['¡KAKAROTTOOO!', '¡¡MÁS... MÁS PODER!!'] },
+  { id: 'broly', form: 'lssj', name: 'BROLY', title: 'EL SUPER SAIYAN LEGENDARIO', stage: 'desert', giant: 1.7, hp: 6.0, dmg: 0.82, attacks: ['quake', 'charge', 'rain'], intro: 'Un Saiyan gigantesco, envuelto en un aura verde, avanza destrozándolo todo.', ph: ['¡KAKAROTTOOO!', '¡¡MÁS... MÁS PODER!!'] },
   { id: 'janemba', name: 'JANEMBA', title: 'EL DEMONIO DEL OTRO MUNDO', stage: 'hell', giant: 1.6, hp: 6, dmg: 0.95, attacks: ['rain', 'quake', 'charge'], intro: 'El mal de todo el Otro Mundo hecho carne. La realidad se deforma a su alrededor.', ph: ['¡Ja-nem-ba!', '¡¡GRRAAAAH!!'] },
   { id: 'kidbuu', name: 'KID BUU', title: 'LA DESTRUCCIÓN PURA', stage: 'space', giant: 2.0, hp: 5.5, dmg: 0.95, attacks: ['rain', 'charge', 'quake'], intro: 'Sin mente ni piedad: solo ganas de romperlo todo.', ph: ['¡Buuuu! ¡Jijiji!', '¡¡AAAAAAH!!'] },
   { id: 'cell', form: 'perfect', name: 'CELL PERFECTO', title: 'EL GUERRERO DEFINITIVO', stage: 'cell', giant: 1.6, hp: 6, dmg: 0.95, attacks: ['quake', 'rain', 'charge'], intro: 'Las células de los mejores guerreros, en un cuerpo perfecto... y gigantesco.', ph: ['Esto empieza a ser interesante.', '¡No puede ser! ¡Soy perfecto!'] },
