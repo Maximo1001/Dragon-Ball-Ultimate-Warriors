@@ -52,7 +52,7 @@ Object.assign(DB.Fighter.prototype, {
     if (st.hfx) this.cineFx(world, st.hfx[0], st.hfx[1], f.x + (Math.random() - 0.5) * 40, hy + (Math.random() - 0.5) * 50, st.hfx[2] || 0.8, this.facing);
     else if (st.beam) world.effects.kiBoom(f.x, hy, last ? 60 : 26, col, !!last); else world.effects.hitSpark(f.x - this.facing * 10, hy, last ? 70 : 42, col, this.facing);
     world.cameraShake(last ? 12 : st.beam ? 4 : 5); world.hitStop = Math.max(world.hitStop, last ? 0.14 : 0.035);
-    if (last) { world.effects.flash(0.5, col); if (world.arena) { world.arena.punch = 0.22; world.arena.roll = this.facing * 0.05; }
+    if (last) { world.effects.flash(0.5, col); if (world.arena) { world.arena.punch = 0.22; world.arena.roll = this.facing * 0.05; if (world.arena.blast) world.arena.blast(f.x, f.y, 420, 3, col); }
       if (st.boom && !(c.sk.cine.x && this.cineFx(world, 'zfxa', c.sk.cine.x, f.x, f.y - f.z + 40, c.sk.cine.xs || 0.6, this.facing))) { world.effects.kiBoom(f.x, hy, 120, col, true); world.effects.kiBoom(f.x + this.facing * 40, hy - 30, 80, '255,255,255', true); }
       f.cineBy = null; }
   },
@@ -70,7 +70,7 @@ Object.assign(DB.Fighter.prototype, {
     c.got = true; f.cineBy = this; c.ax = f.x; c.ay = f.y; world.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 20, '¡ATRAPADO!', '#ffe27a', 24); this.cineHit(world, 0.04, false); world.hitStop = Math.max(world.hitStop, 0.12);
   },
   updateCine(dt, world) {
-    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; if (c.tried || c.res === 1 || (world.storyLock && world.storyLock.f === this) || (!world.opp && c.sk.ult)) this.invuln = Math.max(this.invuln, 0.15);   // beat 'em up: rodeado de enemigos, el definitivo no se puede cortar   // (vulnerable mientras prepara)
+    const c = this.cine; if (!c) { this.toIdle(); return; } if (c.q) { this.qUpdate(dt, world); return; } const S = c.sk.cine, st = c.st, f = c.foe; c.t += dt; if (c.tried || c.res === 1 || (c.sk.armorUp && !c.miss) || (world.storyLock && world.storyLock.f === this) || (!world.opp && c.sk.ult)) this.invuln = Math.max(this.invuln, 0.15);   // beat 'em up: rodeado de enemigos, el definitivo no se puede cortar   // (vulnerable mientras prepara)
     if (!f || f.ringOut) { this.cineEnd(world); return; }
     const K = S.kind || 'rush', chkT = st.chk != null ? Math.min(st.chk, c.dur) : c.dur;
     if (!c.got && !c.miss) {   // ENTRADA
@@ -148,7 +148,7 @@ Object.assign(DB.Fighter.prototype, {
     const c = this.cine, f = c.foe, sk = c.sk, q = sk.q; if (!f.alive) return; const dir = f.x >= this.x ? 1 : -1, col = sk.flash || this.auraColor || '255,230,160', hy = f.y - f.z - f.stats.hurtH * 0.5;
     const dmg = sk.damage * frac * (c.g || 1) * world.combat.dm(this), r = f.takeHit({ damage: dmg, dir, knockback: last ? (q.launch ? q.launch[0] : 600) : 0, stun: last ? 1 : 0.6, knockdown: !!last, launch: last ? (q.launch ? q.launch[1] : 620) : 0, unblockable: true, hard: true, nododge: true, cine: true, src: this });
     if (r && world.combat.onHit) world.combat.onHit(this, f, 0, 0, last ? 3 : 1, dmg, r);
-    if (last) { if (f.cineBy === this) f.cineBy = null; world.effects.flash(sk.ult ? 0.45 : 0.25, col); world.cameraShake(sk.ult ? 12 : 7); world.hitStop = Math.max(world.hitStop, 0.14); if (world.arena) { world.arena.punch = sk.ult ? 0.2 : 0.1; world.arena.roll = dir * 0.04; } if (q.boom !== false) world.effects.kiBoom(f.x, hy, sk.ult ? 60 : 36, col, !!sk.ult); }
+    if (last) { if (f.cineBy === this) f.cineBy = null; world.effects.flash(sk.ult ? 0.45 : 0.25, col); world.cameraShake(sk.ult ? 12 : 7); world.hitStop = Math.max(world.hitStop, 0.14); if (world.arena) { world.arena.punch = sk.ult ? 0.2 : 0.1; world.arena.roll = dir * 0.04; if (world.arena.blast) world.arena.blast(f.x, f.y, sk.ult ? 440 : 260, sk.ult ? 3 : 2, col); } if (q.boom !== false) world.effects.kiBoom(f.x, hy, sk.ult ? 60 : 36, col, !!sk.ult); }
     else { if (q.beamHits) world.effects.kiBoom(f.x + (Math.random() - 0.5) * 30, hy + (Math.random() - 0.5) * 40, 20, col); else world.effects.hitSpark(f.x - dir * 10, hy + (Math.random() - 0.5) * 40, 44, col, dir); world.cameraShake(4); world.hitStop = Math.max(world.hitStop, 0.03); }
   },
   /** BEAT 'EM UP: el remate de un definitivo alcanza también a los demás enemigos cercanos (en 1 VS 1 no hay más). */

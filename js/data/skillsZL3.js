@@ -87,10 +87,13 @@
     attack: { damage: 14, hitbox: { ox: -20, w: 170 }, knockback: 320, stun: 0.5, hitstop: 0.06, shake: 4 } };
   K.gigaImpact = Object.assign({}, K.gigaRoar, { name: 'IMPACTO GIGANTE', cost: 80, requireAnim: 'impactCharge', flash: '170,255,90', desc: 'Concentra su furia y estalla en una esfera de energía verde que lo arrasa todo.',
     timeline: [{ t: 0, anim: 'impactCharge', sfx: 'genkiCharge' }, { t: 1.0, anim: 'impact', fire: true }, { t: 1.5, end: true }] });
+  K.brolyHeave = { type: 'melee', name: 'PALIZA SALVAJE', cost: 26, requireAnim: 'heave', desc: 'Una tormenta de manotazos y puñetazos sin control que termina con un salto aplastante.',
+    timeline: [{ t: 0, anim: 'heave' }, { t: 0.1, fire: true }, { t: 0.3, fire: true }, { t: 0.52, fire: true }, { t: 0.72, fire: true }, { t: 0.95, fire: true, last: true }, { t: 1.15, end: true }], slide: { from: 0.05, to: 0.95, speed: 150 },
+    attack: { damage: 13, hitbox: { ox: 10, w: 195 }, knockback: 110, stun: 0.55, hitstop: 0.06, shake: 4 }, lastAttack: { damage: 22, knockback: 520, knockdown: true, launch: 380, hitstop: 0.12, shake: 8 } };
   // ---- DEFINITIVOS CINEMÁTICOS con las animaciones originales de Z Legends 3 (Cine.js)
   K.brolyBreath = { type: 'cine', name: 'ALIENTO GIGANTE', cost: 80, damage: 160, requireAnim: 'u_beam', flash: '150,255,80', invuln: 6,
     desc: 'Se desata, embiste y, si atrapa al rival, lo barre con un rayo de Ki que escupe por la boca y lo lanza al cielo.',
-    cine: { reach: 200, miss: 'u_miss', steps: [{ a: 'u_up', aura: true }, { a: 'u_dash', lunge: true, check: true }, { a: 'u_surge', at: 95, hits: 2, dmg: 0.14 }, { a: 'u_beam', at: 330, hits: 8, dmg: 0.5, beam: true }, { a: 'u_fin', at: 330, final: 0.1, dmg: 0.32, beam: true, launch: 950 }] } };
+    armorUp: true, cine: { reach: 210, miss: 'u_miss', steps: [{ a: 'u_up', aura: true, d: 0.6 }, { a: 'u_dash', lunge: true, check: true, d: 0.42 }, { a: 'u_surge', at: 95, hits: 2, dmg: 0.14 }, { a: 'u_beam', at: 330, hits: 8, dmg: 0.5, beam: true }, { a: 'u_fin', at: 330, final: 0.1, dmg: 0.32, beam: true, launch: 950 }] } };
   { const H = ['zfxb', 'gogetablue_ultimateataque_effects_Efeito8', 0.7];   // golpes: estallido azul del juego original
   K.ggMeteorExplosion = { type: 'cine', name: 'METEOR EXPLOSION', cost: 80, damage: 80, requireAnim: 'm_p7', flash: '120,210,255', invuln: 7,
     desc: 'Se lanza como un cometa; si lo atrapa, lo atraviesa una y otra vez, lo machaca a puñetazos y, con un gesto, lo hace estallar en una columna de energía.',

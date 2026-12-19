@@ -53,6 +53,16 @@ DB.Effects = class {
     if (big) { this.shockwave(x, y, r * 3.2, P.light); for (let i = 0; i < 10; i++) { const a = -Math.PI * Math.random(), sp = 200 + Math.random() * 300; this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: 900, life: 0.6 + Math.random() * 0.4, size: 4 + Math.random() * 5, color: Math.random() < 0.5 ? '#8d8272' : '#b7ab95' }); } }   // escombros
     for (let i = 0; i < (big ? 26 : 14); i++) { const a = Math.random() * 6.283, sp = r * (4 + Math.random() * 5); this.emit(x, y, { vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.8 - 30, g: 260, life: 0.3 + Math.random() * 0.3, size: 2 + Math.random() * 3, color: `rgb(${i % 3 ? P.light : P.sat})` }); }
   }
+  /** CÚPULA DE ENERGÍA (estallidos de área: Rugido Gigantesco, autodestrucción...): esfera translúcida que se hincha desde el suelo con el borde brillante y se deshace en luz. */
+  dome(x, y, r, c, life) { (this.domes = this.domes || []).push({ x, y, r, c: c || '200,255,160', life: life || 0.9, max: life || 0.9 }); }
+  drawDomes(ctx, camX) {
+    for (const d of this.domes) { const k = 1 - d.life / d.max, e = 1 - Math.pow(1 - Math.min(1, k * 1.6), 3), R = d.r * (0.15 + 0.85 * e), a = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, x = d.x - camX, y = d.y, P = DB.Beam.palette(d.c);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.beginPath(); ctx.ellipse(x, y, R, R * 0.92, 0, Math.PI, 0); ctx.ellipse(x, y, R, R * 0.22, 0, 0, Math.PI); ctx.closePath();
+      const g = ctx.createRadialGradient(x, y - R * 0.3, R * 0.05, x, y - R * 0.2, R); g.addColorStop(0, `rgba(${P.pale},${0.3 * a})`); g.addColorStop(0.45, `rgba(${P.sat},${0.22 * a})`); g.addColorStop(0.85, `rgba(${P.sat},${0.4 * a})`); g.addColorStop(1, `rgba(${P.light},${0.8 * a})`);
+      ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 3 + 5 * (1 - k); ctx.strokeStyle = `rgba(${P.light},${0.85 * a})`; ctx.stroke();
+      for (let i = 0; i < 9; i++) { const an = Math.PI + (i + 0.5) / 9 * Math.PI + Math.sin(d.max * 13 + i) * 0.1, L = R * (1.05 + 0.35 * ((i * 5) % 3) / 2); ctx.strokeStyle = `rgba(${P.light},${0.5 * a})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x + Math.cos(an) * R * 0.85, y + Math.sin(an) * R * 0.8); ctx.lineTo(x + Math.cos(an) * L, y + Math.sin(an) * L * 0.95); ctx.stroke(); }   // chispas que salen del borde
+      ctx.restore(); }
+  }
   /** Chispa de golpe de juego de lucha: estrella afilada blanca con borde de color, líneas de impacto y un aro que se abre. */
   hitSpark(x, y, size, c, dir) { if (this.sparks.length > 16) this.sparks.shift(); this.sparks.push({ x, y, s: size, c: c || '255,220,140', d: dir || 1, life: 0.2, max: 0.2, rot: Math.random() * 0.8 - 0.4 }); }
   drawSparks(ctx, camX) {
@@ -87,6 +97,7 @@ DB.Effects = class {
   }
   update(dt) {
     for (let i = this.booms.length - 1; i >= 0; i--) if ((this.booms[i].life -= dt) <= 0) this.booms.splice(i, 1);
+    if (this.domes) for (let i = this.domes.length - 1; i >= 0; i--) if ((this.domes[i].life -= dt) <= 0) this.domes.splice(i, 1);
     for (let i = this.smoke.length - 1; i >= 0; i--) { const q = this.smoke[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= 1 - dt * 2; if ((q.life -= dt) <= 0) this.smoke.splice(i, 1); }
     for (let i = this.sparks.length - 1; i >= 0; i--) if ((this.sparks[i].life -= dt) <= 0) this.sparks.splice(i, 1);
     this.t += dt; for (let i = this.sprites.length - 1; i >= 0; i--) { const q = this.sprites[i]; q.t += dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.t >= q.life) this.sprites.splice(i, 1); } for (let i = this.streaks.length - 1; i >= 0; i--) { const q = this.streaks[i]; q.life -= dt; q.y += q.vy * dt; if (q.life <= 0) this.streaks.splice(i, 1); }
@@ -106,6 +117,7 @@ DB.Effects = class {
       else { ctx.fillStyle = q.color; ctx.fillRect(Math.round(q.x - camX), Math.round(q.y), s, s); } }
     ctx.globalAlpha = 1;
     for (const q of this.pops) { ctx.globalAlpha = Math.min(1, q.life * 2.5); DB.UI.text(ctx, q.text, q.x - camX, q.y, q.size, q.color, 'center'); } ctx.globalAlpha = 1;
+    if (this.domes && this.domes.length) this.drawDomes(ctx, camX);
     this.drawBursts(ctx, camX); if (this.booms.length) this.drawBooms(ctx, camX); if (this.sparks.length) this.drawSparks(ctx, camX);
     for (const r of this.rings) { const a = Math.max(0, r.life / r.max_life), c = r.color || '255,255,255', x = r.x - camX;
       if ((r.thick || 3) >= 5) {   // ONDA DE CHOQUE: banda de aire comprimido suave (sin aros duros): se nota como un golpe de luz que se abre y se disipa

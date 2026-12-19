@@ -9,9 +9,9 @@
   const C = DB.Characters, STEP = { strength: 0.13, defense: 0.08, speed: 0.04 };
   const MAX = ['krillin', 'a16', 'a17', 'a18', 'tien', 'nappa', 'ginyu', 'trunks', 'gohanf', 'gohan2', 'hit', 'moro', 'superbuu', 'kidbuu', 'baby', 'janemba', 'jiren'];
   for (const id of MAX) { const ch = C[id]; if (!ch) continue; const k0 = ch.defaultForm || Object.keys(ch.forms)[0], b = ch.forms[k0]; if (!b || b.next || ch.forms.max) continue;
-    const a = b.anims || {};
+    const a = b.anims || {}; const once = q => q && Object.assign({}, q, { loop: false, frames: q.frames.concat(q.frames).slice(0, 8), dur: q.dur && q.dur.length ? q.dur.concat(q.dur).slice(0, 8).map(d => Math.min(d || 100, 160)) : undefined, fps: q.fps || 10 }); if (!a.transform) a.transform = once(a.charge || a.taunt || a.idle);   // la animación de liberar el poder sale de su forma base
     ch.forms.max = Object.assign({}, b, { name: b.name + ' · MÁXIMO PODER', next: null, cost: 20, kiDrain: 1.4, maxPower: true, aura: { color: '255,80,60' }, sequence: { flashFrame: 0 },
-      anims: Object.assign({}, a, { transform: a.charge || a.taunt || a.idle }) });
+      anims: Object.assign({}, a) });
     b.next = 'max'; ch.desc = (ch.desc || '') + ' Puede liberar su MÁXIMO PODER (aura roja).'; }
   for (const id in C) { const ch = C[id], F = ch.forms; if (!F) continue; let k = ch.defaultForm || Object.keys(F)[0], i = 0; const seen = {};
     while (k && F[k] && !seen[k]) { seen[k] = 1; const m = F[k].mods = Object.assign({}, F[k].mods); m.strength = 1 + STEP.strength * i; m.defense = 1 + STEP.defense * i; m.speed = 1 + STEP.speed * i; i++; k = F[k].next; }

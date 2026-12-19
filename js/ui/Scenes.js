@@ -79,7 +79,7 @@ DB.Scenes = DB.Scenes || {};
       const t = g.t, n = DB.PLAYABLE.length; U.background(ctx, t);
       U.text(ctx, 'ELIGE TU GUERRERO', W / 2, 52, 36, ['#fff7b0', '#ffc46a'], 'center'); U.plain(ctx, `MODO: ${MODES[g.mode][0]}`, W / 2, 74, 14, '#ffe08a', 'center', true);
       for (let i = 0; i < this.slots; i++) {
-        const r = this.cardRect(i), on = i === this.sel, ch = i < n ? DB.Characters[DB.PLAYABLE[i]] : null, up = on ? 8 : 0;
+        const r = this.cardRect(i), on = i === this.sel, ch = i < n ? DB.Characters[DB.PLAYABLE[i]] : null, up = DB.UI.ease('cs' + i, on ? 8 : 0);
         U.panel(ctx, r.x, r.y - up, r.w, r.h, ch ? 0.82 : 0.5);
         if (ch) {
           glow(ctx, r.x + r.w / 2, r.y + 120, on ? 115 : 70, ch.color + (on ? 'cc' : '66'));

@@ -322,3 +322,19 @@ Las cápsulas ya no tocan el 1 VS 1 (todos luchan igualados): solo valen en el b
 
 ## Música: cargar canciones
 Si no hay canciones, el cartel ♪ de la esquina lo dice y M (o tocarlo) abre el selector de archivos; se guardan en el navegador. En una copia propia del repositorio basta subir los .mp3 a `assets/music/` con los nombres de `js/data/music.js`.
+
+## Escenarios a ras de suelo y destrucción
+En los escenarios donde no tiene sentido una plataforma en el cielo (Namek, Isla Kame, Infierno, Páramo, Ciudad del Oeste, Planeta Vegeta, Planeta de Bills, Planeta helado y el fondo del océano) el círculo de combate es el propio terreno (`below: 'land'` en `DB.ARENAS` y `ArenaGL.land`): el dibujo del suelo se funde con el de alrededor, piedras sueltas marcan el borde y la barrera de energía solo aparece cuando alguien se acerca o choca. No hay ring out en ellos. El Torneo del Poder, los Juegos de Cell, el Torneo de Artes Marciales, la Atalaya, la Órbita y la Sala del Tiempo mantienen su forma.
+`js/world/ArenaDeco.js` añade cordilleras por capas (la niebla les da profundidad) y objetos junto al círculo de cada escenario. Lo que está cerca se puede romper: `ArenaGLBuild.brk` lo registra (derribo, pedazos o derrumbe) y `Arena3D.blast` lo llama en cada explosión fuerte (bolas de Ki grandes, rayos contra la barrera, remates de los definitivos, Genkidama, estallidos de área). Los definitivos dejan cráteres y quemaduras que no se borran y humo que sigue saliendo un rato.
+
+## Fondo del océano
+Escenario nuevo: arena del fondo con cáusticas de luz que se mueven, rayos que bajan desde la superficie, bosques de algas que se mecen, corales, un barco hundido, bancos de peces, una raya y burbujas.
+
+## Ciudad Abierta (modo exclusivo del 1 VS 1)
+El escenario `metro` (R 5200, `exclusive: true`: no sale en la selección ni en el aleatorio) es una ciudad en cuadrícula con plaza central, parques, aparcamientos, farolas y coches. Los edificios son sólidos (se rodean o se vuela por encima); si alguien sale despedido contra uno lo derrumba (y recibe daño), y los definitivos derriban los que alcanzan. Lo lejano se junta en pocas mallas (`mergeStatic`) para que vaya fluido.
+
+## Interfaz
+`js/ui/Polish.js`: transición entre pantallas con tres viñetas de manga que salen disparadas, selección que se desliza (`U.ease`), botones que se encienden con fundido y paneles más limpios.
+
+## Música
+No suena durante la repetición del K.O. y su volumen va por debajo de los efectos.

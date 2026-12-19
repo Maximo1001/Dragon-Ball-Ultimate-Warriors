@@ -29,7 +29,7 @@ DB.Game = {
   startGame(charId, loadout) {
     this.charId = charId; this.loadout = loadout || DB.Settings.loadouts[charId] || {}; this.stageIndex = 0;
     this.story = this.mode === 'campaign' ? DB.Campaigns[charId] : null; this.list = this.mode === 'campaign' ? DB.storyList(charId) : DB.Campaign.map(id => ({ stage: id })); const wm = this.mode === 'campaign' ? 'arcade' : this.mode === 'practice' || this.mode === 'vstory' || this.mode === 'tour' || this.mode === 'royale' || this.mode === 'boss' ? 'versus' : this.mode;   // la Historia es una campaña Arcade con capítulos propios
-    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, royale: this.mode === 'royale', boss: this.mode === 'boss' ? this.bossId : null, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' && !this.p2 ? this.teams : null, p2: this.mode === 'versus' && !!this.p2, vsRules: this.mode === 'vstory' || this.mode === 'tour' ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
+    this.world = new DB.World({ mode: wm, charId, loadout: this.loadout, stageIndex: 0, list: this.list, stageId: this.stageId, royale: this.mode === 'royale', boss: this.mode === 'boss' ? this.bossId : null, oppId: this.oppId, practice: this.mode === 'practice', teams: this.mode === 'versus' && !this.p2 ? this.teams : null, p2: this.mode === 'versus' && !!this.p2, vsRules: this.mode === 'vstory' || this.mode === 'tour' || (this.vsRules && this.vsRules.open) ? this.vsRules : null }); const chIntro = DB.Characters[charId].intro; if (chIntro && this.world.player.character.forms[chIntro.to] && !(this.vsRules && this.vsRules.story)) this.world.player.setForm(chIntro.to);   // los personajes con animación inicial empiezan ya en su forma final
     const begin = () => { if (this.story && this.story.intro) DB.Dialogue.play(this, this.story.intro, { mode: 'scene', stage: this.list[0].stage, next: () => this.go('stagecard') }); else this.go(wm === 'arcade' ? 'stagecard' : 'playing', wm !== 'arcade'); };
     if (chIntro && DB.Intro.has(charId)) DB.Intro.play(this, charId, begin); else begin();
   },
@@ -86,7 +86,7 @@ DB.Game = {
     if (DB.Music && this.state !== 'loading') DB.Music.draw(ctx, this);
     if (DB.Replay) DB.Replay.capture(this, 1 / 60);   // repetición del K.O.
     if (this.state !== 'loading' && DB.Touch && DB.Touch.drawBack) DB.Touch.drawBack(ctx);   // botón VOLVER en el móvil
-    if (this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, this.fade / 0.25)})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); }
+    if (!(DB.UI.drawTrans && DB.UI.drawTrans(ctx, this)) && this.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, this.fade / 0.25)})`; ctx.fillRect(-C.OX, 0, C.VIEW_W, C.VIEW_H); }
     // Los errores NO se ocultan: se muestran en pantalla
     const errs = DB.Assets.errors.length; if (errs || this.fatal) {
       ctx.fillStyle = 'rgba(160,0,0,0.85)'; ctx.fillRect(-C.OX, 100, C.VIEW_W, 26); ctx.fillStyle = '#fff'; ctx.font = `bold 13px ${DB.UI.BODY}`; ctx.textAlign = 'left';

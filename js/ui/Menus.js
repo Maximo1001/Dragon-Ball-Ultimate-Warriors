@@ -133,7 +133,7 @@
       if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) g.go('menu'); },
     draw(g, ctx) {
       const t = g.t; U.background(ctx, t, HUB[this.sel].bg); U.text(ctx, 'ELIGE TU FORMA DE LUCHAR', W / 2, 74, 40, GOLD, 'center');
-      HUB.forEach((m, i) => { const r = this.rect(i), on = i === this.sel, up = on ? 12 : 0, im = DB.Stage.img(BG + m.bg + '.jpg');
+      HUB.forEach((m, i) => { const r = this.rect(i), on = i === this.sel, up = DB.UI.ease(this.ekey + i, on ? 12 : 0), im = DB.Stage.img(BG + m.bg + '.jpg');
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 14); ctx.clip(); if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - 40, r.y - up, r.w + 80, r.h);
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.15)'); sh.addColorStop(0.6, 'rgba(12,10,14,0.55)'); sh.addColorStop(1, 'rgba(12,10,14,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         m.who.forEach((id, k) => { const ch = DB.Characters[id]; if (!ch) return; const x = r.x + r.w / 2 + (k - 1) * 125, sc = k === 1 ? 3.4 : 2.9; glow(ctx, x, r.y - up + 170, sc * 30, ch.color + (on ? '88' : '33')); drawChar(ctx, ch, t + k * 0.4, x, r.y - up + 236, sc, k === 2 ? -1 : 1, null, on ? 1 : 0.55); });
@@ -145,7 +145,7 @@
   };
   // ------------------------------------------------------------------ 1 VS 1: COMBATE REAL o PRÁCTICA
   const VSM = [
-    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · EQUIPOS', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 9 escenarios (Torneo del Poder, Juegos de Cell, Namek, Isla Kame, Sala del Tiempo, Órbita, Infierno, Páramo, Torneo de Artes Marciales o aleatorio). 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección. Por equipos, si llevas a Goku y Vegeta, puedes FUSIONARLOS (F): Gogeta o Vegito durante 25 s.' },
+    { id: 'versus', name: 'COMBATE REAL', tag: 'VS CPU · EQUIPOS', bg: 'poder_bg', desc: 'Duelo contra la CPU en la arena 3D, en 15 escenarios (del Torneo del Poder a la Ciudad del Oeste o el fondo del océano) que se rompen con las explosiones. 1 VS 1 al mejor de 3, o 2 VS 2 y 3 VS 3 con relevos y CAMBIO (T); dificultad, escenario y tiempo en la selección. Por equipos, si llevas a Goku y Vegeta, puedes FUSIONARLOS (F): Gogeta o Vegito durante 25 s.' },
     { id: 'p2', name: '2 JUGADORES', tag: 'TECLADO · MANDOS', bg: 'torneo_bg', desc: 'Duelo contra otra persona en la arena 3D. JUGADOR 1: el teclado de siempre (WASD, J K L H G, U I O, ESPACIO). JUGADOR 2: flechas + teclado numérico (1 golpe · 2 salto · 3 guardia · 4 fuerte · 5 agarre · 0 dash · 7 8 9 técnicas · INTRO definitivo · + cargar · − transformarse) o un mando. Con dos mandos, uno para cada uno.' },
     { id: 'royale', name: 'TORNEO DEL PODER', tag: '8 · TODOS CONTRA TODOS', bg: 'poder_bg', desc: 'Ocho guerreros a la vez en la arena 3D, todos contra todos: los rivales también se pelean entre ellos. Se cae por K.O. o fuera del ring (un golpe fuerte contra el borde te tira de la plataforma). ¡Solo uno puede quedar en pie! Escenario y dificultad en la selección de personaje.' },
     { id: 'boss', name: 'MODO JEFE', tag: 'JEFES GIGANTES · 3 FASES', bg: 'namek_bg', desc: 'Jefes gigantes con muchísima vida y tres fases: al 66 % y al 33 % se enfurecen. Avisan sus ataques de área en el suelo (onda sísmica, lluvia de Ki, embestida): sal de la zona roja o salta. Cada golpe gasta su RESISTENCIA y, si la vacías, queda ATURDIDO y recibe más daño.' },
@@ -153,19 +153,20 @@
     { id: 'tour', name: 'TORNEO', tag: 'TENKAICHI · 8', bg: 'torneo_bg', desc: 'El Tenkaichi Budokai: eliges guerrero y te enfrentas a un cuadro eliminatorio de 8 (cuartos, semifinal y gran final al mejor de 3) en el ring del torneo. ¡Fuera del ring pierdes! Cada ronda el rival es más duro.' },
     { id: 'surv', name: 'SUPERVIVENCIA Z', tag: 'SIN FIN · RÉCORD', bg: 'poder_bg', desc: 'Elige guerrero y aguanta todos los combates que puedas contra rivales al azar, cada vez más duros. La vida se arrastra de un combate al siguiente (con un poco de cura) y tu mejor marca se guarda por personaje.' },
     { id: 'chal', name: 'DESAFÍOS', get tag() { return `${Object.keys(DB.Settings.chal || {}).length} / ${DB.VS_CHALLENGES.length} SUPERADOS`; }, bg: 'kame_bg', desc: 'Combates con condiciones: ganar sin transformarte, con un COMBO LEGENDARIO, ganando un choque de rayos, por ring out, sin Ki, rompiendo el escenario, contrarreloj… Cada desafío superado queda marcado con una estrella.' },
+    { id: 'open', name: 'CIUDAD ABIERTA', tag: 'MAPA GIGANTE · DESTRUCCIÓN', bg: 'poder_bg', desc: 'Un 1 VS 1 normal, pero en una ciudad entera: calles, parques, aparcamientos y cientos de edificios, en un mapa enorme que solo existe en este modo. Vuela entre los rascacielos, estampa al rival contra un edificio para derrumbarlo y arrasa manzanas enteras con los definitivos. Al mejor de 3.' },
     { id: 'practice', name: 'PRÁCTICA', tag: 'MUÑECO', bg: 'montanas_bg', desc: 'Entrena combos contra un muñeco que no muere y se cura solo. Ki infinito, golpes y daño del combo en pantalla, y comportamiento del muñeco a elegir (quieto, bloquea, salta, vuela o CPU).' }
   ];
   DB.Scenes.vsmode = {
-    enter(g) { this.sel = Math.max(0, VSM.findIndex(m => m.id === (g.p2 && g.mode === 'versus' ? 'p2' : g.mode))); g.series = null; g.vsRules = null; DB.Input.twoP = false; },
+    enter(g) { this.sel = Math.max(0, VSM.findIndex(m => m.id === (g.vsRules && g.vsRules.open ? 'open' : g.p2 && g.mode === 'versus' ? 'p2' : g.mode))); g.series = null; g.vsRules = null; DB.Input.twoP = false; },
     rect(i) { const w = Math.floor((W - 36 - 40) / 5); return { x: 18 + (i % 5) * (w + 10), y: 106 + Math.floor(i / 5) * 162, w, h: 150 }; },   // dos filas de 5
-    pick(g) { DB.Audio.play('transformBoom'); let id = VSM[this.sel].id; g.p2 = id === 'p2'; if (g.p2) id = 'versus'; g.mode = id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go(id === 'vstory' ? 'vstory' : id === 'chal' ? 'chal' : id === 'boss' ? 'bosssel' : 'charselect'); },
+    pick(g) { DB.Audio.play('transformBoom'); let id = VSM[this.sel].id; g.p2 = id === 'p2'; if (g.p2) id = 'versus'; if (id === 'open') { id = 'versus'; g.vsRules = { stage: 'metro', open: true }; } g.mode = id; g.p1Id = null; g.p1Team = []; g.oppTeam = []; g.go(id === 'vstory' ? 'vstory' : id === 'chal' ? 'chal' : id === 'boss' ? 'bosssel' : 'charselect'); },
     update(g) { const I = DB.Input, n = VSM.length; if (I.wasPressed('left')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('right')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
       if (I.wasPressed('up') || I.wasPressed('down')) { this.sel = this.sel < 5 ? Math.min(n - 1, this.sel + 5) : this.sel - 5; DB.Audio.play('block'); }
       const m = I.mouse; if (m.moved || m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { this.sel = i; if (m.clicked) { this.pick(g); return; } }
       if (I.wasPressed('confirm')) this.pick(g); if (I.wasPressed('back')) { g.hub = 1; g.go('modes'); } },
     draw(g, ctx) {
       U.background(ctx, g.t, VSM[this.sel].bg); U.text(ctx, 'LUCHA 1 VS 1 · 3D', W / 2, 74, 44, GOLD, 'center');
-      VSM.forEach((m, i) => { const r = this.rect(i), on = i === this.sel, up = on ? 12 : 0, im = DB.Stage.img(BG + m.bg + '.jpg');
+      VSM.forEach((m, i) => { const r = this.rect(i), on = i === this.sel, up = DB.UI.ease(this.ekey + i, on ? 12 : 0), im = DB.Stage.img(BG + m.bg + '.jpg');
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.clip(); if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - 60, r.y - up, r.w + 120, r.h); 
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.3)'); sh.addColorStop(0.55, 'rgba(12,10,14,0.7)'); sh.addColorStop(1, 'rgba(12,10,14,0.96)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
@@ -188,7 +189,7 @@
     draw(g, ctx) {
       const t = g.t; U.background(ctx, t, MODES[this.sel].bg); U.text(ctx, "BEAT 'EM UP", W / 2, 74, 44, GOLD, 'center');
       MODES.forEach((m, i) => {
-        const r = this.rect(i), on = i === this.sel, up = on ? 14 : 0, im = DB.Stage.img(BG + m.bg + '.jpg');
+        const r = this.rect(i), on = i === this.sel, up = DB.UI.ease(this.ekey + i, on ? 14 : 0), im = DB.Stage.img(BG + m.bg + '.jpg');
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 10); ctx.clip();
         if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - (on ? 0 : 0), r.y - up, r.w, r.h); else { ctx.fillStyle = '#16205a'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.1)'); sh.addColorStop(0.55, 'rgba(12,10,14,0.55)'); sh.addColorStop(1, 'rgba(12,10,14,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
@@ -221,7 +222,7 @@
     optLabel(i) { const S = DB.Settings, V = S.vs; return [['FORMATO', `${V.size} VS ${V.size}`], ['DIFICULTAD', S.difficultyName()], ['ESCENARIO', (DB.ARENAS[V.stage] || DB.ARENAS.tp).name], ['TIEMPO', V.time ? V.time + ' s' : 'SIN LÍMITE']][i]; },
     cycleOpt(g, i) { const S = DB.Settings, V = S.vs; DB.Audio.play('block');
       if (i === 0) { V.size = V.size % 3 + 1; g.p1Team = []; g.oppTeam = []; g.p1Id = null; } else if (i === 1) S.difficulty = (S.difficulty + 1) % 3;
-      else if (i === 2) { const k = Object.keys(DB.ARENAS); V.stage = k[(k.indexOf(V.stage) + 1) % k.length]; } else V.time = { 99: 60, 60: 0, 0: 99 }[V.time] ?? 99; S.save(); },
+      else if (i === 2) { const k = Object.keys(DB.ARENAS).filter(q => !DB.ARENAS[q].exclusive); V.stage = k[(k.indexOf(V.stage) + 1) % k.length]; } else V.time = { 99: 60, 60: 0, 0: 99 }[V.time] ?? 99; S.save(); },
     teamSize(g) { return g.mode === 'versus' && !g.p2 ? DB.Settings.vs.size : 1; },
     pickingRival(g) { return (g.mode === 'versus' || g.mode === 'practice') && (g.p1Team || []).length >= this.teamSize(g); },
     ensureVisible() { const row = Math.floor(this.sel / COLS); if (row < this.scroll) this.scroll = row; if (row >= this.scroll + ROWS) this.scroll = row - ROWS + 1; },
@@ -281,7 +282,7 @@
       }
       // ---- Rejilla de retratos
       for (let i = 0; i < this.slots; i++) {
-        const r = this.tile(i); if (r.r < 0 || r.r >= ROWS) continue; const c = i < n ? DB.Characters[DB.PLAYABLE[i]] : null, on = i === this.sel, up = on ? 4 : 0;
+        const r = this.tile(i); if (r.r < 0 || r.r >= ROWS) continue; const c = i < n ? DB.Characters[DB.PLAYABLE[i]] : null, on = i === this.sel, up = DB.UI.ease(this.ekey + i, on ? 4 : 0);
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.clip(); const bg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); bg.addColorStop(0, c ? 'rgba(38,42,58,0.96)' : 'rgba(20,22,30,0.7)'); bg.addColorStop(1, c ? 'rgba(14,16,24,0.98)' : 'rgba(12,13,18,0.7)'); ctx.fillStyle = bg; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (c) { glow(ctx, r.x + r.w / 2, r.y + 36, on ? 62 : 38, c.color + (on ? 'cc' : '66')); const f = frameOf(c, t + i * 0.3), fr = DB.Assets.frame(f.set, f.n), s2 = Math.min(2.4, 62 / DB.Assets.uh(fr)); DB.drawFrame(ctx, f.set, f.n, r.x + r.w / 2, r.y + r.h - 5 - up, 1, { scale: s2 }); }
         else { U.text(ctx, '?', r.x + r.w / 2, r.y + 52, 38, 'rgba(255,255,255,0.14)', 'center', 'rgba(0,0,0,0.3)'); }
@@ -329,7 +330,7 @@
       const t = g.t, cur = this.list[this.sel]; U.background(ctx, t, cur ? DB.Stages[cur].bg.img.split('/').pop().replace('.jpg', '').replace('_bg', '_bg') : 'kame_bg');
       U.text(ctx, 'ELIGE EL ESCENARIO', W / 2, 66, 42, GOLD, 'center');
       this.list.forEach((id, i) => {
-        const r = this.rect(i), on = i === this.sel, up = on ? 6 : 0, st = id && DB.Stages[id], im = st && DB.Stage.img(st.bg.img);
+        const r = this.rect(i), on = i === this.sel, up = DB.UI.ease(this.ekey + i, on ? 6 : 0), st = id && DB.Stages[id], im = st && DB.Stage.img(st.bg.img);
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.clip();
         if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x, r.y - up, r.w, r.h); else { ctx.fillStyle = '#1a2466'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();

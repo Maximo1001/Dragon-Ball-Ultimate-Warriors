@@ -34,7 +34,7 @@ DB.Beam = class {
       const st = this.style || (this.style = DB.KiFx.beamStyle(sk)), P = this.pieces.proc;
       if (this.fxT <= 0) { this.fxT = st.tier === 2 ? 0.07 : 0.14; const L = this.len, ex = this.x0 + this.dir * L, ey = this.y + this.ky * L - (this.z + this.kz * L);
         if (st.tier === 2) { world.cameraShake(2.5); for (let i = 0; i < 2; i++) { const xx = this.x0 + this.dir * Math.random() * L; world.effects.dust(xx, this.y + this.ky * Math.abs(xx - this.x0)); } }
-        if (L >= cap - 2 && cap < maxL - 1 && A) { world.effects.kiBoom(ex, ey, P.w * (st.tier === 2 ? 1.6 : 1.1), P.c); if (this.z + this.kz * L < 120) A.addScorch(ex - this.dir * 20, this.y + this.ky * L, P.w * 1.2, DB.Beam.palette(P.c).sat); const a = Math.atan2((this.y + this.ky * L - A.cy) / A.ry, (ex - A.cx) / A.rx); if (A.ripples.length < 10) A.ripples.push({ a, t: 0, z: this.z }); } }   // el haz choca contra la barrera
+        if (L >= cap - 2 && cap < maxL - 1 && A) { world.effects.kiBoom(ex, ey, P.w * (st.tier === 2 ? 1.6 : 1.1), P.c); if (this.z + this.kz * L < 120) A.addScorch(ex - this.dir * 20, this.y + this.ky * L, P.w * 1.2, DB.Beam.palette(P.c).sat); const a = Math.atan2((this.y + this.ky * L - A.cy) / A.ry, (ex - A.cx) / A.rx); if (A.ripples.length < 10) A.ripples.push({ a, t: 0, z: this.z }); if (A.blast && Math.random() < 0.08) A.blast(ex, this.y + this.ky * L, 260, 1); } }   // el haz choca contra la barrera
       if (this.ticks === 0 && st.tier === 2) { world.effects.flash(0.35, DB.Beam.palette(P.c).pale); if (A) A.punch = Math.max(A.punch || 0, 0.1); }
     } else this.len = Math.min(sk.maxLen, this.len + sk.growSpeed * dt);
     this.tickT -= dt;

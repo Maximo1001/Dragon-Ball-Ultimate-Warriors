@@ -12,7 +12,7 @@ DB.GenkiBall = class {
     }
     const d = this.sk.speed * dt; this.x += this.dir * d; this.travel += d; this.z += (110 - this.z) * Math.min(1, 3 * dt);
     const hit = world.fighters.some(f => f.team !== o.team && f.alive && Math.abs(f.x - this.x) < 70 + this.k * 20 && Math.abs(f.y - this.y) < 60);
-    if (hit || this.travel > this.sk.range) { this.on = false; world.combat.aoe(o, this.x, this.sk); }
+    if (hit || this.travel > this.sk.range) { this.on = false; world.combat.aoe(o, this.x, this.sk); if (world.arena && world.arena.blast) world.arena.blast(this.x, this.y != null ? this.y : o.y, 480, 3, '200,230,255'); }
   }
   draw(ctx, camX) {
     if (this.owner && DB.KiFx) { const R = Math.min(this.thrown ? 95 : 90, 22 + this.t * 42) * (this.sk.ballSize || 1); const zk = DB.GenkiBall_SPH[this.sk.id] || DB.GenkiBall_HUE[DB.Effects.prototype.hue(DB.KiFx.colorFor(this.sk, this.owner))], z = zk && DB.ZFX && DB.ZFX[zk], c = DB.KiFx.colorFor(this.sk, this.owner), x = this.x - camX, y = this.y - this.z;

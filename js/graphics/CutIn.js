@@ -11,12 +11,14 @@ DB.CutIn = {
   /** Hay primer plano si es la técnica de la tabla o CUALQUIER definitivo de esa forma (el normal o el alternativo): el dibujo es del personaje lanzando su definitivo. */
   key(f, sk) { const k = f.character.id + '.' + f.formId; if (!sk || !DB.CUTINS || !DB.CUTINS[k]) return null; const S = f.form.skills || f.character.skills || {}, isU = n => [].concat(S[n] || []).includes(sk.id);
     return this.SKILL[k] === sk.id || isU('ultimate') || isU('ultimateAlt') ? k : null; },
+  /** Precarga los primeros planos de un luchador (si no, el primero sale en negro mientras se decodifica). */
+  preload(id) { if (!DB.CUTINS) return; for (const k in DB.CUTINS) if (k.split('.')[0].replace('tf:', '') === id) { const im = this.image(k); if (im.decode) im.decode().catch(() => {}); } },
   image(k) { if (!this.img[k]) { const im = new Image(); im.src = DB.CUTINS[k].src; this.img[k] = im; } return this.img[k]; },
   /** Se llama al lanzar una técnica: si tiene primer plano, empieza la presentación y congela el combate mientras dura. */
   start(world, f, sk) {
     if (world.royale && !f.human) return;   // TORNEO DEL PODER: solo tu definitivo tiene retrato; el de la CPU no para la pelea
     if (!world || !world.arena) return false; const k = this.key(f, sk); if (!k) return false; const n = DB.CUTINS[k].n, dur = Math.min(this.MAX, n / this.FPS) + 0.2;
-    this.image(k); world.cutin = { k, n, t: 0, dur, name: sk.name, who: (f.character.name || '').toUpperCase(), col: (f.form.aura && f.form.aura.color) || f.auraColor || '120,190,255', side: f === world.player ? 1 : -1 };
+    const im0 = this.image(k); if (!(im0.complete && im0.naturalWidth)) return false; world.cutin = { k, n, t: 0, dur, name: sk.name, who: (f.character.name || '').toUpperCase(), col: (f.form.aura && f.form.aura.color) || f.auraColor || '120,190,255', side: f === world.player ? 1 : -1 };
     world.hitStop = Math.max(world.hitStop || 0, dur); return true;
   },
   /** TRANSFORMACIONES: primer plano pequeño en la esquina de su lado, sin parar el combate, solo donde el dibujo muestra esa transformación. */

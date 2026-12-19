@@ -80,7 +80,7 @@
     desc: 'El Broly de Dragon Ball Super: fuerza descomunal, una furia que no para de crecer, carga en cometa verde y el Impacto Gigante.',
     stats: { maxHp: 245, maxKi: 120, speed: 220, strength: 1.18, defense: 1.08, kiRegen: 1.5, hurtW: 50, hurtH: 170 }, jump: 620, dash: DASH,
     attacks: atk('brolys', [[13, 100, 100, 0.28], [15, 104, 110, 0.3], [17, 108, 130, 0.32], [29, 130, 480, 0.65, true]]), airAttack: AIR, runAttack: RUN,
-    skills: { skill: ['brolySBlast'], skillAlt: ['meteorShower'], special: ['gigaFury'], special2: ['teleport'], special2Alt: ['gigaCharge'], ultimate: ['brolyBreath'], ultimateAlt: ['gigaImpact'] },
+    skills: { skill: ['brolySBlast'], skillAlt: ['meteorShower'], special: ['gigaFury'], specialAlt: ['brolyHeave'], special2: ['teleport'], special2Alt: ['gigaCharge'], ultimate: ['brolyBreath'], ultimateAlt: ['gigaImpact'] },
     forms: { base: { name: 'BROLY (SUPER)', spriteSet: 'brolys', next: null, mods: {}, aura: { color: '140,255,70', bolts: true }, anims: anims('brolys') } } };
   for (const id of ['jiren', 'freezer', 'trunks', 'gohan2', 'gohanf', 'gogeta4', 'janemba', 'zamasu', 'nappa', 'ginyu', 'tien', 'baby', 'brolys']) if (!DB.PLAYABLE.includes(id)) DB.PLAYABLE.push(id);
 })();
@@ -106,7 +106,9 @@
   const K = C.goku.forms.kaioken.anims, Z = 'goku_z';
   K.charge = Object.assign(conv(Z, 'kk_charge'), { set: Z }); K.taunt = K.charge; K.comet = Object.assign(conv(Z, 'kk_comet'), { set: Z }); K.transformIn = Object.assign(conv(Z, 'kk_tf'), { set: Z });
   // Broly (Z): carga de Ki con su pose de rugido (brazos arriba) y la columna de energía verde estallando a su alrededor
-  { const B = C.broly.forms.lssj.anims, fr = [43, 44, 45, 46, 47, 46, 45, 46, 47, 46, 45, 44]; B.charge = { set: 'broly_lssj_z', frames: fr, dur: fr.map((n, i) => i ? 75 : 140), loop: true }; B.taunt = B.charge; }
+  { const B = C.broly.forms.lssj.anims, Z = 'broly_lssj_z';   // CARGA: los brazos en tensión con el aura latiendo (30/48; 44-47 lo tapaban con una silueta oscura)
+    B.charge = { set: Z, frames: [30, 48], dur: [95, 95], loop: true }; B.taunt = B.charge;
+    B.roar = { set: Z, frames: [43, 43, 74, 79, 74, 79, 78, 79, 74, 79], dur: [160, 160, 90, 90, 90, 90, 90, 90, 90, 9999] }; }   // RUGIDO: se encoge, y estalla en llamas verdes con el cuerpo a la vista
   // Kaio-ken → Super Saiyan y Bardock → Super Saiyan: la transformación del juego de Z Legends 3 (el pelo se eriza y estalla el aura dorada)
   C.goku.forms.ssj1.anims.transformIn = Object.assign(conv(Z, 'toSSJ'), { set: Z });
   C.bardock.forms.ssj.anims.transformIn = Object.assign(conv('bardock_z', 'toSSJ'), { set: 'bardock_z' });

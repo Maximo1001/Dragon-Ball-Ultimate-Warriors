@@ -18,14 +18,14 @@ DB.Music = {
   clearUser() { this.db(d => { if (d) d.transaction('songs', 'readwrite').objectStore('songs').clear(); }); this.user = []; this.bag = []; if (this.el && this.cur >= 0) this.next(); },
   QUIET: { playing: 1, paused: 1, dialogue: 1, shenron: 1, stagecard: 1, stageclear: 1, loading: 1 },   // aquí no suena
   ok() { return typeof document !== 'undefined' && document.createElement && !(navigator.webdriver && !window.__musicTest); },
-  vol() { const S = DB.Settings; return S.muted ? 0 : Math.max(0, Math.min(1, (S.music ?? 0.5))); },
+  vol() { const S = DB.Settings; return S.muted ? 0 : Math.max(0, Math.min(1, (S.music ?? 0.5))) * 0.55; },   // por debajo de los efectos: acompaña sin tapar
   pick() { const n = this.list().length; if (!this.bag.length) { this.bag = [...Array(n).keys()].filter(i => i !== this.cur || n === 1); for (let i = this.bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [this.bag[i], this.bag[j]] = [this.bag[j], this.bag[i]]; } } return this.bag.pop(); },
   /** Siguiente canción al azar (al acabar la anterior o al pulsar N / el cartel). */
   next() { if (!this.ok()) return; this.loadUser(); if (!this.el) { this.el = new Audio(); this.el.preload = 'auto'; this.el.addEventListener('ended', () => this.next()); this.el.addEventListener('playing', () => { this.failed = 0; });
       this.el.addEventListener('error', () => { const t = this.song; if (t && !t.key.startsWith('u:')) this.bad[t.key] = 1; this.bag = []; if (++this.failed < 30 && this.list().length) this.next(); else { this.cur = -1; this.song = null; } }); }   // si una canción no está (p. ej. en la versión pública), se quita de la lista
     const L = this.list(); if (!L.length) { this.cur = -1; this.song = null; return; } this.cur = this.pick() % L.length; this.song = L[this.cur]; this.el.src = this.song.src; this.el.volume = this.vol(); this.chipT = 4; if (this.want) this.el.play().catch(() => {}); },
   /** Cada actualización: suena o calla según la escena; el primer gesto del usuario la arranca (los navegadores no dejan antes). */
-  update(g, dt) { if (!this.ok()) return; const want = !this.QUIET[g.state] && !(DB.Cinema && DB.Cinema.active) && DB.Settings.music !== 0;
+  update(g, dt) { if (!this.ok()) return; const want = !this.QUIET[g.state] && !(g.state === 'results' && DB.Scenes.results && DB.Scenes.results.rep != null) && !(DB.Cinema && DB.Cinema.active) && DB.Settings.music !== 0;
     if (this.chipT > 0) this.chipT -= dt;
     if (want && !this.el) { if (DB.Audio && DB.Audio.ctx) { this.want = true; this.next(); } return; }
     if (want && this.el && !this.song && this.user.length) this.next();   // espera al primer gesto (cuando el audio del juego ya está desbloqueado)

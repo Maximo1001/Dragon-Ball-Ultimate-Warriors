@@ -4,6 +4,7 @@
 DB.Fighter = class {
   static blankIntent() { return { alt: null, mx: 0, my: 0, dash: false, attack: false, charge: false, skill: false, special: false, special2: false, ultimate: false, jump: false, guard: false, transform: false, grab: false, heavy: false }; }
   constructor(o) {
+    if (DB.CutIn && o.character) DB.CutIn.preload(o.character.id);
     this.character = o.character; this.team = o.team; this.x = o.x; this.y = o.y; this.z = 0; this.vz = 0; this.facing = o.facing || 1;
     this.kbx = 0; this.anim = new DB.Animator(); this.state = 'idle'; this.stateTime = 0; this.level = 1;
     this.alive = true; this.removed = false; this.invuln = 0; this.flash = 0; this.hitstun = 0; this.auraT = 0; this.sfxT = 0;

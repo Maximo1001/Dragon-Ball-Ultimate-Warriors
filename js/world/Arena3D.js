@@ -9,18 +9,20 @@
 DB.ARENAS = {
   tp: { name: 'TORNEO DEL PODER', R: 1250, TH: 170, below: 'void' },
   cell: { name: 'JUEGOS DE CELL', img: 'px_desert', R: 1050, N: 1, TH: 60, below: 'ground', ro: true, fall: 60 },
-  namek: { name: 'PLANETA NAMEK', img: 'px_namek', R: 1150, TH: 40, below: 'water', ro: true, fall: 140, water: ['#3fb8a8'] },
-  kame: { name: 'ISLA KAME', img: 'px_kame', R: 1100, TH: 30, below: 'water', ro: true, fall: 140, water: ['#2a90e0'] },
+  namek: { name: 'PLANETA NAMEK', img: 'px_namek', R: 1150, TH: 0, below: 'land', ro: false, fall: 0, water: ['#3fb8a8'] },
+  kame: { name: 'ISLA KAME', img: 'px_kame', R: 1100, TH: 0, below: 'land', ro: false, fall: 0, water: ['#2a90e0'] },
   time: { name: 'SALA DEL TIEMPO', img: 'px_time', R: 1300, N: 1, TH: 0, below: 'plane', ro: false },
   space: { name: 'ÓRBITA TERRESTRE', img: 'px_space', R: 1150, TH: 120, below: 'void', ro: true },
-  hell: { name: 'INFIERNO', img: 'px_hell', R: 1150, TH: 100, below: 'void', ro: true },
-  desert: { name: 'PÁRAMO', img: 'px_desert', R: 1150, N: 1, TH: 40, below: 'ground', ro: true, fall: 40 },
+  hell: { name: 'INFIERNO', img: 'px_hell', R: 1150, TH: 0, below: 'land', ro: false, fall: 0 },
+  desert: { name: 'PÁRAMO', img: 'px_desert', R: 1150, TH: 0, below: 'land', ro: false, fall: 0 },
   budokai: { name: 'TORNEO DE ARTES MARCIALES', R: 1000, N: 1, TH: 60, below: 'ground', ro: true, fall: 60 },
-  city: { name: 'CIUDAD DEL OESTE', R: 1150, TH: 14, below: 'city', ro: true, fall: 0 },
-  vegeta: { name: 'PLANETA VEGETA', R: 1150, TH: 40, below: 'ground', ro: true, fall: 40 },
-  bills: { name: 'PLANETA DE BILLS', R: 1150, TH: 120, below: 'void', ro: true },
-  ice: { name: 'PLANETA HELADO', R: 1150, TH: 40, below: 'water', ro: true, fall: 140, water: ['#4a8ab0'] },
+  city: { name: 'CIUDAD DEL OESTE', R: 1150, TH: 0, below: 'land', ro: false, fall: 0 },
+  vegeta: { name: 'PLANETA VEGETA', R: 1150, TH: 0, below: 'land', ro: false, fall: 0 },
+  bills: { name: 'PLANETA DE BILLS', R: 1150, TH: 0, below: 'land', ro: false, fall: 0 },
+  ice: { name: 'PLANETA HELADO', R: 1150, TH: 0, below: 'land', ro: false, fall: 0, water: ['#4a8ab0'] },
   lookout: { name: 'ATALAYA DE KAMISAMA', R: 1150, TH: 200, below: 'void', ro: true },
+  metro: { name: 'CIUDAD ABIERTA', R: 5200, TH: 0, below: 'land', ro: false, fall: 0, exclusive: true, open: true },
+  ocean: { name: 'FONDO DEL OCÉANO', R: 1150, TH: 0, below: 'land', ro: false, fall: 0 },
   rnd: { name: 'ALEATORIO', random: true },
 };
 DB.Arena3D = class {
@@ -33,6 +35,15 @@ DB.Arena3D = class {
   // ---------- Geometría ----------
   /** Marca de quemadura en el suelo (explosiones de Ki). */
   addScorch(x, y, r, c) { if (!this.inside(x, y, 10)) return; if (this.scorch.length >= 18) this.scorch.shift(); [x, y] = this.toW(x, y); this.scorch.push({ x, y, r, c: c || '60,40,30', t: 0 }); }
+  /** DESTRUCCIÓN: explosión en el suelo (x,y en coordenadas de combate; r = radio; pow 1 bola · 2 bola grande o rayo · 3 definitivo).
+      Deja cráter y quemadura (los de los definitivos no se borran), humo que sigue saliendo un rato y rompe el decorado que alcanza (ArenaGL.smash). */
+  blast(x, y, r, pow, c) {
+    const w = this.w; pow = pow || 1; const [wx, wy] = this.toW(x, y), inA = this.inside(x, y, -40);
+    if (inA && pow >= 2) { if (this.craters.length >= 22) { const i = this.craters.findIndex(q => !q.big); this.craters.splice(i >= 0 ? i : 0, 1); } this.craters.push({ x: wx, y: wy, r: r * (pow >= 3 ? 0.75 : 0.5), t: 0, big: pow >= 3 }); }
+    if (inA) { if (this.scorch.length >= 18) { const i = this.scorch.findIndex(q => !q.keep); this.scorch.splice(i >= 0 ? i : 0, 1); } this.scorch.push({ x: wx, y: wy, r: r * (pow >= 3 ? 1.1 : 0.8), c: c || '60,40,30', t: 0, keep: pow >= 3 }); }
+    if (pow >= 2) { (this.fumes = this.fumes || []).push({ x: wx, y: wy, t: 0, life: pow >= 3 ? 14 : 5, r: r * 0.5 }); if (this.fumes.length > 10) this.fumes.shift(); }
+    if (this.gl && DB.ArenaGLBuild.smash) { const n = DB.ArenaGLBuild.smash(this.gl, wx, wy, r * (pow >= 3 ? 1.5 : pow >= 2 ? 1.1 : 0.8), pow); if (n) { w.cameraShake(4 + n); DB.Audio.play('explosion'); } }
+  }
   /** ¿Está (x,y) dentro de la plataforma? m = margen hacia dentro. */
   inside(x, y, m) { [x, y] = this.toW(x, y); m = m || 0; const a = (x - this.cx) / (this.rx - m), b = (y - this.cy) / (this.ry - m); return this.N ? Math.max(Math.abs(a), Math.abs(b)) <= 1 : a * a + b * b <= 1; }
   edgeK(x, y) { [x, y] = this.toW(x, y); const a = (x - this.cx) / this.rx, b = (y - this.cy) / this.ry; return this.N ? Math.max(Math.abs(a), Math.abs(b)) : Math.sqrt(a * a + b * b); }
@@ -98,9 +109,21 @@ DB.Arena3D = class {
     const az = live.length ? live.reduce((a, f) => a + Math.max(0, f.z), 0) / live.length : 0; this.lift = (this.lift || 0) + (az * 0.85 - (this.lift || 0)) * k;   // la cámara sube con el combate aéreo
     for (const f of (w.royale ? w.fighters : [p, o])) { const kd = f.state === 'knockdown' && f.z <= 0; if (kd && !f._kd && !f.ringOut && this.inside(f.x, f.y) && this.craters.length < 14) { { const [wx, wy] = this.toW(f.x, f.y); this.craters.push({ x: wx, y: wy, r: 34 + Math.random() * 16, t: 0 }); } w.effects.dust(f.x, f.y); w.effects.dust(f.x + 20, f.y); } f._kd = kd; }   // cráteres donde caen los derribos
     this.updAmbient(dt);
+    if (this.G.open && this.gl && this.gl.brk) for (const f of (w.royale ? w.fighters : [p, o])) {   // CIUDAD ABIERTA: el que sale despedido contra un edificio lo atraviesa y lo derrumba
+      const sp = Math.abs(f.kbx || 0); if (sp < 300 || !(f.state === 'hurt' || f.state === 'knockdown') || f.z > 4200 || f.ringOut) {   // si no, los edificios son sólidos: se rodean o se vuela por encima
+        if (f.ringOut) continue; const [fx, fy] = this.toW(f.x, f.y);
+        for (const b of this.gl.brk) { if (b.dead || b.kind !== 'collapse' || f.z > (b.h || 600) - 10) continue; const hw = (b.w || b.r * 2) / 2 + 26, hd = (b.d || b.r * 2) / 2 + 26, dx = fx - b.x, dy = fy - b.z; if (Math.abs(dx) >= hw || Math.abs(dy) >= hd) continue;
+          const px = hw - Math.abs(dx), py = hd - Math.abs(dy); let nx = fx, ny = fy; if (px < py) nx = b.x + Math.sign(dx || 1) * hw; else ny = b.z + Math.sign(dy || 1) * hd; [f.x, f.y] = this.toS(nx, ny); break; }
+        continue; } const [fx, fy] = this.toW(f.x, f.y);
+      for (const b of this.gl.brk) { if (b.dead || b.kind !== 'collapse' || f.z > (b.h || 600)) continue; if (Math.abs(fx - b.x) > (b.w || b.r * 2) / 2 + 30 || Math.abs(fy - b.z) > (b.d || b.r * 2) / 2 + 30) continue;
+        DB.ArenaGLBuild.smash(this.gl, b.x, b.z, 10, 2); const dmg = Math.round(f.stats.maxHp * 0.04); f.hp = Math.max(f.immortal ? 1 : 1, f.hp - dmg); f.kbx *= 0.25;
+        w.effects.kiBoom(f.x, f.y - f.z - 60, 70, '200,190,170', true); w.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 14, `¡DERRUMBE! -${dmg}`, '#ffd27a', 24); w.cameraShake(12); w.hitStop = Math.max(w.hitStop, 0.12); DB.Audio.play('bigBoom'); this.punch = Math.max(this.punch || 0, 0.15); break; } }
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
     for (const f of (w.royale ? w.fighters : [p, o])) if (f.wallCd > 0) f.wallCd -= dt;
-    for (let i = this.scorch.length - 1; i >= 0; i--) if ((this.scorch[i].t += dt) > 14) this.scorch.splice(i, 1);
+    for (let i = this.scorch.length - 1; i >= 0; i--) { const q = this.scorch[i]; q.t += dt; if (q.keep && q.t > 10) q.t = 10; if (q.t > 14) this.scorch.splice(i, 1); }
+    if (this.fumes) for (let i = this.fumes.length - 1; i >= 0; i--) { const F = this.fumes[i]; F.t += dt; if (F.t > F.life) { this.fumes.splice(i, 1); continue; }   // HUMO que sigue saliendo de los cráteres y de lo que se ha roto
+      if (Math.random() < dt * 5 * (1 - F.t / F.life) && w.effects.smoke.length < 50) { const [sx, sy] = this.toS(F.x + (Math.random() - 0.5) * F.r, F.y + (Math.random() - 0.5) * F.r * 0.5), L = 2 + Math.random() * 1.5; w.effects.smoke.push({ x: sx, y: sy, vx: (Math.random() - 0.5) * 20, vy: -30 - Math.random() * 30, r0: 20 + F.r * 0.15, r1: 70 + F.r * 0.4, life: L, max: L, c: Math.random() < 0.5 ? '70,64,62' : '96,90,86' }); }
+      if (F.life > 6 && Math.random() < dt * 3 * (1 - F.t / F.life)) { const [sx, sy] = this.toS(F.x + (Math.random() - 0.5) * F.r, F.y); w.effects.emit(sx, sy - 10, { vx: (Math.random() - 0.5) * 40, vy: -60 - Math.random() * 80, g: -10, life: 1.2, size: 3, color: Math.random() < 0.5 ? '#ffb040' : '#ff6a20' }); } }
     for (const f of (w.royale ? w.fighters : [p, o])) if ((f.state === 'charge' || f.state === 'transform' || f.state === 'powerup') && f.z < 10 && this.lifts.length < 40 && Math.random() < dt * 14)   // al cargar Ki se levantan piedrecitas
       this.lifts.push({ ...(([x, y]) => ({ x, y }))(this.toW(f.x + (Math.random() - 0.5) * 150, f.y + (Math.random() - 0.5) * 60)), z: 0, vz: 40 + Math.random() * 90, s: 3 + Math.random() * 6, r: Math.random() * 6, t: 0, life: 1.2 + Math.random() * 0.8 });
     for (let i = this.lifts.length - 1; i >= 0; i--) { const L = this.lifts[i]; L.t += dt; L.z += L.vz * dt; L.r += dt * 3; if (L.t > L.life) this.lifts.splice(i, 1); }
@@ -168,21 +191,22 @@ DB.Arena3D = class {
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,70,50,0.95)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.stroke(); }
       ctx.restore(); }
     for (const c of this.craters) { const [x, y, s] = this.projW(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = rx * this.flat(c.x, c.y);
+      if (c.big) { ctx.fillStyle = 'rgba(40,30,22,0.5)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 1.25, ry * 1.25, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(16,12,10,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.2, rx * 0.5, ry * 0.45, 0, 0, 6.283); ctx.fill(); for (let i = 0; i < 9; i++) { const an = i * 0.698 + c.r, d = 1.1 + (i % 3) * 0.08; ctx.fillStyle = i % 2 ? 'rgba(120,104,88,0.85)' : 'rgba(80,68,56,0.85)'; ctx.fillRect(x + Math.cos(an) * rx * d - 3 * s * 4, y + Math.sin(an) * ry * d - 2 * s * 4, 6 * s * 4, 4 * s * 4); } }
       ctx.fillStyle = 'rgba(50,40,30,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(30,24,18,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(255,250,235,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
     for (const c of this.scorch) { const [x, y, s] = this.projW(c.x, c.y, 0), a = Math.min(1, c.t * 6) * Math.max(0, 1 - c.t / 14), rx = c.r * s * 1.5, ry = rx * this.flat(c.x, c.y);
       ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(30,22,16,${0.55 * a})`); g.addColorStop(0.55, `rgba(60,44,30,${0.3 * a})`); g.addColorStop(1, 'rgba(60,44,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill();
       if (c.t < 2.5) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${c.c},${(1 - c.t / 2.5) * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, rx * 0.55, 0, 6.283); ctx.stroke(); } ctx.restore(); }
     for (const L of this.lifts) { const [x, y, s] = this.projW(L.x, L.y, L.z), a = Math.min(1, (L.life - L.t) * 3), q = L.s * s; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(L.r); ctx.fillStyle = '#7d7466'; ctx.fillRect(-q / 2, -q / 2, q, q * 0.8); ctx.fillStyle = '#b8ae96'; ctx.fillRect(-q / 2, -q / 2, q, q * 0.3); ctx.restore(); }
-    if (this.theme !== 'tp') return;
+    const TP = this.theme === 'tp'; if (!TP && this.G.below !== 'land') return;   // A RAS DE SUELO: la barrera solo se ve cuando alguien se acerca al límite o choca
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < 72; i++) { const a0 = i / 72 * 6.2832, a1 = (i + 1) / 72 * 6.2832, [x0, y0] = this.ring(a0, 1, 0), [x1, y1] = this.ring(a1, 1, 0), [x2, y2] = this.ring(a1, 1, 170), [x3, y3] = this.ring(a0, 1, 170);
       let near = 0; for (const f of [this.w.player, this.w.opp]) if (f) { const [fwx, fwy] = this.toW(f.x, f.y), fa = Math.atan2((fwy - this.cy) / this.ry, (fwx - this.cx) / this.rx); const da = Math.abs(((a0 - fa + 9.42) % 6.2832) - 3.1416); near = Math.max(near, Math.max(0, 1 - da / 0.5) * Math.max(0, (this.edgeK(f.x, f.y) - 0.7) / 0.3)); }
       for (const r of this.ripples) { const da = Math.abs(((a0 - r.a + 9.42) % 6.2832) - 3.1416); near = Math.max(near, Math.max(0, 1 - da / (0.15 + r.t * 0.8)) * (1 - r.t / 0.8) * 2); }
-      const al = 0.03 + 0.25 * near; if (al < 0.035 && y0 > this.projW(this.cx, this.cy, 0)[1]) continue;   // el arco cercano a la cámara casi invisible para no tapar
+      const al = (TP ? 0.03 : 0) + 0.25 * near; if (al < 0.035 && (!TP || y0 > this.projW(this.cx, this.cy, 0)[1])) continue;   // el arco cercano a la cámara casi invisible para no tapar
       const g = ctx.createLinearGradient(0, y0, 0, y3); g.addColorStop(0, `rgba(120,200,255,${al})`); g.addColorStop(1, 'rgba(120,200,255,0)'); ctx.fillStyle = g;
       ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.lineTo(x3, y3); ctx.closePath(); ctx.fill(); }
-    ctx.strokeStyle = 'rgba(150,220,255,0.5)'; ctx.lineWidth = 2; this.path(ctx, 1, 2, 120); ctx.stroke(); ctx.restore();
+    if (TP) { ctx.strokeStyle = 'rgba(150,220,255,0.5)'; ctx.lineWidth = 2; this.path(ctx, 1, 2, 120); ctx.stroke(); } ctx.restore();
   }
   /** Escenario 2D sencillo si el navegador no tiene WebGL. part 0: cielo · 1: plataforma. */
   drawFallback(ctx, part) {
@@ -206,19 +230,20 @@ DB.Arena3D = class {
       esporas en Namek, brasas en el Infierno, arena en el Páramo, polvo de estrellas en la órbita, chispas de Ki en el Torneo del Poder… */
   updAmbient(dt) {
     if (!this.amb) { const A = { namek: ['200,255,210', 56, 18, 10, 5, 'up'], kame: ['255,255,255', 34, 10, 26, 4, 'up'], hell: ['255,190,90', 70, 80, 8, 4.5, 'ember'], space: ['215,228,255', 60, 4, 6, 3.5, 'up'], time: ['255,255,255', 54, -12, 14, 5.5, 'down'],
-        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], city: ['255,250,240', 22, 10, 30, 4, 'up'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
+        desert: ['205,170,115', 60, 2, 160, 3.4, 'wind'], tp: ['200,225,255', 56, 28, 4, 4.5, 'up'], cell: ['200,180,140', 48, 2, 120, 3, 'wind'], budokai: ['255,190,210', 34, -26, 30, 4.5, 'leaf'], vegeta: ['255,150,90', 50, 30, 60, 3.6, 'ember'], city: ['255,250,240', 22, 10, 30, 4, 'up'], bills: ['220,190,255', 50, 16, 8, 4.5, 'up'], ice: ['255,255,255', 80, -34, 14, 4.2, 'down'], lookout: ['255,255,255', 30, 6, 30, 3, 'up'], ocean: ['210,245,255', 70, 46, 6, 3.6, 'bubble'], metro: ['255,250,240', 60, 10, 30, 4, 'up'] }[this.theme] || ['220,230,255', 30, 10, 8, 2, 'up'];
       this.ambC = A; this.amb = []; const n = 2.2 * A[1]; for (let i = 0; i < n; i++) this.amb.push({ x: this.cx + (Math.random() - 0.5) * this.rx * 2.4, y: this.cy + (Math.random() - 0.5) * this.ry * 2.4, z: Math.random() * 460, p: Math.random() * 6.283, k: 0.6 + Math.random() * 0.8 }); }
     const [, n, vz, wx] = this.ambC, X = this.rx * 1.2;
     for (const a of this.amb) { a.z += vz * a.k * dt; a.x += (wx * a.k + Math.sin(this.t * 0.8 + a.p) * 10) * dt; a.y += Math.cos(this.t * 0.6 + a.p) * 6 * dt;
       if (a.z > 470) a.z = 0; if (a.z < 0) a.z = 470; if (a.x > this.cx + X) a.x -= 2 * X; if (a.x < this.cx - X) a.x += 2 * X; }
   }
   drawAmbient(ctx, near, cY) {
-    if (!this.amb) return; const [col, , , , sz, kind] = this.ambC, t = this.t; ctx.save(); ctx.globalCompositeOperation = kind === 'wind' || kind === 'leaf' || kind === 'ember' ? 'source-over' : 'lighter';
+    if (!this.amb) return; const [col, , , , sz, kind] = this.ambC, t = this.t; ctx.save(); ctx.globalCompositeOperation = kind === 'wind' || kind === 'leaf' || kind === 'ember' || kind === 'bubble' ? 'source-over' : 'lighter';
     for (const a of this.amb) { const sy0 = this.toS(a.x, a.y)[1]; if ((sy0 >= cY) !== near) continue; const [sx, sy, s] = this.projW(a.x, a.y, a.z); if (sx < -60 || sx > DB.Config.VIEW_W + 60 || sy < -60 || sy > DB.Config.VIEW_H + 60) continue;
       const r = Math.min(kind === 'ember' ? 7 : 12, sz * a.k * s * (near ? 1.3 : 1)), fl = kind === 'ember' ? 0.5 + 0.5 * Math.sin(t * 9 + a.p * 5) : 0.65 + 0.35 * Math.sin(t * 2 + a.p), al = (near ? 0.55 : 0.75) * fl * Math.min(1, a.z / 60, (470 - a.z) / 60);
       if (al <= 0.02) continue; ctx.globalAlpha = al;
       if (kind === 'wind') { ctx.strokeStyle = `rgba(${col},0.9)`; ctx.lineWidth = Math.max(1.2, r * 0.5); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - r * 12, sy + r * 0.6); ctx.stroke(); continue; }
       if (kind === 'ember') { ctx.fillStyle = `rgba(${col},1)`; ctx.fillRect(sx - r * 0.5, sy - r * 0.5, r, r); ctx.fillStyle = 'rgba(255,250,220,1)'; ctx.fillRect(sx - r * 0.2, sy - r * 0.2, r * 0.4, r * 0.4); ctx.globalAlpha = al * 0.35; ctx.fillStyle = `rgba(${col},1)`; ctx.fillRect(sx - r * 0.25, sy, r * 0.5, r * 2.5); continue; }
+      if (kind === 'bubble') { const rr = r * 0.9 * (1 + 0.1 * Math.sin(t * 6 + a.p)); ctx.strokeStyle = `rgba(${col},0.9)`; ctx.lineWidth = Math.max(1, rr * 0.22); ctx.beginPath(); ctx.arc(sx, sy, rr, 0, 6.283); ctx.stroke(); ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(sx - rr * 0.45, sy - rr * 0.5, rr * 0.35, rr * 0.3); continue; }
       if (kind === 'leaf') { ctx.save(); ctx.translate(sx, sy); ctx.rotate(t * 2 + a.p); ctx.scale(1, 0.45 + 0.4 * Math.sin(t * 3 + a.p)); ctx.fillStyle = `rgb(${col})`; ctx.beginPath(); ctx.ellipse(0, 0, r * 1.6, r, 0, 0, 6.283); ctx.fill(); ctx.restore(); continue; }
       if (!this.ambSpr) { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, `rgba(${col},1)`); g.addColorStop(0.3, `rgba(${col},0.6)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(0, 0, 32, 32); this.ambSpr = c; }   // punto luminoso en caché
       ctx.drawImage(this.ambSpr, sx - r * 2.4, sy - r * 2.4, r * 4.8, r * 4.8); }

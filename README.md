@@ -19,7 +19,9 @@ El menú JUGAR separa los dos bloques del juego:
 - **Modo Jefe**: 8 jefes gigantes (Broly, Janemba, Kid Buu, Cell, Moro, Jiren, Baby, Black Freezer) con presentación, tres fases, resistencia que se puede romper, momentos de agotamiento y ataques avisados en el suelo (onda sísmica, lluvia de Ki, embestida, meteoro y barrido).
 - **Corporación Cápsula**: tienda con Radar del Dragón, esferas por encargo, huecos extra y cápsulas (Zenkai, Absorción, Técnica secreta…); las Bolas de Dragón también caen en el beat 'em up, y Shenron concede Velocidad divina, Segunda vida o el doble de zeni.
 - **Equilibrio**: en base todos igualados (los que ya vienen transformados, como Gohan Bestia o los Broly, algo más fuertes); cada transformación sube un poco y Goku Ultra Instinto es el más roto. Los que no se transformaban tienen MÁXIMO PODER.
-- **Ciudad del Oeste**: el escenario más detallado, con el ring en la plaza central de la ciudad.
+- **Escenarios a ras de suelo** (el círculo de combate es el propio terreno) con fondos por capas y **decorado destructible**: las explosiones dejan cráteres, humo y rompen árboles, farolas, rocas y cristales.
+- **Fondo del océano**: escenario nuevo bajo el agua.
+- **Ciudad Abierta**: modo del 1 VS 1 con un mapa gigante exclusivo; los edificios se derrumban al estamparse contra ellos o con los definitivos.
 - **Tienda** con trajes de colores, auras, títulos, Radar del Dragón y esferas (las cápsulas solo valen contra la CPU en beat 'em up, Supervivencia, Jefes y Torneo del Poder).
 - **Jefes seguidos**, **Desafío del día** y **auras** de colores en la tienda.
 - **13 escenarios 3D**, entre ellos el Planeta Vegeta, el Planeta de Bills, un planeta helado y la Atalaya de Kamisama.

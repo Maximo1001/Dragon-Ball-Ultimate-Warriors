@@ -21,7 +21,7 @@ DB.dailyChallenge = function () {
   const d = new Date(), key = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); let s = key;
   const r = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }, pick = L => L[Math.floor(r() * L.length)];
   const P = DB.PLAYABLE.filter(id => DB.Characters[id] && !/saibaman/.test(id)), p = pick(P); let o = pick(P); if (o === p) o = P[(P.indexOf(p) + 7) % P.length];
-  const stages = Object.keys(DB.ARENAS).filter(k => !DB.ARENAS[k].random), C = DB.Characters[p], base = C.defaultForm || Object.keys(C.forms)[0];
+  const stages = Object.keys(DB.ARENAS).filter(k => !DB.ARENAS[k].random && !DB.ARENAS[k].exclusive), C = DB.Characters[p], base = C.defaultForm || Object.keys(C.forms)[0];
   const rules = [
     { t: 'SIN TRANSFORMARTE', d: `Gana con ${C.name} sin transformarte.`, pForms: [base], ok: () => true },
     { t: 'RIVAL DOPADO', d: `${DB.Characters[o].name} tiene un 60 % más de vida. Solo hay que ganar.`, oHp: 1.6, ok: () => true },
