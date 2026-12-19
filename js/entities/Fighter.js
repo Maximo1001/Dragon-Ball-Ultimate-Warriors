@@ -377,9 +377,16 @@ DB.Fighter = class {
       if (e.blink) world.blink(this, this.currentSkill);
       if (e.fire) world.skillFire(this, this.currentSkill);
       if (e.zfx || e.pfx) this.skillZfx(e, world);
+      if (e.strike) this.strikeFoe(world, sk, e.strike);   // golpe que cae SOBRE el rival (rayo, hielo, pilares...): ver strikeFoe
       if (e.end) { if (sk.type === 'melee' && sk.aoe) world.combat.aoe(this, this.x + this.facing * 90, sk.aoe); this.toIdle(); return; }   // remate en área (Guadaña divina, etc.)
     }
   }
+  /** GOLPE A DISTANCIA sobre el rival más cercano de delante (sk.strike = { range, fx: [fotogramas del set de su forma], fd, sc, oy, aoe }):
+      el efecto aparece donde está y el área daña a quien siga dentro. q = 'last' en el remate (más daño y derriba). */
+  strikeFoe(world, sk, q) { const S = sk.strike; if (!S) return; let f = world.nearestEnemy(this, S.range || 700); if (f && Math.sign(f.x - this.x) !== this.facing && Math.abs(f.x - this.x) > Math.max(60, (S.range || 700) * 0.5)) f = null; if (f && f.x !== this.x) this.facing = Math.sign(f.x - this.x);
+    const x = f ? f.x : this.x + this.facing * Math.min(S.range || 700, 320), y = f ? f.y : this.y, last = q === 'last';
+    if (S.fx) world.effects.spriteFx(this.form.spriteSet, S.fx, x, y - (S.oy || 0), { fd: S.fd || 0.07, face: this.facing });
+    world.combat.aoe(this, x, Object.assign({}, S.aoe, last && S.last ? S.last : {}), !last, y); if (world.arena && world.arena.blast && last) world.arena.blast(x, y, (S.aoe.radius || 120) * 1.6, 2, sk.flash); }
   /** Efecto en sprite de una técnica (Z Legends 3, DB.ZFX): at 'foe' = sobre el rival más cercano de delante (si no, delante), si no delante del luchador.
       e = { zfx: clave, at, ox: adelante, oy: altura, sc: tamaño }. Sin tope de cantidad: son parte de la propia técnica. */
   skillZfx(e, world) {

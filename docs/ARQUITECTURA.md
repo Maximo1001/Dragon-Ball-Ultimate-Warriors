@@ -338,3 +338,14 @@ El escenario `metro` (R 5200, `exclusive: true`: no sale en la selección ni en 
 
 ## Música
 No suena durante la repetición del K.O. y su volumen va por debajo de los efectos.
+
+## Luchadores de Andresz2021 y Raissan
+`js/data/charactersAndres.js`: VEGETA BLUE, GOKU SSJ4 (DAIMA), VEGETA SSJ3 (DAIMA), BROLY SSJ3 y OMEGA SHENRON, cada uno un luchador propio de una sola forma (cuentan como «ya transformados» en el equilibrio).
+Sus hojas se trocearon con `tools/export_sheet.py` (los fotogramas pegados se separan por columnas vacías) e importaron con `tools/import_slices.py`; la altura de pie se iguala en `tools/normalize_sets.py`.
+Las técnicas usan sus poses originales; los disparos, rayos y esferas gigantes van con el sistema de Ki del juego en su color (`sk.kc` fija el color de la esfera), y las nuevas técnicas de tipo `strike` (Omega: rayo, hielo, pilares; Goku SSJ4: Puño del Dragón) hacen caer sobre el rival los efectos dibujados en la propia hoja (`Fighter.strikeFoe`).
+
+## Destrucción (revisada)
+Los cráteres y quemaduras son calcomanías 3D en la escena (`ArenaGLBuild.decal`): tienen perspectiva real y quedan tapadas por lo que haya delante. Lo que se rompe ya no se queda flotando ni intacto: lo derribado cae, se hunde y deja escombros y una quemadura; lo que estalla desaparece y deja escombros; los edificios se hunden y dejan un montículo; los pedazos sueltos se hunden en el suelo a los pocos segundos.
+
+## Menús (rediseño)
+`js/ui/Polish.js` redefine las primitivas que usan todas las pantallas: fondo (escenario desenfocado, dos resplandores, barrido de luz, trama en las esquinas, filete dorado), botones de cristal oscuro con el elegido en degradado naranja-oro con brillo y flecha, teclas, paneles y una barra de ayuda inferior común (`U.hint`).

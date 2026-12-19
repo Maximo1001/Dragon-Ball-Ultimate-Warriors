@@ -152,7 +152,7 @@ DB.ArenaGLBuild = {
     // texturas comunes
     const rockN = this.noise(256, 8, 5, 3); this.rockC = this.canvasFrom(256, rockN, v => { const k = 120 + v * 135; return [k, k, k]; });
     this.platform(P, R, cx, cz, sq);
-    this.Y0 = -(P.TH || 0); for (const d of P.deco) this['d_' + d](P, R, cx, cz);
+    this.Y0 = S.Y0 = -(P.TH || 0); for (const d of P.deco) this['d_' + d](P, R, cx, cz);
     if (this.mergeStatic) this.mergeStatic(S);
     sc.traverse(o => { if (o.isMesh && o !== S.sky && o.layers.mask === 1 && o.userData.plat) o.layers.set(1); });
     return S;
@@ -170,21 +170,48 @@ DB.ArenaGLBuild = {
   brk(g, x, z, r, col, kind, tough) { (this.S.brk = this.S.brk || []).push({ g, x, z, r, col: col || '#8a8070', kind: kind || 'shatter', tough: !!tough }); return g; },
   /** Explosión en (x,z) del mundo: rompe lo que alcanza y devuelve cuántas cosas ha roto. */
   smash(S, x, z, R, pow) {
-    if (!S || !S.brk) return 0; let n = 0; const rnd = Math.random;
+    if (!S || !S.brk) return 0; let n = 0; const rnd = Math.random, Y0 = S.Y0 || 0, W = () => DB.Game.world;
     if (!S.debris) { S.debris = []; S.anim.push((t, A) => { const dt = Math.min(0.05, (A && A.dtLast) || 1 / 60); let moving = false;
-        for (const d of S.debris) { if (d.rest) continue; moving = true; d.vy -= 1500 * dt; d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt; d.m.rotation.x += d.w * dt; d.m.rotation.z += d.w * 0.7 * dt;
-          if (d.m.position.y <= d.s * 0.4 + (d.y0 || 0)) { d.m.position.y = d.s * 0.4 + (d.y0 || 0); if (Math.abs(d.vy) < 160) { d.rest = true; } d.vy = -d.vy * 0.3; d.vx *= 0.6; d.vz *= 0.6; d.w *= 0.5; } }
-        for (const b of S.brk) if (b.fall && b.fall.k < 1) { moving = true; const F = b.fall; F.v += 6 * dt; const k0 = F.k; F.k = Math.min(1, F.k + F.v * dt); b.g.rotateOnWorldAxis(F.ax, (F.k - k0) * F.ang); if (F.sink) { b.g.position.y = F.y0 - F.sink * F.k * F.k; b.g.position.x = b.x + Math.sin(F.k * 60) * 6 * (1 - F.k); } if (F.k >= 1 && !F.thud) { F.thud = true; if (DB.Game.world && DB.Game.world.cameraShake) DB.Game.world.cameraShake(3); } }
-        if (moving && DB.ArenaGL.r) DB.ArenaGL.r.shadowMap.needsUpdate = true; }); }
+        for (let i = S.debris.length - 1; i >= 0; i--) { const d = S.debris[i];
+          if (!d.rest) { moving = true; d.vy -= 1500 * dt; d.m.position.x += d.vx * dt; d.m.position.y += d.vy * dt; d.m.position.z += d.vz * dt; d.m.rotation.x += d.w * dt; d.m.rotation.z += d.w * 0.7 * dt;
+            if (d.m.position.y <= d.s * 0.4 + Y0) { d.m.position.y = d.s * 0.4 + Y0; if (Math.abs(d.vy) < 160) { d.rest = true; d.rt = 0; } d.vy = -d.vy * 0.3; d.vx *= 0.6; d.vz *= 0.6; d.w *= 0.5; } continue; }
+          if (d.keep) continue; d.rt += dt; if (d.rt > 4) { moving = true; d.m.position.y -= dt * d.s * 0.8; if (d.m.position.y < Y0 - d.s) { S.scene.remove(d.m); d.m.geometry.dispose(); S.debris.splice(i, 1); } } }   // los pedazos se hunden y desaparecen
+        for (const b of S.brk) { const F = b.fall; if (!F || F.gone) continue; moving = true;
+          if (F.k < 1) { F.v += 6 * dt; const k0 = F.k; F.k = Math.min(1, F.k + F.v * dt); b.g.rotateOnWorldAxis(F.ax, (F.k - k0) * F.ang); if (F.sink) { b.g.position.y = F.y0 - F.sink * F.k * F.k; b.g.position.x = b.x + Math.sin(F.k * 60) * 6 * (1 - F.k); }
+            if (F.k >= 1 && !F.thud) { F.thud = true; const w = W(); if (w && w.cameraShake) w.cameraShake(3); if (w && w.effects && w.arena) { const [sx, sy] = w.arena.toS(b.x, b.z); w.effects.dust(sx, sy); w.effects.dust(sx + 30, sy); } } continue; }
+          F.after = (F.after || 0) + dt; if (F.after > (F.sink ? 0.2 : 2.5)) { if (!F.sink) b.g.position.y -= dt * 90; if (F.sink || F.after > 4.5) { F.gone = true; b.g.visible = false; b.g.userData.broken = 2; this.rubble(S, b, F.sink ? 1 : 0.5); } } } });   // lo derribado se hunde y deja escombros
+      }
     for (const b of S.brk) { if (b.dead) continue; const d = Math.hypot(b.x - x, b.z - z); if (d > R + b.r || (b.tough && pow < 3)) continue;
       b.dead = true; n++; const dir = Math.atan2(b.z - z, b.x - x), cs = Math.cos(dir), sn = Math.sin(dir);
-      if (b.kind === 'collapse') { b.g.userData.broken = 1; b.fall = { k: 0, v: 0.25, ax: new THREE.Vector3(sn, 0, -cs).normalize(), ang: -0.25, sink: (b.h || b.r * 2) * 1.02, y0: b.g.position.y }; if (DB.Game.world && DB.Game.world.arena) DB.Game.world.arena.fumes = (DB.Game.world.arena.fumes || []).concat([{ x: b.x, y: b.z, t: 0, life: 20, r: b.r * 1.6 }]).slice(-14); }
+      if (b.kind === 'collapse') { b.g.userData.broken = 1; b.fall = { k: 0, v: 0.25, ax: new THREE.Vector3(sn, 0, -cs).normalize(), ang: -0.25, sink: (b.h || b.r * 2) * 1.02, y0: b.g.position.y }; const w = W(); if (w && w.arena) w.arena.fumes = (w.arena.fumes || []).concat([{ x: b.x, y: b.z, t: 0, life: 20, r: b.r * 1.6 }]).slice(-14); }
       else if (b.kind === 'topple') { b.g.userData.broken = 1; b.fall = { k: 0, v: 0.4, ax: new THREE.Vector3(sn, 0, -cs).normalize(), ang: -(Math.PI / 2) * (0.88 + rnd() * 0.08) }; }
-      else { b.g.userData.broken = 2; b.g.visible = false; }
-      const mat = this._dm && this._dm[b.col] || ((this._dm = this._dm || {})[b.col] = new THREE.MeshStandardMaterial({ color: new THREE.Color(b.col), roughness: 0.95, flatShading: true }));
-      const k = b.kind === 'topple' ? 4 : b.kind === 'collapse' ? 16 : 9; if (b.kind === 'collapse' && S.debris.length > 120) for (const q of S.debris.splice(0, 30)) { S.scene.remove(q.m); q.m.geometry.dispose(); } for (let i = 0; i < k && S.debris.length < 160; i++) { const s = 6 + rnd() * (b.r * 0.22 + 8), m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat); m.castShadow = true; m.receiveShadow = true;
-        m.position.set(b.x + (rnd() - 0.5) * b.r * 0.6, 20 + rnd() * 60, b.z + (rnd() - 0.5) * b.r * 0.6); S.scene.add(m); const sp = 250 + rnd() * 450 * pow * 0.5; S.debris.push({ m, s, vx: cs * sp + (rnd() - 0.5) * 200, vz: sn * sp + (rnd() - 0.5) * 200, vy: 300 + rnd() * 500, w: (rnd() - 0.5) * 14 }); } }
+      else { b.g.userData.broken = 2; b.g.visible = false; this.rubble(S, b, 0.6); }
+      this.decal(S, b.x, b.z, b.r * (b.kind === 'collapse' ? 2.2 : 1.5), 'scorch', false, true);
+      const mat = this.debrisMat(b.col), k = b.kind === 'topple' ? 4 : b.kind === 'collapse' ? 14 : 8;
+      while (S.debris.length > 120) { const q = S.debris.shift(); S.scene.remove(q.m); q.m.geometry.dispose(); }
+      for (let i = 0; i < k; i++) { const s = 6 + rnd() * (Math.min(b.r, 160) * 0.18 + 8), m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), mat); m.castShadow = true; m.receiveShadow = true;
+        m.position.set(b.x + (rnd() - 0.5) * b.r * 0.6, Y0 + 20 + rnd() * 60, b.z + (rnd() - 0.5) * b.r * 0.6); S.scene.add(m); const sp = 250 + rnd() * 450 * pow * 0.5; S.debris.push({ m, s, vx: cs * sp + (rnd() - 0.5) * 200, vz: sn * sp + (rnd() - 0.5) * 200, vy: 300 + rnd() * 500, w: (rnd() - 0.5) * 14 }); } }
     return n;
+  },
+  debrisMat(col) { return (this._dm = this._dm || {})[col] || (this._dm[col] = new THREE.MeshStandardMaterial({ color: new THREE.Color(col).multiplyScalar(0.8), roughness: 0.95, flatShading: true })); },
+  /** Escombros que se quedan donde estaba lo roto (montículo en los edificios). */
+  rubble(S, b, k) { const Y0 = S.Y0 || 0, mat = this.debrisMat(b.col), dark = this.debrisMat('#4a4440'), r = Math.min(b.r, 400);
+    if (b.kind === 'collapse') { const m = new THREE.Mesh(this.rough(new THREE.ConeGeometry(r * 1.1, r * 0.55, 9, 3), 0.35, b.x), dark); m.position.set(b.x, Y0 + r * 0.2, b.z); m.receiveShadow = true; m.castShadow = true; S.scene.add(m); }
+    const n = Math.round(3 + 4 * k); for (let i = 0; i < n; i++) { const s = (8 + Math.random() * 16) * (0.6 + k), m = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), i % 2 ? mat : dark); m.position.set(b.x + (Math.random() - 0.5) * r, Y0 + s * 0.35, b.z + (Math.random() - 0.5) * r); m.rotation.set(Math.random() * 3, Math.random() * 3, 0); m.receiveShadow = true; S.scene.add(m); S.debris.push({ m, s, rest: true, keep: true }); }
+    if (DB.ArenaGL.r) DB.ArenaGL.r.shadowMap.needsUpdate = true; },
+  /** CALCOMANÍA en el suelo (cráter, cráter grande o quemadura), en 3D: con perspectiva real y tapada por lo que tenga delante.
+      inArena: sobre el círculo de combate (se dibuja con el suelo de la arena). Devuelve la malla (su material.opacity se puede animar). */
+  decal(S, x, z, r, kind, inArena, keep) {
+    const T = this._decT || (this._decT = {}); if (!T[kind]) { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), m = 128;
+      if (kind === 'scorch') { const gr = g.createRadialGradient(m, m, 0, m, m, m); gr.addColorStop(0, 'rgba(20,14,10,0.85)'); gr.addColorStop(0.5, 'rgba(40,28,20,0.5)'); gr.addColorStop(1, 'rgba(40,28,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < 26; i++) { const a = Math.random() * 6.28, L = 40 + Math.random() * 80; g.strokeStyle = 'rgba(15,10,8,0.5)'; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); g.moveTo(m + Math.cos(a) * 20, m + Math.sin(a) * 20); g.lineTo(m + Math.cos(a + 0.2) * L, m + Math.sin(a + 0.2) * L); g.stroke(); } }
+      else { const big = kind === 'bigcrater'; const gr = g.createRadialGradient(m, m * 1.05, 0, m, m, m); gr.addColorStop(0, 'rgba(12,9,7,0.95)'); gr.addColorStop(0.45, 'rgba(45,34,26,0.9)'); gr.addColorStop(0.72, 'rgba(70,55,42,0.75)'); gr.addColorStop(0.8, 'rgba(210,195,170,0.55)'); gr.addColorStop(0.9, 'rgba(120,100,80,0.45)'); gr.addColorStop(1, 'rgba(60,45,35,0)'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+        for (let i = 0; i < (big ? 30 : 16); i++) { let a = Math.random() * 6.28, px = m + Math.cos(a) * 70, py = m + Math.sin(a) * 70; g.strokeStyle = 'rgba(20,14,10,0.7)'; g.lineWidth = 1.5 + Math.random() * 2; g.beginPath(); g.moveTo(px, py); for (let k = 0; k < 4; k++) { a += (Math.random() - 0.5) * 0.8; px += Math.cos(a) * 14; py += Math.sin(a) * 14; g.lineTo(px, py); } g.stroke(); }
+        for (let i = 0; i < (big ? 40 : 18); i++) { const a = Math.random() * 6.28, d = 82 + Math.random() * 30, s = 2 + Math.random() * 5; g.fillStyle = Math.random() < 0.5 ? 'rgba(90,75,60,0.9)' : 'rgba(150,135,115,0.9)'; g.fillRect(m + Math.cos(a) * d, m + Math.sin(a) * d, s, s); } }
+      T[kind] = new THREE.CanvasTexture(c); }
+    const mat = new THREE.MeshStandardMaterial({ map: T[kind], transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    const me = new THREE.Mesh(new THREE.CircleGeometry(r, 32).rotateX(-Math.PI / 2), mat); me.rotation.y = Math.random() * 6.28; me.position.set(x, (inArena ? 0 : S.Y0 || 0) + 0.9, z); me.receiveShadow = true; me.renderOrder = 2; if (inArena) me.layers.set(1); S.scene.add(me);
+    (S.decals = S.decals || []).push(me); if (!keep && S.decals.length > 40) { const q = S.decals.shift(); S.scene.remove(q); q.geometry.dispose(); q.material.dispose(); } return me;
   },
   /** Objeto que puede quedar entre la cámara y los luchadores (pilar, árbol, poste): sus materiales son propios para poder hacerlo translúcido. */
   occ(g, x, z, r, full) { const mats = []; g.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); mats.push(...[].concat(o.material)); } }); this.S.occ.push({ g, x, z, r, a: 1, lay: 0, mats, full }); },

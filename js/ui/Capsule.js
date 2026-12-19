@@ -67,7 +67,7 @@
           U.plain(ctx, row.right, r.x + r.w - 16, r.y + 33, 15, row.ok ? '#7dffb0' : '#ffe66a', 'right', true); }
         if (R.length > this.VIS) { const th = 336 * this.VIS / R.length, ty = 152 + (336 - th) * this.cs / (R.length - this.VIS); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(926, 152, 5, 336); ctx.fillStyle = '#ffc46a'; ctx.fillRect(926, ty, 5, th); } }
       if (this.msg) { ctx.save(); ctx.globalAlpha = Math.min(1, this.msg.t * 3); U.panel(ctx, W / 2 - 260, 470, 520, 34, 0.95); U.plain(ctx, this.msg.s, W / 2, 492, 14, this.msg.good ? '#9fffb0' : '#ffd0c0', 'center', true); ctx.restore(); }
-      else U.plain(ctx, '← → pestaña  ·  ↑ ↓ elegir  ·  ENTER comprar / equipar / ver  ·  ESC volver', W / 2, H - 12, 12, 'rgba(255,255,255,0.75)', 'center', true);
+      else U.hint(ctx, '← → pestaña  ·  ↑ ↓ elegir  ·  ENTER comprar / equipar / ver  ·  ESC volver');
     },
     drawBalls(g, ctx) {
       const p = P(), t = g.t, n = p.balls.filter(Boolean).length, all = n === 7;

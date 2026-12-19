@@ -66,7 +66,7 @@
   const glow = (ctx, x, y, r, c) => { const g = ctx.createRadialGradient(x, y, 4, x, y, r); g.addColorStop(0, c); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
   const wrap = (ctx, text, x, y, w, size, color) => { ctx.font = `${size}px ${DB.UI.BODY}`; ctx.fillStyle = color || '#fff4e0'; ctx.textAlign = 'left'; let line = '', yy = y; for (const word of text.split(' ')) { const test = line + word + ' '; if (ctx.measureText(test).width > w && line) { ctx.fillText(line, x, yy); line = word + ' '; yy += size + 6; } else line = test; } ctx.fillText(line, x, yy); return yy; };
   DB.Scenes.menu_wrap = wrap;
-  const hint = (ctx, s) => U.plain(ctx, s, W / 2, H - 10, 12, 'rgba(255,255,255,0.8)', 'center');
+  const hint = (ctx, s) => U.hint ? U.hint(ctx, s) : U.plain(ctx, s, W / 2, H - 10, 12, 'rgba(255,255,255,0.8)', 'center');
   const inRect = (m, r) => m.x >= r.x && m.x <= r.x + r.w && m.y >= r.y && m.y <= r.y + r.h;
   const drawChar = (ctx, ch, t, x, y, scale, face, formId, alpha) => { const f = frameOf(ch, t, formId); DB.drawFrame(ctx, f.set, f.n, x, y, face == null ? 1 : face, { scale, alpha }); };
   DB.Scenes.loadout = undefined; DB.Scenes.viewer = undefined;   // la selección de habilidades y el visor de animaciones ya no existen
@@ -83,7 +83,7 @@
       ctx.save(); ctx.translate(W / 2, 140); ctx.scale(0.5 + 0.5 * k, 0.5 + 0.5 * k); ctx.globalAlpha = k; U.logo(ctx, 0, 0, 1.08, t); ctx.restore(); ctx.globalAlpha = 1;
       if (t - this.t0 < 0.5) { ctx.fillStyle = `rgba(255,255,255,${1 - (t - this.t0) / 0.5})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
       const pulse = 0.65 + 0.35 * Math.sin(t * 4); ctx.globalAlpha = pulse; { const lab = DB.Touch && DB.Touch.active ? 'TOCA PARA EMPEZAR' : 'PULSA ENTER'; ctx.globalAlpha = 1; rr(ctx, W / 2 - 150, 214, 300, 40, 4); ctx.fillStyle = 'rgba(7,8,13,0.82)'; ctx.fill(); ctx.strokeStyle = '#ff8a1e'; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = pulse; U.text(ctx, lab, W / 2, 244, 26, '#ffffff', 'center'); } ctx.globalAlpha = 1;
-      U.plain(ctx, 'Versión de desarrollo · haz clic en el juego para activar el teclado', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center');
+      U.hint(ctx, 'Versión de desarrollo · haz clic en el juego para activar el teclado');
     }
   };
 
@@ -138,7 +138,7 @@
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.15)'); sh.addColorStop(0.6, 'rgba(12,10,14,0.55)'); sh.addColorStop(1, 'rgba(12,10,14,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         m.who.forEach((id, k) => { const ch = DB.Characters[id]; if (!ch) return; const x = r.x + r.w / 2 + (k - 1) * 125, sc = k === 1 ? 3.4 : 2.9; glow(ctx, x, r.y - up + 170, sc * 30, ch.color + (on ? '88' : '33')); drawChar(ctx, ch, t + k * 0.4, x, r.y - up + 236, sc, k === 2 ? -1 : 1, null, on ? 1 : 0.55); });
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
-        ctx.strokeStyle = on ? '#fff' : '#ff8a1e'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 14); ctx.stroke();
+        ctx.save(); if (on) { ctx.shadowColor = 'rgba(255,170,40,0.75)'; ctx.shadowBlur = 22; } ctx.strokeStyle = on ? '#ffd24a' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = on ? 3 : 1.5; rr(ctx, r.x, r.y - up, r.w, r.h, 14); ctx.stroke(); ctx.restore();
         U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 44, 38, on ? GOLD : '#fff', 'center'); U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 16, 12, '#ffc46a', 'center', true); });
       U.panel(ctx, 30, 438, 900, 66); wrap(ctx, HUB[this.sel].desc(), 52, 464, 860, 15); hint(ctx, '← → elegir · ENTER aceptar · ESC volver');
     }
@@ -170,7 +170,7 @@
         ctx.save(); rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.clip(); if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x - 60, r.y - up, r.w + 120, r.h); 
         const sh = ctx.createLinearGradient(0, r.y - up, 0, r.y - up + r.h); sh.addColorStop(0, 'rgba(12,10,14,0.3)'); sh.addColorStop(0.55, 'rgba(12,10,14,0.7)'); sh.addColorStop(1, 'rgba(12,10,14,0.96)'); ctx.fillStyle = sh; ctx.fillRect(r.x, r.y - up, r.w, r.h);
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
-        ctx.strokeStyle = on ? '#fff' : '#ff8a1e'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.stroke();
+        ctx.save(); if (on) { ctx.shadowColor = 'rgba(255,170,40,0.75)'; ctx.shadowBlur = 22; } ctx.strokeStyle = on ? '#ffd24a' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = on ? 3 : 1.5; rr(ctx, r.x, r.y - up, r.w, r.h, 12); ctx.stroke(); ctx.restore();
         { let fs = 32; ctx.font = `italic 900 ${fs}px ${U.FONT}`; while (fs > 14 && ctx.measureText(m.name).width > r.w - 20) { fs--; ctx.font = `italic 900 ${fs}px ${U.FONT}`; } U.text(ctx, m.name, r.x + r.w / 2, r.y - up + r.h - 62, fs, on ? GOLD : '#fff', 'center'); }
         { let fs = 13; ctx.font = `700 ${fs}px ${U.FONT}`; while (fs > 9 && ctx.measureText(m.tag).width > r.w - 12) { fs--; ctx.font = `700 ${fs}px ${U.FONT}`; } U.plain(ctx, m.tag, r.x + r.w / 2, r.y - up + r.h - 34, fs, '#ffc46a', 'center', true); } });
       U.panel(ctx, 30, 428, 900, 84); wrap(ctx, VSM[this.sel].desc, 52, 452, 860, 15); hint(ctx, '← → ↑ ↓ elegir · ENTER aceptar · ESC volver');
@@ -335,7 +335,7 @@
         if (im) ctx.drawImage(im, 0, 0, im.width, im.height, r.x, r.y - up, r.w, r.h); else { ctx.fillStyle = '#1a2466'; ctx.fillRect(r.x, r.y - up, r.w, r.h); }
         if (!on) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fillRect(r.x, r.y - up, r.w, r.h); } ctx.restore();
         if (!id) U.text(ctx, '?', r.x + r.w / 2, r.y + 66, 60, GOLD, 'center');
-        ctx.strokeStyle = on ? '#fff' : '#ff8a1e'; ctx.lineWidth = on ? 4 : 2; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke();
+        ctx.save(); if (on) { ctx.shadowColor = 'rgba(255,170,40,0.75)'; ctx.shadowBlur = 22; } ctx.strokeStyle = on ? '#ffd24a' : 'rgba(255,255,255,0.2)'; ctx.lineWidth = on ? 3 : 1.5; rr(ctx, r.x, r.y - up, r.w, r.h, 8); ctx.stroke(); ctx.restore();
         U.plain(ctx, id ? st.name : 'ALEATORIO', r.x + r.w / 2, r.y + r.h + 17, 12, on ? '#ffd27a' : '#fff', 'center', true);
       });
       const st = cur && DB.Stages[cur]; U.panel(ctx, 40, 452, 880, 50); U.plain(ctx, st ? st.subtitle : 'Cada combate se juega en un escenario distinto elegido al azar.', 62, 483, 15, '#fff4e0', 'left');

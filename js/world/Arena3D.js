@@ -118,6 +118,12 @@ DB.Arena3D = class {
       for (const b of this.gl.brk) { if (b.dead || b.kind !== 'collapse' || f.z > (b.h || 600)) continue; if (Math.abs(fx - b.x) > (b.w || b.r * 2) / 2 + 30 || Math.abs(fy - b.z) > (b.d || b.r * 2) / 2 + 30) continue;
         DB.ArenaGLBuild.smash(this.gl, b.x, b.z, 10, 2); const dmg = Math.round(f.stats.maxHp * 0.04); f.hp = Math.max(f.immortal ? 1 : 1, f.hp - dmg); f.kbx *= 0.25;
         w.effects.kiBoom(f.x, f.y - f.z - 60, 70, '200,190,170', true); w.effects.popup(f.x, f.y - f.z - f.stats.hurtH - 14, `¡DERRUMBE! -${dmg}`, '#ffd27a', 24); w.cameraShake(12); w.hitStop = Math.max(w.hitStop, 0.12); DB.Audio.play('bigBoom'); this.punch = Math.max(this.punch || 0, 0.15); break; } }
+    if (this.gl && DB.ArenaGL.ok && DB.ArenaGLBuild.decal) {   // CRÁTERES Y QUEMADURAS en 3D (calcomanías en el suelo de la escena): perspectiva real y tapados por lo que tienen delante
+      const GB = DB.ArenaGLBuild, ins = q => this.inside(...this.toS(q.x, q.y), -10);
+      for (const c of this.craters) if (!c.d) c.d = GB.decal(this.gl, c.x, c.y, c.r * (c.big ? 1.9 : 1.5), c.big ? 'bigcrater' : 'crater', ins(c), true);
+      for (const q of this.scorch) { if (!q.d) q.d = GB.decal(this.gl, q.x, q.y, q.r * 1.5, 'scorch', ins(q), true); q.d.material.opacity = Math.min(1, q.t * 6) * Math.max(0, 1 - q.t / 14); }
+      if (this._dk) for (const q of this._dk) if (!this.craters.includes(q) && !this.scorch.includes(q) && q.d) { this.gl.scene.remove(q.d); q.d.geometry.dispose(); q.d.material.dispose(); q.d = null; }
+      this._dk = this.craters.concat(this.scorch); }
     for (const c of this.craters) c.t += dt; for (let i = this.ripples.length - 1; i >= 0; i--) if ((this.ripples[i].t += dt) > 0.8) this.ripples.splice(i, 1);
     for (const f of (w.royale ? w.fighters : [p, o])) if (f.wallCd > 0) f.wallCd -= dt;
     for (let i = this.scorch.length - 1; i >= 0; i--) { const q = this.scorch[i]; q.t += dt; if (q.keep && q.t > 10) q.t = 10; if (q.t > 14) this.scorch.splice(i, 1); }
@@ -190,11 +196,11 @@ DB.Arena3D = class {
         ctx.fillStyle = hit ? 'rgba(255,230,180,0.5)' : 'rgba(255,40,30,0.16)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); if (!hit) { ctx.fillStyle = 'rgba(255,60,40,0.32)'; ctx.beginPath(); ctx.ellipse(x, y, rx * q, ry * q, 0, 0, 6.283); ctx.fill(); }
         ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,70,50,0.95)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.stroke(); }
       ctx.restore(); }
-    for (const c of this.craters) { const [x, y, s] = this.projW(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = rx * this.flat(c.x, c.y);
+    if (!(this.gl && DB.ArenaGL.ok)) for (const c of this.craters) { const [x, y, s] = this.projW(c.x, c.y, 0), k = Math.min(1, c.t * 8), rx = c.r * s * 1.4 * k, ry = rx * this.flat(c.x, c.y);
       if (c.big) { ctx.fillStyle = 'rgba(40,30,22,0.5)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 1.25, ry * 1.25, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(16,12,10,0.4)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.2, rx * 0.5, ry * 0.45, 0, 0, 6.283); ctx.fill(); for (let i = 0; i < 9; i++) { const an = i * 0.698 + c.r, d = 1.1 + (i % 3) * 0.08; ctx.fillStyle = i % 2 ? 'rgba(120,104,88,0.85)' : 'rgba(80,68,56,0.85)'; ctx.fillRect(x + Math.cos(an) * rx * d - 3 * s * 4, y + Math.sin(an) * ry * d - 2 * s * 4, 6 * s * 4, 4 * s * 4); } }
       ctx.fillStyle = 'rgba(50,40,30,0.4)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.283); ctx.fill(); ctx.fillStyle = 'rgba(30,24,18,0.35)'; ctx.beginPath(); ctx.ellipse(x, y + ry * 0.15, rx * 0.65, ry * 0.6, 0, 0, 6.283); ctx.fill();
       ctx.strokeStyle = 'rgba(255,250,235,0.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, Math.PI * 1.05, Math.PI * 1.95); ctx.stroke(); }
-    for (const c of this.scorch) { const [x, y, s] = this.projW(c.x, c.y, 0), a = Math.min(1, c.t * 6) * Math.max(0, 1 - c.t / 14), rx = c.r * s * 1.5, ry = rx * this.flat(c.x, c.y);
+    if (!(this.gl && DB.ArenaGL.ok)) for (const c of this.scorch) { const [x, y, s] = this.projW(c.x, c.y, 0), a = Math.min(1, c.t * 6) * Math.max(0, 1 - c.t / 14), rx = c.r * s * 1.5, ry = rx * this.flat(c.x, c.y);
       ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(30,22,16,${0.55 * a})`); g.addColorStop(0.55, `rgba(60,44,30,${0.3 * a})`); g.addColorStop(1, 'rgba(60,44,30,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.283); ctx.fill();
       if (c.t < 2.5) { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${c.c},${(1 - c.t / 2.5) * 0.6})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, rx * 0.55, 0, 6.283); ctx.stroke(); } ctx.restore(); }
     for (const L of this.lifts) { const [x, y, s] = this.projW(L.x, L.y, L.z), a = Math.min(1, (L.life - L.t) * 3), q = L.s * s; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.rotate(L.r); ctx.fillStyle = '#7d7466'; ctx.fillRect(-q / 2, -q / 2, q, q * 0.8); ctx.fillStyle = '#b8ae96'; ctx.fillRect(-q / 2, -q / 2, q, q * 0.3); ctx.restore(); }

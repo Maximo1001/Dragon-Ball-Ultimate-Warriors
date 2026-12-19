@@ -21,7 +21,7 @@ DB.Scenes = DB.Scenes || {};
       ctx.save(); ctx.translate(W / 2, 150); ctx.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); ctx.globalAlpha = k; U.logo(ctx, 0, 0, 1, t); ctx.restore(); ctx.globalAlpha = 1;
       if (t - this.t0 < 0.5) { ctx.fillStyle = `rgba(255,255,255,${1 - (t - this.t0) / 0.5})`; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); }
       if (Math.floor(t * 2) % 2) U.text(ctx, DB.Touch.active ? 'TOCA LA PANTALLA' : 'PRESIONA ENTER', W / 2, 296, 34, ['#fff7b0', '#ff8a1e'], 'center');
-      U.plain(ctx, 'Versión de prueba · fondos y sonidos provisionales · haz clic en el juego para activar el teclado', W / 2, H - 12, 12, 'rgba(255,255,255,0.8)', 'center');
+      U.hint(ctx, 'Versión de prueba · fondos y sonidos provisionales · haz clic en el juego para activar el teclado');
     }
   };
 
@@ -53,7 +53,7 @@ DB.Scenes = DB.Scenes || {};
       if (info) { U.text(ctx, info[0], 520, 416, 24, ['#fff7b0', '#ffc46a']); this.wrap(ctx, info[1], 520, 440, 380, 14); }
       else { const d = { 3: ['CONFIGURACIÓN', 'Volumen, dificultad, sacudida de cámara, ayuda en pantalla y controles táctiles.'], 4: ['CONTROLES Y MOVIMIENTOS', 'Qué hace cada tecla y la lista de técnicas de cada personaje.'], 5: ['VISOR DE ANIMACIONES', 'Cada animación con sus números de fotograma y la galería completa de sprites.'] }[sel];
         U.text(ctx, d[0], 520, 416, 24, ['#fff7b0', '#ffc46a']); this.wrap(ctx, d[1], 520, 440, 380, 14); }
-      U.plain(ctx, '↑↓ elegir · ENTER aceptar · ESC volver', W / 2, H - 12, 12, 'rgba(255,255,255,0.8)', 'center');
+      U.hint(ctx, '↑↓ elegir · ENTER aceptar · ESC volver');
     },
     wrap(ctx, text, x, y, w, size) {
       ctx.font = `${size}px ${DB.UI.BODY}`; ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; let line = '', yy = y;
@@ -106,7 +106,7 @@ DB.Scenes = DB.Scenes || {};
         U.plain(ctx, '(+n) = técnicas alternativas que podrás elegir', 600, 322 + 5 * 32 + 6, 11, '#ffe08a');
         U.button(ctx, 800, 308, 125, 34, '¡ELEGIR!', false, null, t);
       }
-      U.plain(ctx, '← → elegir · ENTER confirmar · ESC volver', W / 2, H - 10, 12, 'rgba(255,255,255,0.85)', 'center');
+      U.hint(ctx, '← → elegir · ENTER confirmar · ESC volver');
     }
   };
 
@@ -172,7 +172,7 @@ DB.Scenes = DB.Scenes || {};
     draw(g, ctx) {
       if (g.settingsReturn === 'paused' && g.world) { g.world.draw(ctx); ctx.fillStyle = 'rgba(0,0,10,0.7)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); } else U.background(ctx, g.t);
       U.text(ctx, 'CONFIGURACIÓN', W / 2, 78, 46, ['#fff7b0', '#ffc46a'], 'center'); this.menu.draw(ctx, 200, 94, 560, 33, 3, g.t);
-      U.plain(ctx, '↑↓ elegir · ← → cambiar · ENTER aceptar · ESC volver · los cambios se guardan solos', W / 2, H - 14, 13, 'rgba(255,255,255,0.85)', 'center');
+      U.hint(ctx, '↑↓ elegir · ← → cambiar · ENTER aceptar · ESC volver · los cambios se guardan solos');
     }
   };
 
@@ -241,7 +241,7 @@ DB.Scenes = DB.Scenes || {};
         part.forEach((k, i) => { const cx = 18 + (i % 6) * 154, cy = 86 + Math.floor(i / 6) * 100, m = man[k], sc = m.w > 60 || m.h > 60 ? 1 : 2;
           ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(cx, cy, 146, 94); const fy = m.m === 'fx' ? cy + 42 : cy + 80;
           ctx.save(); ctx.beginPath(); ctx.rect(cx, cy, 146, 94); ctx.clip(); DB.drawFrame(ctx, e.set, parseInt(k, 10), cx + 73, fy, 1, { scale: sc }); ctx.restore(); U.plain(ctx, String(parseInt(k, 10)), cx + 6, cy + 14, 14, '#ffd27a', 'left', true); });
-        U.plain(ctx, `Página ${this.page + 1}/${pages} · ← → página · ↑↓ cambiar personaje · ENTER volver al visor · ESC salir`, W / 2, H - 12, 13, '#fff', 'center');
+        U.hint(ctx, `Página ${this.page + 1}/${pages} · ← → página · ↑↓ cambiar personaje · ENTER volver al visor · ESC salir`);
       } else {
         const names = this.names(); U.panel(ctx, 20, 85, 250, 410);
         const first = Math.max(0, Math.min(this.ai - 8, names.length - 17));
@@ -252,7 +252,7 @@ DB.Scenes = DB.Scenes || {};
         U.text(ctx, names[this.ai].toUpperCase(), 315, 130, 30, ['#fff7b0', '#ffc46a']);
         U.plain(ctx, `Fotogramas: [${def.frames.join(', ')}]`, 315, 160, 16, '#fff', 'left', true); U.plain(ctx, `Tiempo: ${def.dur ? def.dur.join(' / ') + ' ms' : def.fps + ' fps'}${def.loop ? ' · en bucle' : ''}`, 315, 184, 15, '#ffe08a');
         U.plain(ctx, `Fotograma actual: ${this.anim.frameNumber}`, 315, 208, 16, '#ffd27a', 'left', true);
-        U.plain(ctx, '← → personaje/forma · ↑↓ animación · ENTER galería de sprites · ESC salir', W / 2, H - 12, 13, '#fff', 'center');
+        U.hint(ctx, '← → personaje/forma · ↑↓ animación · ENTER galería de sprites · ESC salir');
       }
     }
   };

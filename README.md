@@ -21,6 +21,8 @@ El menú JUGAR separa los dos bloques del juego:
 - **Equilibrio**: en base todos igualados (los que ya vienen transformados, como Gohan Bestia o los Broly, algo más fuertes); cada transformación sube un poco y Goku Ultra Instinto es el más roto. Los que no se transformaban tienen MÁXIMO PODER.
 - **Escenarios a ras de suelo** (el círculo de combate es el propio terreno) con fondos por capas y **decorado destructible**: las explosiones dejan cráteres, humo y rompen árboles, farolas, rocas y cristales.
 - **Fondo del océano**: escenario nuevo bajo el agua.
+- **5 luchadores nuevos**: Vegeta Blue, Goku SSJ4 (Daima), Vegeta SSJ3 (Daima), Broly SSJ3 y Omega Shenron, con sus técnicas y definitivos.
+- **Menús rediseñados** con transiciones de viñetas de manga.
 - **Ciudad Abierta**: modo del 1 VS 1 con un mapa gigante exclusivo; los edificios se derrumban al estamparse contra ellos o con los definitivos.
 - **Tienda** con trajes de colores, auras, títulos, Radar del Dragón y esferas (las cápsulas solo valen contra la CPU en beat 'em up, Supervivencia, Jefes y Torneo del Poder).
 - **Jefes seguidos**, **Desafío del día** y **auras** de colores en la tienda.
@@ -94,5 +96,7 @@ docs/ARQUITECTURA.md   detalles técnicos e historial de cambios
 - Animaciones y efectos de los definitivos y especiales cinemáticos: **Dragon Ball Z Legends 3** (fangame, Geneildo Santos), del paquete ZMoves del proyecto de javier132006 (`assets/zl3/m`).
 - Escenas de **Dragon Ball Z** y **Dragon Ball Super** (Toei Animation) y viñetas del manga de **Akira Toriyama** (Shueisha), aportadas por el autor para la Historia Z (`assets/video`, `js/data/mangaPanels.js`).
 - Shenron dibujado a mano con canvas: código del proyecto de javier132006 (`js/graphics/ShenronDraw.js`).
+- Sprites y animaciones de Vegeta Blue, Goku SSJ4 (Daima), Vegeta SSJ3 (Daima) y Broly SSJ3: hojas de **Andresz2021** (DeviantArt, canal «Andrés gamen animations»), troceadas en `assets/sprites/vblue_a`, `gssj4_d`, `vssj3_d` y `broly_ssj3`.
+- Sprites y animaciones de Omega Shenron: hoja de **Raissan** (`assets/sprites/omega_sh`).
 - Sprites y animaciones de Goku Ultra Ego: pack de **Andrés Gamen**, en el formato de Z Legends 3 que montó javier132006 (`assets/zl3/m/gokuue*`).
 - Motor 3D del escenario del 1 VS 1: **three.js r128** (licencia MIT, © three.js authors), en `js/vendor/three.min.js`.

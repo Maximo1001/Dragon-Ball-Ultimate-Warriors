@@ -117,7 +117,7 @@ DB.Scenes = DB.Scenes || {};
         if (rk) { ctx.save(); ctx.translate(r.x + r.w - 210, r.y + 44); ctx.rotate(-0.15); U.burst(ctx, 0, 0, 30, 28, 12, 0.25, i); ctx.fillStyle = { S: '#ffb400', A: '#ff6a2a', B: '#3fa0ff', C: '#3fbf5a', D: '#8a8f9a' }[rk]; ctx.fill(); U.ink(ctx, 2.5); U.sfx(ctx, rk, 0, 12, 32, '#ffffff', 'center', false); ctx.restore(); }
         if (lock) U.text(ctx, '🔒', r.x + 100, r.y + 58, 22, '#fff', 'center'); }); ctx.restore();
       if (sg.chapters.length > 4) { const tot = sg.chapters.length, th = 380 * 4 / tot, ty = 104 + (380 - th) * (this.cs || 0) / (tot - 4); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(944, 104, 5, 380); ctx.fillStyle = sg.color; ctx.fillRect(944, ty, 5, th); }   // barra de desplazamiento
-      U.plain(ctx, '← → saga  ·  ↑ ↓ capítulo  ·  ENTER jugar  ·  ESC volver', W / 2, H - 12, 12, 'rgba(255,255,255,0.75)', 'center', true);
+      U.hint(ctx, '← → saga  ·  ↑ ↓ capítulo  ·  ENTER jugar  ·  ESC volver');
     }
   };
 
@@ -148,8 +148,8 @@ DB.Scenes = DB.Scenes || {};
         for (let i = 0; i < 70; i++) { const r = DB.Stage.n(i, 81), q = DB.Stage.n(i, 83), y = ((q * H + (g.t - this.t0) * (60 + r * 90)) % (H + 20)) - 10, x = r * W + Math.sin(g.t * 2 + i) * 12; ctx.fillStyle = ['#ffcf1f', '#e8261c', '#2f9bff', '#3fbf5a', '#ffffff'][i % 5]; ctx.fillRect(x, y, 6, 3 + (i % 3) * 2); }   // confeti
         U.burst(ctx, W / 2, 290, 220, 150, 20, 0.22, 5); ctx.fillStyle = '#ffcf1f'; ctx.fill(); U.ink(ctx, 5); U.burst(ctx, W / 2, 290, 170, 116, 20, 0.18, 2); ctx.fillStyle = PAPER; ctx.fill();
         portrait(ctx, me, null, W / 2, 380, 170, 1); U.sfx(ctx, '¡CAMPEÓN!', W / 2, 200, 64, ['#fff6b0', '#ffb400'], 'center'); U.plain(ctx, `Torneos ganados: ${(DB.Settings.tour || {}).wins || 1}`, W / 2, 455, 15, '#ffffff', 'center', true); ctx.restore();
-        U.plain(ctx, 'ENTER continuar', W / 2, H - 14, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
-      if (S.out) { ctx.fillStyle = 'rgba(10,8,10,0.55)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); U.sfx(ctx, 'ELIMINADO', W / 2, 280, 70, ['#ffd0c8', '#e8261c'], 'center'); U.plain(ctx, `Has caído en ${['cuartos de final', 'la semifinal', 'la gran final'][S.round]}. ¡Entrena y vuelve!`, W / 2, 320, 16, '#ffffff', 'center', true); U.plain(ctx, 'ENTER volver', W / 2, H - 14, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
+        U.hint(ctx, 'ENTER continuar'); return; }
+      if (S.out) { ctx.fillStyle = 'rgba(10,8,10,0.55)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H); U.sfx(ctx, 'ELIMINADO', W / 2, 280, 70, ['#ffd0c8', '#e8261c'], 'center'); U.plain(ctx, `Has caído en ${['cuartos de final', 'la semifinal', 'la gran final'][S.round]}. ¡Entrena y vuelve!`, W / 2, 320, 16, '#ffffff', 'center', true); U.hint(ctx, 'ENTER volver'); return; }
       U.button(ctx, W / 2 - 150, 470, 300, 50, `¡COMBATIR! · ${['CUARTOS', 'SEMIFINAL', 'GRAN FINAL'][S.round]}`, true, null, t);
       U.plain(ctx, 'ENTER combatir  ·  ESC abandonar el torneo', W / 2, H - 8, 12, 'rgba(255,255,255,0.75)', 'center', true);
     }
@@ -171,7 +171,7 @@ DB.Scenes = DB.Scenes || {};
       U.plain(ctx, `SIGUIENTE RIVAL · ${(DB.ARENAS[S.next.stage] || {}).name || ''}`, 710, 495, 12, '#ffc46a', 'center', true);
       U.plain(ctx, `VIDA: ${Math.round(S.hp * 100)} %`, 250, 495, 13, S.hp > 0.5 ? '#9fffa0' : '#ffb0a0', 'center', true);
       U.text(ctx, 'VS', W / 2, 360, 60, ['#ffffff', '#ff8a1e'], 'center');
-      U.plain(ctx, 'ENTER: luchar · ESC: retirarse (guarda el récord)', W / 2, H - 14, 13, '#fff', 'center', true);
+      U.hint(ctx, 'ENTER: luchar · ESC: retirarse (guarda el récord)');
     }
   };
   // ======================================================================== MODO JEFE: elegir jefe
@@ -194,12 +194,12 @@ DB.Scenes = DB.Scenes || {};
       if (rush) { U.text(ctx, 'JEFES SEGUIDOS', 690, 112, 36, ['#fff6b0', '#ffb400'], 'center'); U.plain(ctx, 'LOS 8 JEFES SIN DESCANSO', 690, 134, 12, '#ffd27a', 'center', true);
         L.forEach((b, i) => portrait(ctx, b.id, b.form, 500 + i * 54, 330 + (i % 2) * 18, 92, -1));
         U.panel(ctx, 470, 376, 440, 66); DB.Scenes.menu.wrap(ctx, 'Lucha contra los ocho jefes seguidos. La vida que te quede pasa al siguiente combate (recuperas un 30 %). Si caes, vuelves a empezar. La primera vez que los superes todos: 10 000 Z.', 488, 402, 410, 14);
-        U.button(ctx, 560, 450, 300, 50, '¡EMPEZAR!', true, null, t); U.plain(ctx, '↑↓ elegir · ENTER elegir tu guerrero · ESC volver', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
+        U.button(ctx, 560, 450, 300, 50, '¡EMPEZAR!', true, null, t); U.hint(ctx, '↑↓ elegir · ENTER elegir tu guerrero · ESC volver'); return; }
       const sc = 1 + 0.03 * Math.sin(t * 2); ctx.save(); ctx.translate(690, 360); ctx.scale(sc, sc); ctx.translate(-690, -360); portrait(ctx, B.id, B.form, 690, 366, 205 * Math.min(1.2, B.giant / 1.5), -1); ctx.restore();
       U.text(ctx, B.name, 690, 112, 36, ['#ffffff', '#ff6a3c'], 'center'); U.plain(ctx, B.title + '  ·  ' + ((DB.ARENAS[B.stage] || {}).name || ''), 690, 134, 12, '#ffd27a', 'center', true);
       U.panel(ctx, 470, 376, 440, 66); DB.Scenes.menu.wrap(ctx, B.intro, 488, 402, 410, 14);
       U.button(ctx, 560, 450, 300, 50, '¡A POR ÉL!', true, null, t);
-      U.plain(ctx, '↑↓ elegir jefe · ENTER elegir tu guerrero · ESC volver', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center', true);
+      U.hint(ctx, '↑↓ elegir jefe · ENTER elegir tu guerrero · ESC volver');
     }
   };
   // ======================================================================== DESAFÍOS: lista
@@ -222,7 +222,7 @@ DB.Scenes = DB.Scenes || {};
       const c = L[this.sel]; portrait(ctx, c.p, c.pForms && c.pForms[0], 590, 360, 200, 1); portrait(ctx, c.o, null, 830, 360, 200, -1); U.text(ctx, 'VS', 710, 300, 40, ['#ffffff', '#ff8a1e'], 'center');
       U.plain(ctx, `${DB.Characters[c.p].name}  contra  ${DB.Characters[c.o].name}`, 710, 392, 14, '#ffc46a', 'center', true);
       U.panel(ctx, 480, 404, 454, 92); DB.Scenes.menu.wrap(ctx, c.desc, 498, 430, 420, 15);
-      U.plain(ctx, '↑↓ elegir · ENTER luchar · ESC volver', W / 2, H - 12, 13, '#fff', 'center', true);
+      U.hint(ctx, '↑↓ elegir · ENTER luchar · ESC volver');
     }
   };
 })();

@@ -18,14 +18,14 @@ DB.KiFx_CANON = {
   genkidama: '130,200,255', blueGenki: '90,180,255', bigBang: '130,200,255', bigBangBlue: '120,200,255', ueBigBang: '190,80,255', judgmentSphere: '190,110,255', destructionSphere: '255,120,60', godMeteor: '255,80,140', deathBall: '255,110,60',
   calamityBall: '200,90,180', moroSphere: '160,90,230', keflaSphere: '150,255,100', uiSphere: '200,230,255', gueSphere: '190,80,255', gueDestruction: '190,80,255', rocketPunch: '255,150,60', brolyMeteor: '120,255,110'
 };
-DB.KiFx_CHAR = { brolys: '150,255,60', goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
+DB.KiFx_CHAR = { vblue: '120,220,255', gssj4: '140,210,255', vssj3: '255,225,110', brolyssj3: '150,255,90', omega: '255,120,110', brolys: '150,255,60', goku: '120,190,255', vegeta: '255,215,90', gokublack: '170,110,230', gohan: '255,240,150', piccolo: '255,230,110', krillin: '255,220,120', bardock: '120,170,255', broly: '120,255,110', vegito: '120,190,255',
   gogeta: '110,190,255', kefla: '150,255,100', hit: '190,120,255', bfreezer: '220,90,255', moro: '170,100,240', superbuu: '255,120,200', kidbuu: '255,120,200', bills: '190,110,255', cell: '130,230,100', a16: '255,210,90', a17: '120,240,150', a18: '255,220,110', raditz: '190,90,255', turles: '200,90,180' };
 DB.KiFx_FORM = { 'goku.kaioken': '255,80,70', 'goku.ssj1': '255,220,90', 'goku.ssj3': '255,215,80', 'vegeta.god': '255,90,90', 'vegeta.ssj': '255,220,90', 'freezer.black': '220,110,255', 'goku.god': '255,90,90', 'goku.blue': '80,180,255', 'goku.ui': '200,230,255', 'goku.ue': '200,80,255', 'vegeta.blue': '80,180,255', 'vegeta.ue': '200,80,255',
   'gokublack.ssj': '255,220,90', 'gokublack.rose': '255,90,180', 'gokublack.rui': '255,90,180', 'broly.lssj': '120,255,110', 'broly.god': '255,80,130', 'vegito.ssj': '255,220,90', 'vegito.ssj2': '255,220,90', 'vegito.blue': '80,180,255', 'vegito.ue': '190,90,255',
   'gogeta.blue': '80,180,255', 'gohan.beast': '230,230,255', 'piccolo.orange': '255,150,50', 'bardock.ssj': '255,220,90', 'cell.perfect': '130,230,100' };
 DB.KiFx = {
   /** Color de una técnica con sentido en el anime: técnica concreta → forma → personaje → aura. */
-  colorFor(sk, f) { return DB.KiFx_CANON[sk.id] || (f && (DB.KiFx_FORM[f.character.id + '.' + f.formId] || DB.KiFx_CHAR[f.character.id])) || (f && f.auraColor) || '150,210,255'; },
+  colorFor(sk, f) { return DB.KiFx_CANON[sk.id] || sk.kc || (f && (DB.KiFx_FORM[f.character.id + '.' + f.formId] || DB.KiFx_CHAR[f.character.id])) || (f && f.auraColor) || '150,210,255'; },
 
   beamStyle(sk) {
     const n = (sk.name || '').toUpperCase(), cost = sk.cost || 40, tier = cost >= 60 ? 2 : cost <= 30 ? 0 : 1;

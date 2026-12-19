@@ -16,7 +16,7 @@ T = {
   'gogeta': (115, 156), 'krillin': (1, 124), 'moro': (2, 168), 'bfreezer': (8, 140),
   'broly': (4, 178), 'broly_lssj': (9, 196), 'raditz': (3, 156), 'piccolo': (3, 160), 'bardock': (3, 150), 'bardock_ssj': (9, 150),
   'goku_ssj3': (1, 152), 'vegeta_god': (2, 146), 'broly_god': (14, 196), 'gblack_rui': (125, 150), 'piccolo_orange': (41, 150), 'cell1': (1, 160), 'cell2': (1, 166), 'cell3': (1, 160), 'a16': (1, 174), 'a17': (1, 148), 'a18': (1, 138),
-  'vegito': (20, 154), 'vegito_ssj': (1, 154), 'vegito_ssj2': (10, 154), 'vegito_blue': (28, 154), 'vegito_ue': (7, 154), 'goku_ue': (22, 152),
+  'vegito': (20, 154), 'vegito_ssj': (1, 154), 'vegito_ssj2': (10, 154), 'vegito_blue': (28, 154), 'vegito_ue': (7, 154), 'goku_ue': (22, 152), 'vblue_a': (13, 147), 'omega_sh': (16, 190), 'gssj4_d': (75, 152), 'vssj3_d': (22, 150), 'broly_ssj3': (24, 200),
 }
 POSTER = {}
 # fotogramas de efecto muy grandes (nubes de transformación): factor extra sobre la escala del set
