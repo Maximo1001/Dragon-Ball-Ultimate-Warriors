@@ -54,15 +54,14 @@
       const t = g.t, p = P(); U.background(ctx, t, 'kame_bg'); ctx.fillStyle = 'rgba(8,10,20,0.55)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
       U.text(ctx, 'CORPORACIÓN CÁPSULA', W / 2, 62, 42, GOLD, 'center');
       U.panel(ctx, 760, 20, 180, 44, 0.9); U.plain(ctx, `${p.zeni} Z`, 928, 50, 20, '#ffe66a', 'right', true); U.plain(ctx, 'ZENI', 776, 49, 12, '#ffd27a', 'left', true);
-      TABS.forEach((s, i) => { const r = this.tabRect(i), on = i === this.tab; U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.98 : 0.6); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); } U.plain(ctx, s, r.x + r.w / 2, r.y + 25, 14, on ? '#fff' : '#bfc3cf', 'center', true); });
+      TABS.forEach((s, i) => { const r = this.tabRect(i); U.tab(ctx, r.x, r.y, r.w, r.h, s, i === this.tab, 'cap' + i); });
       if (this.tab === 5) this.drawBalls(g, ctx);
       else { const R = this.rows();
         if (this.tab === 2) U.plain(ctx, `HUECOS: ${p.caps.length} / ${p.slots}  ·  solo valen en beat 'em up, Supervivencia, Jefes y Torneo del Poder`, W / 2, 142, 12, '#ffd27a', 'center', true);
         if (this.tab === 3) { const st = p.st; U.plain(ctx, `TU TÍTULO: ${DB.Progress.titleName()}  ·  ${st.wins} victorias de ${st.fights} combates  ·  ${st.rankS} rangos S  ·  ${Object.keys(p.ach).length}/${DB.ACHIEVEMENTS.length} logros`, W / 2, 142, 12, '#ffd27a', 'center', true); }
         if (this.tab === 4) U.plain(ctx, `${Object.keys(p.ach).length} / ${DB.ACHIEVEMENTS.length} LOGROS`, W / 2, 142, 12, '#ffd27a', 'center', true);
         for (let k = 0; k < this.VIS; k++) { const i = this.cs + k; if (i >= R.length) break; const r = this.rowRect(k), row = R[i], on = i === this.sel;
-          U.panel(ctx, r.x, r.y + 6, r.w, r.h, on ? 0.95 : 0.72); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y + 6, r.w, r.h); }
-          if (row.ok) { ctx.fillStyle = '#3fbf5a'; ctx.fillRect(r.x, r.y + 6, 6, r.h); }
+          U.row(ctx, r.x, r.y + 6, r.w, r.h, on, row.ok, 'cap' + this.tab + ':' + k);
           U.plain(ctx, row.name, r.x + 18, r.y + 26, 15, row.dim ? '#8d8a84' : '#fff', 'left', true); U.plain(ctx, row.sub, r.x + 18, r.y + 43, 11, row.dim ? '#77746e' : '#d0cbbf', 'left', false);
           U.plain(ctx, row.right, r.x + r.w - 16, r.y + 33, 15, row.ok ? '#7dffb0' : '#ffe66a', 'right', true); }
         if (R.length > this.VIS) { const th = 336 * this.VIS / R.length, ty = 152 + (336 - th) * this.cs / (R.length - this.VIS); ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(926, 152, 5, 336); ctx.fillStyle = '#ffc46a'; ctx.fillRect(926, ty, 5, th); } }

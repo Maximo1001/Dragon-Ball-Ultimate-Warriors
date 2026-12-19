@@ -98,7 +98,7 @@ DB.Scenes = DB.Scenes || {};
       const t = g.t, done = DB.Settings.story || {}; U.background(ctx, t, 'namek_bg'); U.text(ctx, 'HISTORIA Z', W / 2, 70, 46, GOLD, 'center');
       const all = DB.storyChapters(), nd = all.filter(c => done[c.id]).length; U.plain(ctx, `${nd} / ${all.length} COMBATES SUPERADOS`, W / 2, 92, 13, '#ffd27a', 'center', true);
       DB.VS_STORY.forEach((sg, i) => { const r = this.sagaRect(i), on = i === this.saga, k = sg.chapters.filter(c => done[c.id]).length;
-        const ox = DB.UI.ease('vst' + i, on ? 10 : 0); U.slant(ctx, r.x + ox, r.y, r.w, r.h, 12, 3); ctx.fillStyle = on ? PAPER : 'rgba(14,13,18,0.88)'; ctx.fill(); U.ink(ctx, on ? 3 : 1.5, on ? '#ffffff' : false);
+        const ox = DB.UI.ease('vst' + i, on ? 10 : 0); U.slant(ctx, r.x + ox, r.y, r.w, r.h, 12, 3); if (on) { const gg = ctx.createLinearGradient(r.x, r.y, r.x + r.w, r.y + r.h); gg.addColorStop(0, '#ff8a1e'); gg.addColorStop(1, '#ffcf3a'); ctx.fillStyle = gg; ctx.save(); ctx.shadowColor = 'rgba(255,150,30,0.7)'; ctx.shadowBlur = 18; ctx.fill(); ctx.restore(); } else { ctx.fillStyle = 'rgba(14,13,18,0.82)'; ctx.fill(); } ctx.strokeStyle = on ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.14)'; ctx.lineWidth = on ? 1.5 : 1; ctx.stroke();
         ctx.fillStyle = sg.color; ctx.fillRect(r.x + ox + 6, r.y + 8, 6, r.h - 16);
         ctx.font = `22px "Bangers", Impact, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = on ? INK : '#f2eee4'; ctx.fillText(sg.name, r.x + ox + 24, r.y + 31);
         ctx.font = `bold 12px ${U.BODY}`; ctx.textAlign = 'right'; ctx.fillStyle = k === sg.chapters.length ? '#3fbf5a' : on ? '#7a5a2a' : '#ffd27a'; ctx.fillText(`${k}/${sg.chapters.length}${k === sg.chapters.length ? ' ✔' : ''}`, r.x + ox + r.w - 16, r.y + 30); });

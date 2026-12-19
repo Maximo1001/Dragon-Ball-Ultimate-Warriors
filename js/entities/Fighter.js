@@ -166,7 +166,7 @@ DB.Fighter = class {
     const fast = Math.abs(this.fvx) + Math.abs(this.fvz) > sp * 0.6, F = this.form.anims;
     if (fast) { this.ghostT = (this.ghostT || 0) - dt; if (this.ghostT <= 0) { this.ghostT = 0.05; this.ghosts.push({ x: this.x, y: this.y, z: this.z, f: this.facing, set: this.anim.set, n: this.anim.frameNumber, t: 0.16 }); } }
     const moving = mx || my; if (moving && this.state !== 'walk') this.setState('walk'); else if (!moving && this.state !== 'idle') this.toIdle();
-    const pose = mx && Math.abs(this.fvx) > sp * 0.45 && F.dash ? 'dash' : my < 0 && F.jump ? 'jump' : my > 0 && F.fall ? 'fall' : 'idle'; if (this.animName !== pose) this.play(pose);
+    const pose = mx && Math.abs(this.fvx) > sp * 0.45 && (F.flyDash || F.dash) ? (F.flyDash ? 'flyDash' : 'dash') : my < 0 && (F.flyUp || F.jump) ? (F.flyUp ? 'flyUp' : 'jump') : my > 0 && (F.flyDown || F.fall) ? (F.flyDown ? 'flyDown' : 'fall') : F.flyIdle ? 'flyIdle' : 'idle'; if (this.animName !== pose) this.play(pose);   // poses de vuelo propias si las tiene
   }
   locomotion(dt, world) {
     const it = this.intent, ch = this.character;
@@ -377,7 +377,8 @@ DB.Fighter = class {
       if (e.blink) world.blink(this, this.currentSkill);
       if (e.fire) world.skillFire(this, this.currentSkill);
       if (e.zfx || e.pfx) this.skillZfx(e, world);
-      if (e.strike) this.strikeFoe(world, sk, e.strike);   // golpe que cae SOBRE el rival (rayo, hielo, pilares...): ver strikeFoe
+      if (e.strike) this.strikeFoe(world, sk, e.strike);
+      if (e.dome) world.effects.dome(this.x, this.y, e.dome[0], sk.flash || this.auraColor, e.dome[1]);   // cúpula de energía alrededor (Estallido Final...)   // golpe que cae SOBRE el rival (rayo, hielo, pilares...): ver strikeFoe
       if (e.end) { if (sk.type === 'melee' && sk.aoe) world.combat.aoe(this, this.x + this.facing * 90, sk.aoe); this.toIdle(); return; }   // remate en área (Guadaña divina, etc.)
     }
   }

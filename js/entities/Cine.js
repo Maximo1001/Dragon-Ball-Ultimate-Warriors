@@ -41,7 +41,7 @@ Object.assign(DB.Fighter.prototype, {
   },
   atFx(world, q) {   // q = [momento, set, anim, dónde, adelante, altura, escala]
     const f = this.cine.foe, foe = q[3] === 'foe', bx = foe ? f.x : this.x, by = foe ? f.y : this.y, bz = foe ? f.z : this.z;
-    this.cineFx(world, q[1], q[2], bx + this.facing * (q[4] || 0), by - bz - (q[5] || 0), q[6] || 1, this.facing);
+    this.cineFx(world, q[1], q[2], bx + this.facing * (q[4] || 0), by - bz - (q[5] || 0), q[6] || 1, this.facing, q[8] || 0, q[7] || 0, q[9] || 0);   // q[7] = segundos en bucle, q[8]/q[9] = velocidad
   },
   /** Golpe de la cinemática: daño ya repartido, sin tope de malabares ni escalado de combo. */
   cineHit(world, dmg, last) {

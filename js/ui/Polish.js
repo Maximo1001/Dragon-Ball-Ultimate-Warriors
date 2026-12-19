@@ -85,6 +85,26 @@
     const parts = String(s).split('·').map(q => q.trim()).filter(Boolean); ctx.font = `600 12px ${U.BODY || 'sans-serif'}`; const gap = 28, ws = parts.map(q => ctx.measureText(q).width), tot = ws.reduce((a, b) => a + b, 0) + gap * (parts.length - 1); let x = W / 2 - tot / 2; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     parts.forEach((q, i) => { ctx.fillStyle = 'rgba(240,236,228,0.88)'; ctx.fillText(q, x, H - 11); x += ws[i]; if (i < parts.length - 1) { ctx.fillStyle = GOLD; ctx.save(); ctx.translate(x + gap / 2, H - 11); ctx.rotate(Math.PI / 4); ctx.fillRect(-2.5, -2.5, 5, 5); ctx.restore(); x += gap; } }); ctx.restore(); };
 
+  /** PESTAÑA: etiqueta inclinada; la activa en degradado con subrayado brillante (e = 0..1 suavizado). */
+  U.tab = function (ctx, x, y, w, h, label, on, key) { const e = U.ease('tab:' + (key || label), on ? 1 : 0, 16); ctx.save();
+    U.slant(ctx, x, y, w, h, 8, 3); ctx.fillStyle = `rgba(16,16,26,${0.7 + 0.25 * e})`; ctx.fill(); ctx.strokeStyle = `rgba(255,255,255,${0.12 + 0.1 * e})`; ctx.lineWidth = 1; ctx.stroke();
+    if (e > 0.01) { ctx.globalAlpha = e; U.slant(ctx, x, y, w, h, 8, 3); const g = ctx.createLinearGradient(x, y, x, y + h); g.addColorStop(0, 'rgba(255,170,50,0.35)'); g.addColorStop(1, 'rgba(255,120,20,0.05)'); ctx.fillStyle = g; ctx.fill(); ctx.fillStyle = GOLD; ctx.fillRect(x + 10, y + h - 3, (w - 20) * e, 3); ctx.globalAlpha = 1; }
+    ctx.font = `${Math.round(h * 0.5)}px ${MF}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '1.5px'; ctx.textAlign = 'center'; ctx.fillStyle = on ? '#fff6dc' : 'rgba(210,206,198,0.8)'; ctx.fillText(label, x + w / 2, y + h * 0.68); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore(); };
+  /** FILA DE LISTA (tienda, capítulos, desafíos...): cristal oscuro; la elegida se ilumina desde la izquierda con un filo dorado. ok = barra verde (tenido / superado). */
+  U.row = function (ctx, x, y, w, h, on, ok, key) { const e = U.ease('row:' + key, on ? 1 : 0, 18); ctx.save();
+    U.slant(ctx, x, y, w, h, 6, 2); ctx.fillStyle = 'rgba(14,14,22,0.82)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.1)'; ctx.lineWidth = 1; ctx.stroke();
+    if (e > 0.01) { ctx.save(); U.slant(ctx, x, y, w, h, 6, 2); ctx.clip(); const g = ctx.createLinearGradient(x, 0, x + w, 0); g.addColorStop(0, `rgba(255,150,40,${0.42 * e})`); g.addColorStop(0.5, `rgba(255,150,40,${0.12 * e})`); g.addColorStop(1, 'rgba(255,150,40,0)'); ctx.fillStyle = g; ctx.fillRect(x, y, w, h); ctx.restore();
+      U.slant(ctx, x, y, w, h, 6, 2); ctx.strokeStyle = `rgba(255,207,58,${0.85 * e})`; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = GOLD; ctx.fillRect(x + 2, y + 4, 4 * e, h - 8); }
+    if (ok) { ctx.fillStyle = '#4fd27a'; ctx.fillRect(x + w - 6, y + 4, 3, h - 8); } ctx.restore(); };
+  /** TARJETA DE MODO: imagen a sangre, degradado abajo; la elegida sube, brilla en dorado y la imagen se ve a todo color (las demás, apagadas). */
+  U.card = function (ctx, r, up, on, im, rad) { ctx.save(); const y = r.y - up, e = Math.min(1, up / 10);
+    ctx.save(); U.rr(ctx, r.x, y, r.w, r.h, rad || 12); ctx.clip(); ctx.fillStyle = '#111018'; ctx.fillRect(r.x, y, r.w, r.h);
+    if (im && im.width) { ctx.filter = on ? 'none' : 'grayscale(0.55) brightness(0.6)'; const sc = Math.max(r.w / im.width, r.h / im.height) * (1.04 + 0.04 * e); ctx.drawImage(im, r.x + r.w / 2 - im.width * sc / 2, y + r.h / 2 - im.height * sc / 2, im.width * sc, im.height * sc); ctx.filter = 'none'; }
+    const sh = ctx.createLinearGradient(0, y, 0, y + r.h); sh.addColorStop(0, 'rgba(10,8,14,0.15)'); sh.addColorStop(0.5, 'rgba(10,8,14,0.55)'); sh.addColorStop(1, 'rgba(10,8,14,0.95)'); ctx.fillStyle = sh; ctx.fillRect(r.x, y, r.w, r.h);
+    if (on) { const g = ctx.createLinearGradient(r.x, y + r.h, r.x, y + r.h * 0.5); g.addColorStop(0, 'rgba(255,140,30,0.35)'); g.addColorStop(1, 'rgba(255,140,30,0)'); ctx.fillStyle = g; ctx.fillRect(r.x, y, r.w, r.h); }
+    ctx.restore(); if (on) { ctx.shadowColor = 'rgba(255,170,40,0.8)'; ctx.shadowBlur = 24; } U.rr(ctx, r.x, y, r.w, r.h, rad || 12); ctx.strokeStyle = on ? GOLD : 'rgba(255,255,255,0.16)'; ctx.lineWidth = on ? 2.5 : 1; ctx.stroke(); ctx.restore(); };
+  U.rr = U.rr || function (ctx, x, y, w, h, r) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); };
+
   // ---------- Transición de viñetas ----------
   const T = U.trans = { c: null, t: 0, dur: 0.5, on: false };
   const SKIP = { paused: 1, dialogue: 1, loading: 1 };

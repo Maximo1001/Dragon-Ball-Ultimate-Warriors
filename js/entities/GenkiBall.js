@@ -15,6 +15,11 @@ DB.GenkiBall = class {
     if (hit || this.travel > this.sk.range) { this.on = false; world.combat.aoe(o, this.x, this.sk); if (world.arena && world.arena.blast) world.arena.blast(this.x, this.y != null ? this.y : o.y, 480, 3, '200,230,255'); }
   }
   draw(ctx, camX) {
+    const OS = this.sk.ownSphere; if (OS && this.owner) {   // ESFERA DIBUJADA EN LA HOJA DEL PERSONAJE (Broly SSJ3, Omega, Vegeta SSJ3...): crece con la carga y sus fotogramas se animan
+      const R = Math.min(this.thrown ? 105 : 100, 24 + this.t * 46) * (this.sk.ballSize || 1), x = this.x - camX, y = this.y - this.z, set = this.owner.form.spriteSet, c = DB.KiFx ? DB.KiFx.colorFor(this.sk, this.owner) : '255,255,255';
+      const g = ctx.createRadialGradient(x, y, R * 0.5, x, y, R * 2); g.addColorStop(0, `rgba(${c},0.5)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2, 0, 6.283); ctx.fill();
+      const L = OS.frames, k = OS.grow && !this.thrown ? Math.min(L.length - 1, Math.floor(this.t / (OS.grow / L.length))) : (L.length - (OS.loop || 2)) + Math.floor(this.t * (OS.fps || 10)) % (OS.loop || 2), fn = L[Math.max(0, Math.min(L.length - 1, k))], f = DB.Assets.frame(set, fn); if (!f) return;
+      DB.drawFrame(ctx, set, fn, x, y, 1, { scale: (2.2 * R) / Math.max(f.w, f.h) / ((f.s || 3) / 3) }); return; }
     if (this.owner && DB.KiFx) { const R = Math.min(this.thrown ? 95 : 90, 22 + this.t * 42) * (this.sk.ballSize || 1); const zk = DB.GenkiBall_SPH[this.sk.id] || DB.GenkiBall_HUE[DB.Effects.prototype.hue(DB.KiFx.colorFor(this.sk, this.owner))], z = zk && DB.ZFX && DB.ZFX[zk], c = DB.KiFx.colorFor(this.sk, this.owner), x = this.x - camX, y = this.y - this.z;
       if (z && DB.Assets.frame('zfx', z.a)) {   // 1 VS 1: esfera gigante dibujada a mano (Z Legends 3) con nuestro resplandor alrededor
         const g = ctx.createRadialGradient(x, y, R * 0.6, x, y, R * 2.1); g.addColorStop(0, `rgba(${c},0.55)`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * 2.1, 0, 6.283); ctx.fill();

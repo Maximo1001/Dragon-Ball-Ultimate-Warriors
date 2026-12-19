@@ -349,3 +349,13 @@ Los cráteres y quemaduras son calcomanías 3D en la escena (`ArenaGLBuild.decal
 
 ## Menús (rediseño)
 `js/ui/Polish.js` redefine las primitivas que usan todas las pantallas: fondo (escenario desenfocado, dos resplandores, barrido de luz, trama en las esquinas, filete dorado), botones de cristal oscuro con el elegido en degradado naranja-oro con brillo y flecha, teclas, paneles y una barra de ayuda inferior común (`U.hint`).
+
+## Revisión de los luchadores nuevos
+- Poses de vuelo propias (`flyUp`, `flyDown`, `flyDash`, opcionales para cualquier luchador) en lugar de reutilizar las del salto.
+- Esferas gigantes dibujadas en la hoja del propio personaje (`sk.ownSphere` en GenkiBall: Gigantic Meteor, Bola de Energía Negativa, Impacto Final).
+- Puño del Dragón de Goku SSJ4 como definitivo cinemático (Cine.js): carga, embestida, puñetazos y el dragón dorado de su hoja arrastrando al rival.
+- Estallido Final de Vegeta Blue: ya no usa los fotogramas de la hoja con Vegeta dibujado en pequeño dentro de la esfera; la esfera es una cúpula de energía (`dome` en la línea de tiempo).
+- Sus técnicas tienen su propio id (antes heredaban el de la técnica base y salían con su color) y pasan por el mismo tope de daño que el resto (`DB.equalizeSkill`).
+
+## Escenas del anime
+Si el vídeo no arranca, se descarga entero como Blob (funciona aunque el servidor no permita pedirlo por partes, como pasa en iPhone) y, si tampoco, la copia de GitHub Pages. Si el navegador no deja reproducir con sonido, se ve en silencio con un aviso grande: la primera tecla o toque activa el sonido.
