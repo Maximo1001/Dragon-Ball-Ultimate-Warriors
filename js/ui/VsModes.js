@@ -177,18 +177,24 @@ DB.Scenes = DB.Scenes || {};
   // ======================================================================== MODO JEFE: elegir jefe
   DB.Scenes.bosssel = { sel: 0,
     enter(g) { this.sel = this.sel || 0; },
-    rect(i) { return { x: 26, y: 100 + i * 48, w: 330, h: 42 }; },
-    pick(g) { DB.Audio.play('transformBoom'); g.bossId = DB.BOSSES[this.sel].id; g.mode = 'boss'; g.go('charselect'); },
-    update(g) { const L = DB.BOSSES, I = DB.Input, n = L.length, m = I.mouse;
+    rect(i) { return { x: 26, y: 98 + i * 46, w: 330, h: 40 }; },
+    pick(g) { DB.Audio.play('transformBoom'); const L = DB.BOSSES, rush = this.sel === L.length; g.rush = rush ? { i: 0, t: 0, hp: 1 } : null; g.bossId = L[rush ? 0 : this.sel].id; g.mode = 'boss'; g.go('charselect'); },
+    update(g) { const L = DB.BOSSES, I = DB.Input, n = L.length + 1, m = I.mouse;   // +1: JEFES SEGUIDOS
       if (I.wasPressed('up')) { this.sel = (this.sel + n - 1) % n; DB.Audio.play('block'); } if (I.wasPressed('down')) { this.sel = (this.sel + 1) % n; DB.Audio.play('block'); }
       if (m.clicked) for (let i = 0; i < n; i++) if (inRect(m, this.rect(i))) { if (this.sel === i) { this.pick(g); return; } this.sel = i; DB.Audio.play('block'); }
       if (m.clicked && inRect(m, { x: 560, y: 450, w: 300, h: 50 })) { this.pick(g); return; }
       if (I.wasPressed('confirm')) { this.pick(g); return; } if (I.wasPressed('back')) g.go('vsmode'); },
     draw(g, ctx) {
-      const t = g.t, L = DB.BOSSES, P = DB.Progress.P, B = L[this.sel]; U.background(ctx, t, 'namek_bg'); ctx.fillStyle = 'rgba(30,6,4,0.2)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
+      const t = g.t, L = DB.BOSSES, P = DB.Progress.P, rush = this.sel === L.length, B = L[rush ? 0 : this.sel]; U.background(ctx, t, 'namek_bg'); ctx.fillStyle = 'rgba(30,6,4,0.2)'; ctx.fillRect(-DB.Config.OX, 0, DB.Config.VIEW_W, H);
       U.text(ctx, 'MODO JEFE', W / 2, 62, 44, ['#ffe0c0', '#ff5a3c'], 'center'); U.plain(ctx, `${L.filter(b => P.seen['bo_' + b.id]).length} / ${L.length} JEFES DERROTADOS`, W / 2, 86, 13, '#ffd27a', 'center', true);
       L.forEach((b, i) => { const r = this.rect(i), on = i === this.sel, done = P.seen['bo_' + b.id]; U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.95 : 0.7); if (on) { ctx.strokeStyle = '#ff7a4a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); }
         U.plain(ctx, b.name, r.x + 14, r.y + 20, 15, on ? '#fff' : '#d8dbe4', 'left', true); U.plain(ctx, b.title, r.x + 14, r.y + 36, 10, '#ffb08a', 'left', false); U.plain(ctx, done ? '★' : '·', r.x + r.w - 16, r.y + 28, 20, done ? '#ffd23c' : '#777', 'center', true); });
+      { const r = this.rect(L.length), on = rush; U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.95 : 0.7); ctx.strokeStyle = on ? '#ffd23c' : 'rgba(255,210,60,0.5)'; ctx.lineWidth = on ? 3 : 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);   // JEFES SEGUIDOS
+        U.plain(ctx, '★ JEFES SEGUIDOS', r.x + 14, r.y + 20, 15, '#ffd23c', 'left', true); U.plain(ctx, DB.Settings.rushBest ? `RÉCORD: ${Math.floor(DB.Settings.rushBest / 60)}:${String(DB.Settings.rushBest % 60).padStart(2, '0')}` : 'Los 8 jefes, uno tras otro', r.x + 14, r.y + 36, 10, '#ffe9a0', 'left', false); }
+      if (rush) { U.text(ctx, 'JEFES SEGUIDOS', 690, 112, 36, ['#fff6b0', '#ffb400'], 'center'); U.plain(ctx, 'LOS 8 JEFES SIN DESCANSO', 690, 134, 12, '#ffd27a', 'center', true);
+        L.forEach((b, i) => portrait(ctx, b.id, b.form, 500 + i * 54, 330 + (i % 2) * 18, 92, -1));
+        U.panel(ctx, 470, 376, 440, 66); DB.Scenes.menu.wrap(ctx, 'Lucha contra los ocho jefes seguidos. La vida que te quede pasa al siguiente combate (recuperas un 30 %). Si caes, vuelves a empezar. La primera vez que los superes todos: 10 000 Z.', 488, 402, 410, 14);
+        U.button(ctx, 560, 450, 300, 50, '¡EMPEZAR!', true, null, t); U.plain(ctx, '↑↓ elegir · ENTER elegir tu guerrero · ESC volver', W / 2, H - 10, 12, 'rgba(255,255,255,0.75)', 'center', true); return; }
       const sc = 1 + 0.03 * Math.sin(t * 2); ctx.save(); ctx.translate(690, 360); ctx.scale(sc, sc); ctx.translate(-690, -360); portrait(ctx, B.id, B.form, 690, 366, 205 * Math.min(1.2, B.giant / 1.5), -1); ctx.restore();
       U.text(ctx, B.name, 690, 112, 36, ['#ffffff', '#ff6a3c'], 'center'); U.plain(ctx, B.title + '  ·  ' + ((DB.ARENAS[B.stage] || {}).name || ''), 690, 134, 12, '#ffd27a', 'center', true);
       U.panel(ctx, 470, 376, 440, 66); DB.Scenes.menu.wrap(ctx, B.intro, 488, 402, 410, 14);
@@ -197,21 +203,22 @@ DB.Scenes = DB.Scenes || {};
     }
   };
   // ======================================================================== DESAFÍOS: lista
-  DB.Scenes.chal = {
+  DB.Scenes.chal = { sel: 0, cs: 0,
     enter(g) { this.sel = this.sel || 0; this.cs = this.cs || 0; },
     rows: 8,
     rect(i) { return { x: 26, y: 104 + i * 46, w: 430, h: 40 }; },
-    update(g) { const L = DB.VS_CHALLENGES, I = DB.Input, n = L.length, m = I.mouse, mv = d => { this.sel = (this.sel + d + n) % n; DB.Audio.play('block'); };
+    list() { return [DB.dailyChallenge(), ...DB.VS_CHALLENGES]; },   // el primero, el desafío del día
+    update(g) { const L = this.list(), I = DB.Input, n = L.length, m = I.mouse, mv = d => { this.sel = (this.sel + d + n) % n; DB.Audio.play('block'); };
       if (I.wasPressed('up')) mv(-1); if (I.wasPressed('down')) mv(1); if (this.sel < this.cs) this.cs = this.sel; if (this.sel >= this.cs + this.rows) this.cs = this.sel - this.rows + 1;
       if (m.clicked) for (let k = 0; k < this.rows; k++) { const i = this.cs + k; if (i < n && inRect(m, this.rect(k))) { if (this.sel === i) { DB.VsModes.chalPlay(g, L[i]); return; } this.sel = i; DB.Audio.play('block'); } }
       if (m.clicked && m.y > 470 && m.x > 480) { DB.VsModes.chalPlay(g, L[this.sel]); return; }
       if (m.wheel) { this.cs = Math.max(0, Math.min(n - this.rows, this.cs + Math.sign(m.wheel))); }
       if (I.wasPressed('confirm')) { DB.Audio.play('transformBoom'); DB.VsModes.chalPlay(g, L[this.sel]); return; } if (I.wasPressed('back')) g.go('vsmode'); },
     draw(g, ctx) {
-      const t = g.t, L = DB.VS_CHALLENGES, done = DB.Settings.chal || {}, nd = L.filter(c => done[c.id]).length; U.background(ctx, t, 'torneo_bg'); U.text(ctx, 'DESAFÍOS', W / 2, 66, 44, GOLD, 'center'); U.plain(ctx, `${nd} / ${L.length} SUPERADOS`, W / 2, 88, 13, '#ffe08a', 'center', true);
+      const t = g.t, L = this.list(), done = Object.assign({}, DB.Settings.chal || {}, DB.Settings.daily || {}), nd = DB.VS_CHALLENGES.filter(c => done[c.id]).length; U.background(ctx, t, 'torneo_bg'); U.text(ctx, 'DESAFÍOS', W / 2, 66, 44, GOLD, 'center'); U.plain(ctx, `${nd} / ${L.length} SUPERADOS`, W / 2, 88, 13, '#ffe08a', 'center', true);
       for (let k = 0; k < this.rows; k++) { const i = this.cs + k; if (i >= L.length) break; const c = L[i], r = this.rect(k), on = i === this.sel;
         U.panel(ctx, r.x, r.y, r.w, r.h, on ? 0.95 : 0.7); if (on) { ctx.strokeStyle = '#ffc46a'; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h); }
-        U.plain(ctx, `${i + 1}. ${c.title}`, r.x + 14, r.y + 26, 15, on ? '#fff' : '#d8dbe4', 'left', true); U.plain(ctx, done[c.id] ? '★' : '·', r.x + r.w - 18, r.y + 27, 20, done[c.id] ? '#ffd23c' : '#777', 'center', true); }
+        U.plain(ctx, c.daily ? c.title : `${i}. ${c.title}`, r.x + 14, r.y + 26, c.daily ? 13 : 15, c.daily ? '#ffd23c' : on ? '#fff' : '#d8dbe4', 'left', true); U.plain(ctx, done[c.id] ? '★' : '·', r.x + r.w - 18, r.y + 27, 20, done[c.id] ? '#ffd23c' : '#777', 'center', true); }
       const c = L[this.sel]; portrait(ctx, c.p, c.pForms && c.pForms[0], 590, 360, 200, 1); portrait(ctx, c.o, null, 830, 360, 200, -1); U.text(ctx, 'VS', 710, 300, 40, ['#ffffff', '#ff8a1e'], 'center');
       U.plain(ctx, `${DB.Characters[c.p].name}  contra  ${DB.Characters[c.o].name}`, 710, 392, 14, '#ffc46a', 'center', true);
       U.panel(ctx, 480, 404, 454, 92); DB.Scenes.menu.wrap(ctx, c.desc, 498, 430, 420, 15);

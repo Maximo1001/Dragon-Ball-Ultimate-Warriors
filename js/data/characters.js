@@ -209,13 +209,14 @@
   };
 
   // ------------------------------------------------------------------ BLACK FREEZER (hoja: 8-13 quieto · 16-19 dash/derribo · 20-40 combos · 42-44 carga · 45-66 Rayo Mortal · 67-70 Bola de la Muerte · 71-75 poses)
-  const bfreezerAnims = {
-    idle: A([8, 9], { fps: 4, loop: true }), walk: A([8, 9], { fps: 4, loop: true }), dash: hold([17]), jump: hold([30]), fall: hold([31]), jumpAttack: hold([38]), runAttack: hold([39]),
-    attack1: A([9, 22], { dur: [70, 170] }), attack2: A([9, 24], { dur: [60, 180] }), attack3: A([39, 40], { dur: [100, 260] }),
-    hurt: A([75, 18], { dur: [110, 130] }), down: hold([19]), death: hold([19]), guard: hold([6]),
-    charge: A([43, 44], { fps: 10, loop: true }), blast: A([51, 45], { dur: [90, 320] }),
-    genkiRaise: A([73, 74], { fps: 4, loop: true }), genkiThrow: hold([75]), taunt: hold([8])
+  const bfreezerAnims = {   // set bfreezer: 8-13 quieto/andar · 16-17 dash · 18-19 daño/caído · 20-25 golpes y cola · 28-31 salto · 34-40 combos · 42-44 aura · 45-53 rayos · 73-75 Death Ball · 77-79 transformación
+    idle: A([8, 9], { fps: 4, loop: true }), walk: A([10, 11, 12, 13], { fps: 7, loop: true }), dash: A([16, 17], { dur: [80, 9999] }), jump: hold([28]), fall: hold([30]), jumpAttack: A([37, 38], { dur: [70, 240] }), runAttack: A([39, 40], { dur: [80, 260] }),
+    attack1: A([20, 21], { dur: [60, 160] }), attack2: A([22, 23], { dur: [60, 170] }), attack3: A([24, 25], { dur: [90, 230] }), attack4: A([34, 36], { dur: [100, 260] }),
+    hurt: A([41, 18], { dur: [110, 140] }), down: hold([19]), death: hold([19]), guard: hold([6]),
+    charge: A([42, 43, 44, 43], { fps: 10, loop: true }), blast: A([49, 50], { dur: [90, 320] }),
+    genkiRaise: A([73, 74], { fps: 4, loop: true }), genkiThrow: hold([75]), taunt: A([12, 8], { dur: [400, 400] })
   };
+
   // ================================================================== PERSONAJES NUEVOS (fotogramas sueltos, numeración original de cada archivo)
   // BROLY (Z): solo Super Saiyan Legendario (set ZL3 broly_lssj_z, ver charactersZL3.js); estas animaciones quedan de reserva bajo el set ZL3
   const brolyLSSJ = {   // set broly_lssj: 9-12 quieto · 14-16 andar · 19-23 dash · 24-39 golpes · 40-42 daño · 44-46 aura · 48-55 bolas y Eraser · 57-59 rugido gigantesco · 60/68 esfera
@@ -436,10 +437,10 @@
           mods: { strength: 2.3, speed: 1.35, defense: 1.5, kiRegen: 2.4 }, anims: gokuBlue },
         ui: { name: 'GOKU ULTRA INSTINTO', spriteSet: 'goku_ui', next: null, cost: 60, aura: { color: '210,225,255' }, sequence: { flashFrame: 1 }, kiDrain: 3.0,
           skills: { skill: ['uiBlast'], special: ['uiKame'], special2: ['teleport'], ultimate: ['uiDivineKame'], ultimateAlt: ['uiSphere'] },
-          mods: { strength: 2.7, speed: 1.5, defense: 1.5, kiRegen: 2.6 }, anims: gokuUI },
+          mods: { strength: 2.95, speed: 1.6, defense: 1.7, kiRegen: 2.8 }, anims: gokuUI },
         ue: { name: 'GOKU ULTRA EGO', spriteSet: 'goku_ue', next: null, cost: 60, aura: { color: '200,60,230' }, sequence: { flashFrame: 4 }, kiDrain: 3.0,
           skills: { skill: ['gueBlast'], skillAlt: ['guePunch'], special: ['gueSphere'], specialAlt: ['gueRush'], special2: ['teleport'], special2Alt: ['dashKick'], ultimate: ['gueDestruction'], ultimateAlt: ['gueKame'] },
-          mods: { strength: 2.9, speed: 1.35, defense: 1.7, kiRegen: 2.4 }, anims: gokuUE }   // Ultra Ego: más fuerza y aguante, algo menos de velocidad que el Ultra Instinto
+          mods: { strength: 2.6, speed: 1.35, defense: 1.6, kiRegen: 2.2 }, anims: gokuUE }   // Ultra Ego: más fuerza y aguante, algo menos de velocidad que el Ultra Instinto
       },
       finalChoice: ['ui', 'ue']   // la última transformación se elige en la selección de personaje (solo una de las dos)
     },
@@ -623,7 +624,7 @@
           mods: { strength: 1.8, speed: 1.25, defense: 1.3, kiRegen: 2.2 }, anims: vegetaBlue },
         ue: { name: 'VEGETA ULTRA EGO', spriteSet: 'ue', next: null, cost: 40, aura: { color: '200,70,255' }, sequence: { flashFrame: 4 }, kiDrain: 3.5,
           skills: { skill: ['ueBlast'], skillAlt: ['ueBigBang'], special: ['ueGalick'], specialAlt: ['ueRush'], special2: ['teleport'], special2Alt: ['spinFlurry'], ultimate: ['ueFlash'] },   // Ultra Ego: kit propio
-          mods: { strength: 2.1, speed: 1.3, defense: 1.2, kiRegen: 1.8 }, anims: vegetaUE }
+          mods: { strength: 2.4, speed: 1.32, defense: 1.45, kiRegen: 2.0 }, anims: vegetaUE }
       }
     },
     kidbuu: {

@@ -303,7 +303,13 @@ Con ocho luchadores no hay pausas de impacto (`hitStop` limitado a 0,02 s), ni c
 Los rayos llevan chispazos eléctricos a lo largo del haz; las explosiones dejan humo que sube despacio y lanzan cascotes. La carga de Ki de Broly (Z) usa su pose de rugido con la columna de energía verde.
 
 ## Equilibrio por formas máximas
-`tools`/`baliter.py` simula todos contra todos con cada luchador en su forma más fuerte (como juega una persona): así los personajes sin transformación (Gohan Bestia, los dos Broly, Zamasu…) ya no salen penalizados frente a los que se transforman. Ultra Instinto esquiva ahora el 65 % del Ki y el 25 % de los golpes (antes todo el Ki).
+`tools`/`baliter.py` simula todos contra todos con cada luchador en su forma más fuerte (como juega una persona): así los personajes sin transformación (Gohan Bestia, los dos Broly, Zamasu…) ya no salen penalizados frente a los que se transforman. Ya no se busca el 50 % para todos: cada personaje tiene su nivel según el manga y el anime (`T` en `baliter.py`). Arriba Goku Ultra Instinto (~75 % de victorias), después Vegeta Ultra Ego, Vegetto, Gogeta, Jiren, Bills, Gohan Bestia y Broly (Super)…, y abajo los terrícolas y los de la saga de los Saiyans (~35 %). Las transformaciones suben siempre: cada forma es más fuerte que la anterior (Ultra Instinto ×2,95 de fuerza, Ultra Ego de Goku ×2,6, de Vegeta ×2,4). Ultra Instinto esquiva todo el Ki y el 35 % de los golpes.
 
 ## Tienda, esferas y deseos
 Tienda: Radar del Dragón (el doble de esferas), comprar una esfera que te falte (más cara cuantas más tienes), un hueco de cápsula extra y tres cápsulas nuevas (Zenkai, Absorción, Técnica secreta). En el beat 'em up, un enemigo puede soltar una Bola de Dragón (una por partida). Shenron concede además Velocidad divina, Segunda vida (una vez por combate vuelves con un 35 % de vida) y el doble de zeni durante 10 combates, con rayos dorados al conceder el deseo.
+
+## Más contenido
+- **Jefes seguidos** (en el Modo Jefe): los 8 jefes uno tras otro, con la vida que te quede (+30 % entre combates) y récord de tiempo; la primera vez, 10 000 Z.
+- **Desafío del día** (primero de la lista de Desafíos): cambia cada día (personajes, escenario y condición al azar con la fecha como semilla); 3000 Z la primera vez que lo superas ese día.
+- **Auras** en la tienda: siete colores (Kaio-ken, Super Saiyan, Blue, Legendario, Ego, Ultra Instinto, Rosé) que cambian tu aura en todas las formas.
+- Black Freezer tiene animaciones nuevas (andar, golpes con la cola, carga con aura morada) y los fotogramas antiguos de Goku Ultra Ego (sus técnicas) se dibujan al mismo tamaño que su set nuevo.

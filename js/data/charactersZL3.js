@@ -68,7 +68,7 @@
     C.vegeta.forms.base.next = 'ssj'; C.vegeta.forms.god.cost = 30; }
   // FREEZER → BLACK FREEZER: Black Freezer pasa a ser la transformación de Freezer (el personaje 'bfreezer' sigue existiendo solo como jefe de la campaña)
   { const B = C.bfreezer, ba = Object.assign({}, B.forms.base.anims), H = (f, d) => ({ frames: f, dur: d, loop: false });
-    ba.attack4 = ba.attack3; ba.blinkOut = ba.blinkOut || H([17, 8], [60, 70]); ba.blinkIn = ba.blinkIn || H([8, 9], [60, 80]);
+    ba.attack4 = ba.attack4 || ba.attack3; ba.blinkOut = ba.blinkOut || H([17, 8], [60, 70]); ba.blinkIn = ba.blinkIn || H([8, 9], [60, 80]);
     ba.transformIn = H([79, 78, 4, 5, 4, 5, 2, 3, 2, 3, 8], [260, 240, 200, 200, 160, 160, 180, 180, 160, 200, 420]);   // como en la intro: Freezer blanco, el aura morada lo envuelve y sale ya negro
     C.freezer.forms.base.next = 'black';
     C.freezer.forms.black = { name: 'BLACK FREEZER', spriteSet: 'bfreezer', next: null, cost: 40, kiDrain: 2.5, aura: { color: '220,120,255' }, sequence: { flashFrame: 3 },

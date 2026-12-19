@@ -132,7 +132,7 @@ DB.World = class {
   // ===== MODO JEFE: un jefe gigante con tres fases, ataques de área avisados y resistencia (al vaciarla queda aturdido) =====
   bossSpawn() {
     const B = this.bossCfg, o = this.opp, d = this.diff; if (B.form && o.character.forms[B.form]) o.setForm(B.form); this.restrictForms(o, [o.formId]);
-    o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.45, 0.6, 0.8][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.5, 0.6, 0.8][d]; const p = this.player; p.noBal = true; p.hpMul = 3; p.dmgMul = (p.dmgMul || 1) * 1.15; p.recalc(); p.hp = p.stats.maxHp; o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;   // la vida del jugador contra un jefe no depende del equilibrio entre personajes
+    o.giant = B.giant; o.isBoss = true;  o.hpMul = B.hp * [0.45, 0.6, 0.8][d]; o.dmgMul = (o.dmgMul || 1) * B.dmg * [0.5, 0.6, 0.8][d]; const p = this.player; p.noBal = true; p.hpMul = 3; p.dmgMul = (p.dmgMul || 1) * 1.15; p.recalc(); p.hp = p.stats.maxHp; const R = DB.Game && DB.Game.rush; if (R && R.i > 0) p.hp = Math.round(p.stats.maxHp * Math.min(1, R.hp + 0.3)); o.recalc(); o.hp = o.stats.maxHp; o.poise = o.poiseMax = 100; o.x = this.arena.cx + 300;   // vida del jugador: no depende del equilibrio entre personajes · JEFES SEGUIDOS: llegas con la que te quedó (+30 %)
     this.bossPhase = 1; this.bossT = 5; this.bossFx = []; this.bossHp0 = o.hp; this.bossStunT = 0; this.bossTired = 0; this.rules = Object.assign({}, this.rules || {}, { noQuotes: true }); this.v.timer = Infinity;   // sin frases previas: lo presenta su propia cartela
   }
   /** Daño de un ataque de área del jefe al jugador (si está dentro y no lo esquiva saltando alto). */

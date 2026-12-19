@@ -143,7 +143,7 @@
   C.goku.forms.ssj1.next = 'ssj3';
   C.goku.forms.ssj3 = { name: 'GOKU SUPER SAIYAN 3', spriteSet: 'goku_ssj3', next: 'god', cost: 35, kiDrain: 3.2, aura: { color: '255,215,60' }, sequence: { flashFrame: 3 },
     skills: { skill: ['ssj3Blast'], skillAlt: ['ssj3Barrage'], special: ['ssj3Kame'], special2: ['teleport'], special2Alt: ['dashKick'], ultimate: ['dragonFist'], ultimateAlt: ['ssj3SuperKame'] },
-    mods: { strength: 1.85, speed: 1.2, defense: 1.3, kiRegen: 1.6 }, anims: gokuSSJ3 };
+    mods: { strength: 1.85, speed: 1.28, defense: 1.3, kiRegen: 1.6 }, anims: gokuSSJ3 };
 
   // ------------------------------------------------------------ VEGETA SUPER SAIYAN DIOS (primera transformación, antes del Blue)
   const vegetaGod = {   // set vegeta_god: 1-2 quieto · 3/5 andar · 10-20 golpes · 28-29 daño · 33 caído · 7-9 aura de llamas · 42-43 estallido · 45-46 disparo · 35-41 rayos · 50-51 Big Bang

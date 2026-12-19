@@ -92,7 +92,7 @@
     /** Suma de los efectos de las cápsulas equipadas. */
     mods() { const m = {}; for (const id of this.P.caps) { const c = DB.CAPSULES.find(x => x.id === id); if (c && this.hasCap(c)) for (const k in c.mod) m[k] = (m[k] || 0) + c.mod[k]; } return m; },
     /** Aplica las cápsulas al guerrero del jugador (contra la CPU). */
-    equip(f, world) { if (!f || (world && (world.p2 || world.practice))) return; const m = this.mods(); if (!Object.keys(m).length) return; f.cap = m; f.dmgMul = (f.dmgMul || 1) * (1 + (m.atk || 0)); f.recalc(); f.hp = f.stats.maxHp; },
+    equip(f, world) { if (!f) return; if (this.P.aura) f.auraSkin = this.P.aura; if (world && (world.p2 || world.practice)) return; const m = this.mods(); if (!Object.keys(m).length) return; f.cap = m; f.dmgMul = (f.dmgMul || 1) * (1 + (m.atk || 0)); f.recalc(); f.hp = f.stats.maxHp; },
     /** Una esfera al azar de las que faltan (devuelve su número 1-7 o null). */
     ball() { const P = this.P, miss = P.balls.map((b, i) => b ? -1 : i).filter(i => i >= 0); if (!miss.length) return null; const i = miss[Math.floor(Math.random() * miss.length)]; P.balls[i] = true; return i + 1; },
     checkAch(c) { const P = this.P, out = []; c = Object.assign({ P, S: null }, c); for (const a of DB.ACHIEVEMENTS) { if (P.ach[a.id]) continue; let ok = false; try { ok = a.ok(c); } catch (e) { ok = false; } if (ok) { P.ach[a.id] = true; P.zeni += a.zeni; P.st.zeniAll += a.zeni; out.push(a); } } return out; },
@@ -114,7 +114,7 @@
           if (kind === 'surv' && win) { add((60 + S.n * 40) * dm, `SUPERVIVENCIA · COMBATE ${S.n + 1}`); if ((S.n + 1) % 5 === 0) ballChance = 1; }
           if (w.bossCfg && win) { const id = w.bossCfg.id; if (!P.seen['bo_' + id]) { P.seen['bo_' + id] = 1; add(1500 * dm, `JEFE DERROTADO: ${w.bossCfg.name}`); ballChance = 1; } else add(400 * dm, 'JEFE DERROTADO'); }
           if (w.royale && win) { st.tdp++; add(1800 * dm, '¡ÚLTIMO EN PIE EN EL TORNEO DEL PODER!'); ballChance = 1; }
-          if (kind === 'chal' && win && S.c.ok(w)) { if (!P.seen['ch_' + S.c.id]) { P.seen['ch_' + S.c.id] = 1; add(600 * dm, 'DESAFÍO SUPERADO'); ballChance = 1; } }
+          if (kind === 'chal' && win && S.c.ok(w)) { if (!P.seen['ch_' + S.c.id]) { P.seen['ch_' + S.c.id] = 1; add((S.c.daily ? 3000 : 600) * dm, S.c.daily ? 'DESAFÍO DEL DÍA' : 'DESAFÍO SUPERADO'); ballChance = 1; } }
         }
       } else {   // beat 'em up
         st.kills += w.kills || 0; add(Math.min(2500, (w.score || 0) / 40) * dm, 'PUNTOS');

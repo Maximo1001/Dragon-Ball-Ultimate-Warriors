@@ -97,6 +97,7 @@ DB.Fighter = class {
     if (this.buff) { this.buff.t -= dt; this.auraT = 0.3; this.auraColor = this.buff.color; this.auraK = 1; if (this.buff.hpDrain) this.hp = Math.max(1, this.hp - this.buff.hpDrain * dt); if (this.buff.t <= 0) { this.buff = null; this.recalc(); } }
     if (this.flying && (!this.alive || this.state === 'knockdown' || this.state === 'dying')) { this.flying = false; this.vz = Math.min(this.vz, -200); this.fallFrom = this.z; }   // un derribo en el aire te estrella contra el suelo
     if (this.flying) { this.auraT = Math.max(this.auraT, 0.25); if (!this.auraColor) this.auraColor = (this.form.aura && this.form.aura.color) || '200,230,255'; }
+    if (this.auraSkin && !(this.sparkT > 0) && !this.buff) this.auraColor = this.auraSkin;   // aura comprada en la tienda
     if (!this.flying && (this.z > 0 || this.vz !== 0)) {                       // gravedad (salto o golpe que levanta)
       this.vz -= 1700 * dt; this.z += this.vz * dt;
       if (this.z <= 0) { const hard = (this.fallFrom || 0) > 110 && this.state === 'knockdown'; this.z = 0; this.vz = 0; this.fallFrom = 0;
